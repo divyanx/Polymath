@@ -1,0 +1,119 @@
+import Foundation
+import SwiftData
+
+@Model
+final class ProjectTask {
+    var id: UUID
+    var title: String
+    var details: String
+    var isCompleted: Bool
+    var priorityRaw: String
+    var contextTagRaw: String
+    var estimatedMinutes: Int?
+    var actualMinutes: Int?
+    var scheduledDate: Date?
+    var scheduledStartTime: Date?
+    var scheduledEndTime: Date?
+    var dueDate: Date?
+    var completedAt: Date?
+    var createdAt: Date
+    var updatedAt: Date
+    
+    // Relationships
+    var project: Project?
+    var habit: Habit? // For habit-generated tasks
+    
+    var priority: Priority {
+        get { Priority(rawValue: priorityRaw) ?? .medium }
+        set { priorityRaw = newValue.rawValue }
+    }
+    
+    var contextTag: ContextTag {
+        get { ContextTag(rawValue: contextTagRaw) ?? .shallow }
+        set { contextTagRaw = newValue.rawValue }
+    }
+    
+    init(
+        title: String,
+        details: String = "",
+        priority: Priority = .medium,
+        contextTag: ContextTag = .shallow,
+        estimatedMinutes: Int? = nil,
+        scheduledDate: Date? = nil,
+        dueDate: Date? = nil
+    ) {
+        self.id = UUID()
+        self.title = title
+        self.details = details
+        self.isCompleted = false
+        self.priorityRaw = priority.rawValue
+        self.contextTagRaw = contextTag.rawValue
+        self.estimatedMinutes = estimatedMinutes
+        self.scheduledDate = scheduledDate
+        self.dueDate = dueDate
+        self.createdAt = Date()
+        self.updatedAt = Date()
+    }
+    
+    func complete() {
+        isCompleted = true
+        completedAt = Date()
+        updatedAt = Date()
+    }
+    
+    var isOverdue: Bool {
+        guard let dueDate = dueDate else { return false }
+        return dueDate < Date() && !isCompleted
+    }
+    
+    var isScheduledToday: Bool {
+        guard let scheduledDate = scheduledDate else { return false }
+        return Calendar.current.isDateInToday(scheduledDate)
+    }
+    
+    // Duration for timeline display
+    var scheduledDuration: TimeInterval? {
+        guard let start = scheduledStartTime, let end = scheduledEndTime else { return nil }
+        return end.timeIntervalSince(start)
+    }
+}
+
+enum ContextTag: String, CaseIterable, Codable {
+    case deepWork = "Deep Work"
+    case shallow = "Shallow"
+    case rest = "Rest"
+    case meeting = "Meeting"
+    case errand = "Errand"
+    
+    var icon: String {
+        switch self {
+        case .deepWork: return "brain.head.profile"
+        case .shallow: return "tray.fill"
+        case .rest: return "leaf.fill"
+        case .meeting: return "person.2.fill"
+        case .errand: return "cart.fill"
+        }
+    }
+    
+    var color: String {
+        switch self {
+        case .deepWork: return "purple"
+        case .shallow: return "gray"
+        case .rest: return "green"
+        case .meeting: return "blue"
+        case .errand: return "orange"
+        }
+    }
+}
+
+extension ProjectTask {
+    static var previews: [ProjectTask] {
+        [
+            ProjectTask(title: "Implement user authentication", priority: .high, contextTag: .deepWork, estimatedMinutes: 120),
+            ProjectTask(title: "Review PR from Alex", priority: .medium, contextTag: .shallow, estimatedMinutes: 30),
+            ProjectTask(title: "Team standup", priority: .medium, contextTag: .meeting, estimatedMinutes: 15),
+            ProjectTask(title: "Buy groceries", priority: .low, contextTag: .errand, estimatedMinutes: 45)
+        ]
+    }
+}
+

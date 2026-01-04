@@ -1,0 +1,135 @@
+import SwiftUI
+import SwiftData
+
+struct RootView: View {
+    @Environment(\.modelContext) private var modelContext
+    @State private var selectedTab: AppTab = .commandCenter
+    @State private var showOnboarding = false
+    
+    var body: some View {
+        Group {
+            #if os(iOS)
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                iPadLayout
+            } else {
+                iPhoneLayout
+            }
+            #elseif os(macOS)
+            macOSLayout
+            #endif
+        }
+        .preferredColorScheme(.dark)
+        .onAppear {
+            checkFirstLaunch()
+        }
+        .sheet(isPresented: $showOnboarding) {
+            OnboardingView(isPresented: $showOnboarding)
+        }
+    }
+    
+    // MARK: - iPhone Layout (Tab Bar)
+    private var iPhoneLayout: some View {
+        TabView(selection: $selectedTab) {
+            CommandCenterView()
+                .tabItem {
+                    Label("Command", systemImage: "square.grid.2x2.fill")
+                }
+                .tag(AppTab.commandCenter)
+            
+            DomainListView()
+                .tabItem {
+                    Label("Domains", systemImage: "folder.fill")
+                }
+                .tag(AppTab.domains)
+            
+            TodayView()
+                .tabItem {
+                    Label("Today", systemImage: "calendar")
+                }
+                .tag(AppTab.today)
+            
+            SkillTreeView()
+                .tabItem {
+                    Label("Skills", systemImage: "chart.bar.fill")
+                }
+                .tag(AppTab.skills)
+            
+            ProfileView()
+                .tabItem {
+                    Label("Profile", systemImage: "person.fill")
+                }
+                .tag(AppTab.profile)
+        }
+        .tint(AppColors.careerAccent)
+    }
+    
+    // MARK: - iPad Layout (Sidebar + Tab Bar hybrid)
+    private var iPadLayout: some View {
+        NavigationSplitView {
+            SidebarView(selectedTab: $selectedTab)
+        } detail: {
+            detailView
+        }
+        .tint(AppColors.careerAccent)
+    }
+    
+    // MARK: - macOS Layout (Sidebar)
+    private var macOSLayout: some View {
+        NavigationSplitView {
+            SidebarView(selectedTab: $selectedTab)
+                .navigationSplitViewColumnWidth(min: 220, ideal: 250, max: 300)
+        } detail: {
+            detailView
+        }
+        .frame(minWidth: 900, minHeight: 600)
+        .tint(AppColors.careerAccent)
+    }
+    
+    @ViewBuilder
+    private var detailView: some View {
+        switch selectedTab {
+        case .commandCenter:
+            CommandCenterView()
+        case .domains:
+            DomainListView()
+        case .today:
+            TodayView()
+        case .skills:
+            SkillTreeView()
+        case .profile:
+            ProfileView()
+        }
+    }
+    
+    private func checkFirstLaunch() {
+        let hasLaunched = UserDefaults.standard.bool(forKey: "hasLaunchedBefore")
+        if !hasLaunched {
+            showOnboarding = true
+            UserDefaults.standard.set(true, forKey: "hasLaunchedBefore")
+        }
+    }
+}
+
+enum AppTab: String, CaseIterable {
+    case commandCenter = "Command Center"
+    case domains = "Domains"
+    case today = "Today"
+    case skills = "Skills"
+    case profile = "Profile"
+    
+    var icon: String {
+        switch self {
+        case .commandCenter: return "square.grid.2x2.fill"
+        case .domains: return "folder.fill"
+        case .today: return "calendar"
+        case .skills: return "chart.bar.fill"
+        case .profile: return "person.fill"
+        }
+    }
+}
+
+#Preview {
+    RootView()
+        .modelContainer(for: [Vision.self, Domain.self, Project.self, Habit.self, Skill.self, ProjectTask.self], inMemory: true)
+}
+
