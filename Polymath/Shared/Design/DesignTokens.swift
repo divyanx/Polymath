@@ -1,62 +1,69 @@
 import SwiftUI
 
-// MARK: - Color Tokens
+// MARK: - Color Tokens (Refined for elegance)
 struct AppColors {
-    // Backgrounds
-    static let background = Color(hex: "0A0A0F")
-    static let surface = Color(hex: "141419")
-    static let surfaceElevated = Color(hex: "1C1C24")
-    static let surfaceOverlay = Color(hex: "252530")
+    // Backgrounds - More sophisticated dark theme
+    static let background = Color(hex: "0B0B11")
+    static let surface = Color(hex: "13131B")
+    static let surfaceElevated = Color(hex: "1A1A24")
+    static let surfaceOverlay = Color(hex: "21212D")
     
-    // Text
-    static let textPrimary = Color.white.opacity(0.95)
-    static let textSecondary = Color.white.opacity(0.6)
-    static let textTertiary = Color.white.opacity(0.4)
-    static let textInverse = Color(hex: "0A0A0F")
+    // Text - Better contrast and hierarchy
+    static let textPrimary = Color.white.opacity(0.98)
+    static let textSecondary = Color.white.opacity(0.7)
+    static let textTertiary = Color.white.opacity(0.5)
+    static let textQuaternary = Color.white.opacity(0.3)
+    static let textInverse = Color(hex: "0B0B11")
     
-    // Domain Gradients
+    // Refined Domain Colors - More professional palette
     static let careerGradient = LinearGradient(
-        colors: [Color(hex: "6366F1"), Color(hex: "8B5CF6")],
+        colors: [Color(hex: "5B5FE3"), Color(hex: "7C3AED")],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
     static let healthGradient = LinearGradient(
-        colors: [Color(hex: "10B981"), Color(hex: "34D399")],
+        colors: [Color(hex: "059669"), Color(hex: "10B981")],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
     static let academicGradient = LinearGradient(
-        colors: [Color(hex: "3B82F6"), Color(hex: "06B6D4")],
+        colors: [Color(hex: "2563EB"), Color(hex: "0891B2")],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
     static let creativeGradient = LinearGradient(
-        colors: [Color(hex: "F59E0B"), Color(hex: "EF4444")],
+        colors: [Color(hex: "DC2626"), Color(hex: "EA580C")],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
     static let masteryGradient = LinearGradient(
-        colors: [Color(hex: "EC4899"), Color(hex: "8B5CF6")],
+        colors: [Color(hex: "C2410C"), Color(hex: "9333EA")],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
     
-    // Solid accent colors (for icons, text)
-    static let careerAccent = Color(hex: "6366F1")
-    static let healthAccent = Color(hex: "10B981")
-    static let academicAccent = Color(hex: "3B82F6")
-    static let creativeAccent = Color(hex: "F59E0B")
-    static let masteryAccent = Color(hex: "EC4899")
+    // Refined accent colors
+    static let careerAccent = Color(hex: "5B5FE3")
+    static let healthAccent = Color(hex: "059669")
+    static let academicAccent = Color(hex: "2563EB")
+    static let creativeAccent = Color(hex: "DC2626")
+    static let masteryAccent = Color(hex: "C2410C")
     
-    // Semantic
-    static let success = Color(hex: "10B981")
-    static let warning = Color(hex: "F59E0B")
-    static let error = Color(hex: "EF4444")
-    static let info = Color(hex: "3B82F6")
+    // Semantic colors
+    static let success = Color(hex: "059669")
+    static let warning = Color(hex: "D97706")
+    static let error = Color(hex: "DC2626")
+    static let info = Color(hex: "2563EB")
     
-    // Borders & Dividers
-    static let border = Color.white.opacity(0.1)
-    static let divider = Color.white.opacity(0.06)
+    // Borders & Dividers - More refined
+    static let border = Color.white.opacity(0.12)
+    static let borderSubtle = Color.white.opacity(0.08)
+    static let divider = Color.white.opacity(0.05)
+    
+    // Glass effect colors
+    static let glassWhite = Color.white.opacity(0.1)
+    static let glassBlue = Color(hex: "3B82F6").opacity(0.15)
+    static let glassPurple = Color(hex: "8B5CF6").opacity(0.15)
 }
 
 // MARK: - Typography
@@ -83,17 +90,19 @@ struct AppTypography {
     static let monoSmall = Font.system(size: 13, weight: .medium, design: .monospaced)
 }
 
-// MARK: - Spacing
+// MARK: - Spacing (Refined scale for better hierarchy)
 struct AppSpacing {
     static let xxxs: CGFloat = 2
     static let xxs: CGFloat = 4
     static let xs: CGFloat = 8
     static let sm: CGFloat = 12
     static let md: CGFloat = 16
-    static let lg: CGFloat = 24
-    static let xl: CGFloat = 32
-    static let xxl: CGFloat = 48
-    static let xxxl: CGFloat = 64
+    static let lg: CGFloat = 20
+    static let xl: CGFloat = 28
+    static let xxl: CGFloat = 40
+    static let xxxl: CGFloat = 56
+    static let huge: CGFloat = 80
+    static let massive: CGFloat = 120
 }
 
 // MARK: - Corner Radius

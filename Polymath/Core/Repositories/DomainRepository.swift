@@ -104,10 +104,17 @@ final class DomainRepository {
     }
 }
 
-struct RadarDataPoint: Identifiable {
-    let id = UUID()
+struct RadarDataPoint: Identifiable, Equatable {
+    let id: UUID
     let label: String
-    let value: Double
+    let value: Double // 0.0 to 1.0
     let color: Color
+    
+    init(id: UUID = UUID(), label: String, value: Double, color: Color) {
+        self.id = id
+        self.label = label
+        self.value = min(max(value, 0), 1) // Clamp between 0 and 1
+        self.color = color
+    }
 }
 

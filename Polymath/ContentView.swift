@@ -17,6 +17,9 @@ struct ContentView: View {
                     // Header
                     headerSection
                     
+                    // RADAR CHART - The beautiful centerpiece!
+                    radarChartSection
+                    
                     // Draggable Test Area
                     VStack(spacing: 16) {
                         Text("👇 Drag this row to test refraction")
@@ -50,9 +53,6 @@ struct ContentView: View {
                         .zIndex(100) // Keep on top
                     }
                     .padding(.vertical, 20)
-                    
-                    // Glass Cards Demo
-                    glassCardsSection
                     
                     // Progress Section
                     progressSection
@@ -123,7 +123,7 @@ struct ContentView: View {
                 .font(.system(size: 42, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
             
-            Text("Liquid Glass Design System")
+            Text("Multi-Dimensional Life Dashboard")
                 .font(AppTypography.body)
                 .foregroundStyle(.white.opacity(0.7))
         }
@@ -227,6 +227,54 @@ struct ContentView: View {
     }
     
     // MARK: - Domain Section
+    
+    // MARK: - Radar Chart Section
+    
+    private var radarChartSection: some View {
+        GlassCard(tint: .purple.opacity(0.3)) {
+            VStack(spacing: 20) {
+                Text("Life Balance Radar")
+                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                
+                RadarChartView(
+                    dataPoints: [
+                        RadarDataPoint(
+                            label: "Career",
+                            value: 0.85,
+                            color: AppColors.careerAccent
+                        ),
+                        RadarDataPoint(
+                            label: "Health",
+                            value: 0.65,
+                            color: AppColors.healthAccent
+                        ),
+                        RadarDataPoint(
+                            label: "Learning",
+                            value: 0.78,
+                            color: AppColors.academicAccent
+                        ),
+                        RadarDataPoint(
+                            label: "Creative",
+                            value: 0.45,
+                            color: AppColors.creativeAccent
+                        ),
+                        RadarDataPoint(
+                            label: "Mastery",
+                            value: 0.55,
+                            color: AppColors.masteryAccent
+                        )
+                    ],
+                    size: 300
+                )
+                
+                Text("Your multi-dimensional life overview")
+                    .font(AppTypography.caption)
+                    .foregroundStyle(.white.opacity(0.7))
+                    .multilineTextAlignment(.center)
+            }
+        }
+    }
     
     private var domainSection: some View {
         GlassCard(tint: .white) {
