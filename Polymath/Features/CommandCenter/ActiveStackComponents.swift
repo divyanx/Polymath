@@ -6,85 +6,81 @@ import Combine
 
 struct ActiveProjectCard: View {
     let project: Project
+    @State private var isHovered = false
     
     var body: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+        VStack(alignment: .leading, spacing: 6) {
             // Header with domain indicator
-            HStack {
+            HStack(spacing: 6) {
                 if let domain = project.domain {
                     Circle()
                         .fill(domain.type.accentColor)
-                        .frame(width: 8, height: 8)
+                        .frame(width: 6, height: 6)
                     
                     Text(domain.name)
-                        .font(AppTypography.caption)
+                        .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(AppColors.textSecondary)
                         .lineLimit(1)
                 }
                 
-                Spacer()
+                Spacer(minLength: 4)
                 
-                // Priority indicator
                 Image(systemName: priorityIcon)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(priorityColor)
             }
             
-            // Project title
+            // Project title - with tooltip for full text
             Text(project.title)
-                .font(AppTypography.callout)
-                .fontWeight(.medium)
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(AppColors.textPrimary)
                 .lineLimit(2)
-                .multilineTextAlignment(.leading)
+                .help(project.title) // Tooltip on hover (macOS)
             
-            // Progress and deadline
-            VStack(alignment: .leading, spacing: AppSpacing.xs) {
-                // Progress bar
-                GeometryReader { geometry in
-                    ZStack(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: AppRadius.xs)
-                            .fill(AppColors.surface)
-                            .frame(height: 3)
-                        
-                        RoundedRectangle(cornerRadius: AppRadius.xs)
-                            .fill(project.domain?.type.accentColor ?? AppColors.careerAccent)
-                            .frame(width: geometry.size.width * project.progress, height: 3)
-                    }
+            Spacer()
+            
+            // Progress bar
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(AppColors.surface.opacity(0.5))
+                        .frame(height: 4)
+                    
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(project.domain?.type.accentColor ?? AppColors.careerAccent)
+                        .frame(width: max(0, geometry.size.width * project.progress), height: 4)
                 }
-                .frame(height: 3)
+            }
+            .frame(height: 4)
+            
+            // Progress percentage and deadline
+            HStack {
+                Text("\(Int(project.progress * 100))%")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(AppColors.textSecondary)
                 
-                // Progress percentage and deadline
-                HStack {
-                    Text("\(Int(project.progress * 100))%")
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColors.textSecondary)
-                    
-                    Spacer()
-                    
-                    if let days = project.daysUntilDeadline {
-                        Text("\(days)d")
-                            .font(AppTypography.caption)
-                            .fontWeight(.medium)
-                            .foregroundStyle(deadlineColor)
-                    }
+                Spacer()
+                
+                if let days = project.daysUntilDeadline {
+                    Text("\(days)d")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(deadlineColor)
                 }
             }
         }
-        .padding(AppSpacing.md)
-        .frame(width: 180, height: 120)
+        .padding(12)
+        .frame(width: 180)
+        .frame(minHeight: 110)
         .background(
             ZStack {
-                // Card background
                 RoundedRectangle(cornerRadius: AppRadius.lg)
-                    .fill(AppColors.surface.opacity(0.4))
+                    .fill(isHovered ? AppColors.surface.opacity(0.4) : AppColors.surface.opacity(0.25))
                 
-                // Accent border
                 RoundedRectangle(cornerRadius: AppRadius.lg)
                     .stroke(
                         LinearGradient(
                             colors: [
-                                project.domain?.type.accentColor.opacity(0.4) ?? Color.white.opacity(0.15),
+                                project.domain?.type.accentColor.opacity(0.5) ?? Color.white.opacity(0.15),
                                 project.domain?.type.accentColor.opacity(0.2) ?? Color.white.opacity(0.08),
                                 Color.clear
                             ],
@@ -95,6 +91,11 @@ struct ActiveProjectCard: View {
                     )
             }
         )
+        .scaleEffect(isHovered ? 1.01 : 1.0)
+        .animation(.easeOut(duration: 0.1), value: isHovered)
+        .onHover { hovering in
+            isHovered = hovering
+        }
     }
     
     private var priorityIcon: String {
@@ -129,28 +130,32 @@ struct ActiveProjectCard: View {
 // MARK: - Empty Slot Card
 
 struct EmptySlotCard: View {
+    @State private var isHovered = false
+    
     var body: some View {
-        VStack(spacing: AppSpacing.sm) {
+        VStack(spacing: 6) {
             Image(systemName: "plus.circle.dotted")
-                .font(.title2)
-                .foregroundStyle(AppColors.textTertiary)
+                .font(.system(size: 24))
+                .foregroundStyle(isHovered ? AppColors.careerAccent : AppColors.textTertiary)
             
             Text("Add Project")
-                .font(AppTypography.caption)
-                .foregroundStyle(AppColors.textTertiary)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(isHovered ? AppColors.textSecondary : AppColors.textTertiary)
         }
-        .frame(width: 180, height: 120)
+        .frame(width: 180)
+        .frame(minHeight: 110)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .stroke(
-                    style: StrokeStyle(
-                        lineWidth: 2,
-                        lineCap: .round,
-                        dash: [8, 6]
-                    )
+                    style: StrokeStyle(lineWidth: 1.5, dash: [8, 5])
                 )
-                .foregroundStyle(Color.white.opacity(0.15))
+                .foregroundStyle(isHovered ? AppColors.careerAccent.opacity(0.4) : Color.white.opacity(0.12))
         )
+        .scaleEffect(isHovered ? 1.01 : 1.0)
+        .animation(.easeOut(duration: 0.1), value: isHovered)
+        .onHover { hovering in
+            isHovered = hovering
+        }
     }
 }
 
@@ -179,7 +184,7 @@ struct ActiveStackSection: View {
                         showAddProjectSheet = true
                     } label: {
                         Image(systemName: "plus.circle.fill")
-                            .font(.title3)
+                            .font(.body)
                             .foregroundStyle(AppColors.careerAccent)
                     }
                     .buttonStyle(.plain)
@@ -196,24 +201,11 @@ struct ActiveStackSection: View {
         .padding(AppSpacing.lg)
         .background(
             ZStack {
-                // Subtle background fill
                 RoundedRectangle(cornerRadius: AppRadius.lg)
                     .fill(AppColors.surface.opacity(0.12))
                 
-                // Visible border
                 RoundedRectangle(cornerRadius: AppRadius.lg)
-                    .stroke(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.12),
-                                Color.white.opacity(0.05),
-                                Color.clear
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1
-                    )
+                    .stroke(Color.white.opacity(0.08), lineWidth: 1)
             }
         )
         .sheet(isPresented: $showAddProjectSheet) {
@@ -224,18 +216,18 @@ struct ActiveStackSection: View {
         .alert("Active Stack Full", isPresented: $stackManager.showingFullWarning) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("You can only have 3 active projects at once. Complete or remove a project first.")
+            Text("You can only have 3 active projects. Remove one first.")
         }
     }
     
     private var emptyActiveStackView: some View {
         VStack(spacing: AppSpacing.md) {
             Image(systemName: "tray.2")
-                .font(.system(size: 48))
+                .font(.system(size: 36))
                 .foregroundStyle(AppColors.textTertiary)
             
-            VStack(spacing: AppSpacing.xs) {
-                Text("Your Active Stack is Empty")
+            VStack(spacing: 4) {
+                Text("No Active Projects")
                     .font(AppTypography.callout)
                     .fontWeight(.medium)
                     .foregroundStyle(AppColors.textSecondary)
@@ -248,27 +240,23 @@ struct ActiveStackSection: View {
             Button {
                 showAddProjectSheet = true
             } label: {
-                Text("Add First Project")
-                    .font(AppTypography.callout)
-                    .fontWeight(.medium)
+                Text("Add Project")
+                    .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(.white)
-                    .padding(.horizontal, AppSpacing.lg)
+                    .padding(.horizontal, AppSpacing.md)
                     .padding(.vertical, AppSpacing.sm)
-                    .background(
-                        Capsule()
-                            .fill(AppColors.careerAccent)
-                    )
+                    .background(Capsule().fill(AppColors.careerAccent))
             }
             .buttonStyle(.plain)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, AppSpacing.xl)
+        .padding(.vertical, AppSpacing.lg)
     }
     
     private var activeStackGrid: some View {
+        // Responsive: Use HStack with flexible items, wrap in scroll for overflow
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: AppSpacing.md) {
-                // Active projects
                 ForEach(stackManager.activeProjects) { project in
                     ActiveProjectCard(project: project)
                         .contextMenu {
@@ -282,7 +270,6 @@ struct ActiveStackSection: View {
                         }
                 }
                 
-                // Empty slots
                 ForEach(0..<stackManager.availableSlots, id: \.self) { _ in
                     EmptySlotCard()
                         .onTapGesture {
@@ -290,8 +277,10 @@ struct ActiveStackSection: View {
                         }
                 }
             }
-            .padding(.horizontal, AppSpacing.xs)
+            .padding(.vertical, 4) // Prevent clipping during hover scale
+            .padding(.horizontal, 2)
         }
+        .scrollClipDisabled() // Allow content to extend beyond scroll bounds during animation
     }
 }
 
@@ -303,5 +292,7 @@ struct ActiveStackSection: View {
             modelContext: SampleDataProvider.previewContainer.mainContext
         )
     )
+    .padding()
+    .background(Color.black)
     .previewWithSampleData()
 }

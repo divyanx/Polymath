@@ -5,6 +5,9 @@ import SwiftData
 struct PolymathApp: App {
     let modelContainer: ModelContainer
     
+    // Set to true for development with sample data
+    private static let useDevelopmentData = true
+    
     init() {
         do {
             let schema = Schema([
@@ -27,6 +30,11 @@ struct PolymathApp: App {
                 for: schema,
                 configurations: [modelConfiguration]
             )
+            
+            // Populate sample data for development
+            if Self.useDevelopmentData {
+                Self.populateSampleDataIfNeeded(container: modelContainer)
+            }
         } catch {
             fatalError("Could not initialize ModelContainer: \(error)")
         }
@@ -37,11 +45,39 @@ struct PolymathApp: App {
             RootView()
         }
         .modelContainer(modelContainer)
+        #if os(macOS)
+        .windowResizability(.contentMinSize)
+        .defaultSize(width: 1100, height: 750)
+        #endif
         
         #if os(macOS)
         Settings {
             SettingsView()
         }
         #endif
+    }
+    
+    @MainActor
+    private static func populateSampleDataIfNeeded(container: ModelContainer) {
+        let context = container.mainContext
+        
+        // Check if data already exists
+        let domainDescriptor = FetchDescriptor<Domain>()
+        let existingDomains = (try? context.fetch(domainDescriptor)) ?? []
+        
+        // Only populate if empty
+        guard existingDomains.isEmpty else {
+            print("📊 Sample data already exists (\(existingDomains.count) domains)")
+            return
+        }
+        
+        print("🌱 Populating sample data for development...")
+        
+        do {
+            try SampleDataProvider.shared.populate(context: context)
+            print("✅ Sample data created successfully!")
+        } catch {
+            print("❌ Failed to create sample data: \(error)")
+        }
     }
 }

@@ -5,19 +5,26 @@ struct CommandCenterView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var domains: [Domain]
     @State private var stackManager: ActiveStackManager?
+    @State private var streakManager: HabitStreakManager?
+    @StateObject private var focusManager = FocusSessionManager()
+    
+    // Sheet states
+    @State private var showFocusSession = false
+    @State private var showQuickEntry = false
+    @State private var showGoalReview = false
     
     var body: some View {
         ZStack {
             // Elegant background
             backgroundView
             
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: AppSpacing.xxxl) {
-                    // Hero header
+            ScrollView(.vertical, showsIndicators: true) {
+                VStack(spacing: AppSpacing.lg) {
+                    // Hero header - compact
                     heroSection
                     
-                    // Main dashboard content
-                    VStack(spacing: AppSpacing.xl) {
+                    // Main dashboard content in responsive grid
+                    VStack(spacing: AppSpacing.md) {
                         // Life balance radar - primary focus
                         radarSection
                         
@@ -26,18 +33,22 @@ struct CommandCenterView: View {
                             ActiveStackSection(stackManager: stackManager)
                         }
                         
-                        // Quick actions row
-                        quickActionsSection
+                        // Habit streak tracking
+                        if let streakManager = streakManager {
+                            HabitStreakSection(streakManager: streakManager)
+                        }
                         
-                        // Domain metrics
-                        domainMetricsSection
+                        // Bottom row: Quick actions + Domain metrics side by side on wide screens
+                        bottomSectionsView
                     }
                     
                     // Bottom spacing
-                    Color.clear.frame(height: AppSpacing.huge)
+                    Spacer(minLength: AppSpacing.xl)
                 }
-                .padding(.horizontal, AppSpacing.xl)
-                .frame(maxWidth: 1200) // Contained width for large screens
+                .padding(.horizontal, AppSpacing.lg)
+                .padding(.vertical, AppSpacing.md)
+                .frame(maxWidth: 1000, alignment: .center)
+                .frame(maxWidth: .infinity)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -45,6 +56,37 @@ struct CommandCenterView: View {
         .onAppear {
             if stackManager == nil {
                 stackManager = ActiveStackManager(modelContext: modelContext)
+            }
+            if streakManager == nil {
+                streakManager = HabitStreakManager(modelContext: modelContext)
+            }
+        }
+        // Sheets
+        .sheet(isPresented: $showFocusSession) {
+            FocusSessionView(manager: focusManager)
+        }
+        .sheet(isPresented: $showQuickEntry) {
+            QuickEntryView()
+        }
+        .sheet(isPresented: $showGoalReview) {
+            GoalReviewSheet()
+        }
+        // Keyboard shortcuts
+        .keyboardShortcut("f", modifiers: .command) // Focus session
+        .background {
+            // Hidden buttons for keyboard shortcuts
+            Group {
+                Button("") { showFocusSession = true }
+                    .keyboardShortcut("f", modifiers: .command)
+                    .opacity(0)
+                
+                Button("") { showQuickEntry = true }
+                    .keyboardShortcut("n", modifiers: .command)
+                    .opacity(0)
+                
+                Button("") { showGoalReview = true }
+                    .keyboardShortcut("g", modifiers: .command)
+                    .opacity(0)
             }
         }
     }
@@ -112,133 +154,77 @@ struct CommandCenterView: View {
     // MARK: - Hero Section
     
     private var heroSection: some View {
-        VStack(spacing: AppSpacing.xxxl) {
-            // Clean, minimal header
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: AppSpacing.sm) {
-                    Text("PolymathOS")
-                        .font(AppTypography.heroMedium)
-                        .fontWeight(.bold)
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [AppColors.textPrimary, AppColors.textSecondary],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                    
-                    Text(getCurrentGreeting())
-                        .font(AppTypography.title3)
-                        .foregroundStyle(AppColors.textSecondary)
-                }
-                
-                Spacer()
-                
-                // Refined status pill
-                HStack(spacing: AppSpacing.xs) {
-                    Circle()
-                        .fill(AppColors.success)
-                        .frame(width: 6, height: 6)
-                    
-                    Text("Active")
-                        .font(AppTypography.caption)
-                        .fontWeight(.medium)
-                        .foregroundStyle(AppColors.textTertiary)
-                }
-                .padding(.horizontal, AppSpacing.md)
-                .padding(.vertical, AppSpacing.xs)
-                .background(
-                    Capsule()
-                        .fill(Color.white.opacity(0.02))
-                        .overlay(
-                            Capsule()
-                                .stroke(Color.white.opacity(0.1), lineWidth: 0.5)
-                        )
-                )
-            }
-            
-            // Today's progress summary
-            focusSummaryCard
-        }
-        .padding(.top, AppSpacing.xl)
-    }
-    
-    private var focusSummaryCard: some View {
-        HStack(spacing: AppSpacing.lg) {
-            // Progress summary
-            VStack(alignment: .leading, spacing: AppSpacing.xs) {
-                Text("Today's Progress")
-                    .font(AppTypography.headline)
+        HStack(alignment: .center, spacing: AppSpacing.md) {
+            // Title and greeting
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Command Center")
+                    .font(.system(size: 18, weight: .bold))
                     .foregroundStyle(AppColors.textPrimary)
                 
-                Text("4 of 6 goals completed")
-                    .font(AppTypography.callout)
+                Text(getCurrentGreeting())
+                    .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textSecondary)
             }
             
             Spacer()
             
-            // Elegant progress ring
-            ZStack {
-                Circle()
-                    .stroke(AppColors.borderSubtle, lineWidth: 2)
-                    .frame(width: 56, height: 56)
+            // Compact progress indicator
+            HStack(spacing: AppSpacing.sm) {
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("Today")
+                        .font(.system(size: 10))
+                        .foregroundStyle(AppColors.textTertiary)
+                    Text("4/6")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(AppColors.textPrimary)
+                }
                 
-                Circle()
-                    .trim(from: 0, to: 0.67)
-                    .stroke(
-                        AppColors.academicGradient,
-                        style: StrokeStyle(lineWidth: 3, lineCap: .round)
-                    )
-                    .frame(width: 56, height: 56)
-                    .rotationEffect(.degrees(-90))
-                
-                Text("67%")
-                    .font(AppTypography.captionBold)
-                    .foregroundStyle(AppColors.textPrimary)
+                ZStack {
+                    Circle()
+                        .stroke(AppColors.borderSubtle, lineWidth: 2)
+                        .frame(width: 28, height: 28)
+                    
+                    Circle()
+                        .trim(from: 0, to: 0.67)
+                        .stroke(AppColors.academicAccent, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                        .frame(width: 28, height: 28)
+                        .rotationEffect(.degrees(-90))
+                }
             }
-        }
-        .padding(AppSpacing.xl)
-        .background(
-            ZStack {
-                // Subtle background fill
-                RoundedRectangle(cornerRadius: AppRadius.xl)
+            .padding(.horizontal, AppSpacing.sm)
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: AppRadius.sm)
                     .fill(AppColors.surface.opacity(0.15))
-                
-                // Visible border
-                RoundedRectangle(cornerRadius: AppRadius.xl)
-                    .stroke(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.2),
-                                Color.white.opacity(0.08),
-                                Color.clear
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AppRadius.sm)
+                            .stroke(Color.white.opacity(0.05), lineWidth: 1)
                     )
-            }
-        )
+            )
+        }
     }
     
     // MARK: - Radar Section
     
     private var radarSection: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.md) {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
             // Section header
-            Text("Life Balance Overview")
-                .font(AppTypography.headline)
-                .foregroundStyle(AppColors.textPrimary)
-            
-            // Full-width radar chart container
-            VStack(spacing: AppSpacing.lg) {
-                Text("Track your progress across all dimensions")
-                    .font(AppTypography.callout)
-                    .foregroundStyle(AppColors.textSecondary)
+            HStack {
+                Text("Life Balance")
+                    .font(AppTypography.headline)
+                    .foregroundStyle(AppColors.textPrimary)
                 
-                // Radar chart with proper centering
+                Spacer()
+                
+                Text("Track progress across dimensions")
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColors.textTertiary)
+            }
+            
+            // Radar chart - responsive
+            GeometryReader { geometry in
+                let chartSize = min(geometry.size.width * 0.7, 240)
+                
                 HStack {
                     Spacer()
                     
@@ -251,10 +237,9 @@ struct CommandCenterView: View {
                                     color: domain.type.accentColor
                                 )
                             },
-                            size: 300
+                            size: chartSize
                         )
                     } else {
-                        // Sample data fallback
                         RadarChartView(
                             dataPoints: [
                                 RadarDataPoint(label: "Career", value: 0.85, color: AppColors.careerAccent),
@@ -263,16 +248,17 @@ struct CommandCenterView: View {
                                 RadarDataPoint(label: "Creative", value: 0.45, color: AppColors.creativeAccent),
                                 RadarDataPoint(label: "Mastery", value: 0.55, color: AppColors.masteryAccent)
                             ],
-                            size: 300
+                            size: chartSize
                         )
                     }
                     
                     Spacer()
                 }
             }
+            .frame(height: 260)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(AppSpacing.lg)
+        .padding(AppSpacing.md)
         .background(
             ZStack {
                 // Subtle background fill
@@ -297,6 +283,30 @@ struct CommandCenterView: View {
         )
     }
     
+    // MARK: - Bottom Sections (Side by Side on Wide Screens)
+    
+    private var bottomSectionsView: some View {
+        GeometryReader { geometry in
+            let isWide = geometry.size.width > 600
+            
+            if isWide {
+                HStack(alignment: .top, spacing: AppSpacing.md) {
+                    quickActionsSection
+                        .frame(maxWidth: .infinity)
+                    
+                    domainMetricsSection
+                        .frame(maxWidth: .infinity)
+                }
+            } else {
+                VStack(spacing: AppSpacing.md) {
+                    quickActionsSection
+                    domainMetricsSection
+                }
+            }
+        }
+        .frame(minHeight: 200)
+    }
+    
     // MARK: - Quick Actions
     
     private var quickActionsSection: some View {
@@ -305,29 +315,38 @@ struct CommandCenterView: View {
                 .font(AppTypography.headline)
                 .foregroundStyle(AppColors.textPrimary)
             
-            HStack(spacing: AppSpacing.md) {
+            // Responsive grid that adapts to available width
+            LazyVGrid(
+                columns: [
+                    GridItem(.adaptive(minimum: 90, maximum: 140), spacing: AppSpacing.sm)
+                ],
+                spacing: AppSpacing.sm
+            ) {
                 QuickActionButton(
-                    title: "Focus Session",
+                    title: "Focus",
                     icon: "brain.head.profile",
-                    color: AppColors.careerAccent
+                    color: AppColors.careerAccent,
+                    shortcut: "⌘F"
                 ) {
-                    // Start focus session
+                    showFocusSession = true
                 }
                 
                 QuickActionButton(
-                    title: "Log Progress", 
-                    icon: "checkmark.circle",
-                    color: AppColors.healthAccent
+                    title: "Add", 
+                    icon: "plus.circle",
+                    color: AppColors.healthAccent,
+                    shortcut: "⌘N"
                 ) {
-                    // Log progress
+                    showQuickEntry = true
                 }
                 
                 QuickActionButton(
-                    title: "Review Goals",
+                    title: "Goals",
                     icon: "target",
-                    color: AppColors.masteryAccent
+                    color: AppColors.masteryAccent,
+                    shortcut: "⌘G"
                 ) {
-                    // Review goals
+                    showGoalReview = true
                 }
             }
         }
@@ -356,12 +375,12 @@ struct CommandCenterView: View {
                 .font(AppTypography.headline)
                 .foregroundStyle(AppColors.textPrimary)
             
+            // Responsive grid that adapts to available width
             LazyVGrid(
                 columns: [
-                    GridItem(.flexible(), spacing: AppSpacing.md),
-                    GridItem(.flexible(), spacing: AppSpacing.md)
+                    GridItem(.adaptive(minimum: 150, maximum: 250), spacing: AppSpacing.sm)
                 ],
-                spacing: AppSpacing.md
+                spacing: AppSpacing.sm
             ) {
                 if !domains.isEmpty {
                     ForEach(domains.prefix(4)) { domain in
@@ -456,42 +475,57 @@ struct QuickActionButton: View {
     let title: String
     let icon: String
     let color: Color
+    var shortcut: String? = nil
     let action: () -> Void
+    
+    @State private var isHovered = false
     
     var body: some View {
         Button(action: action) {
-            VStack(spacing: AppSpacing.sm) {
+            VStack(spacing: 4) {
                 // Icon container
                 ZStack {
                     Circle()
-                        .fill(color.opacity(0.1))
-                        .frame(width: 48, height: 48)
+                        .fill(color.opacity(isHovered ? 0.25 : 0.12))
+                        .frame(width: 32, height: 32)
                     
                     Image(systemName: icon)
-                        .font(.system(size: 20, weight: .medium))
+                        .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(color)
                 }
                 
                 Text(title)
-                    .font(AppTypography.callout)
-                    .fontWeight(.medium)
+                    .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(AppColors.textPrimary)
+                    .lineLimit(1)
+                
+                if let shortcut = shortcut {
+                    Text(shortcut)
+                        .font(.system(size: 8))
+                        .foregroundStyle(AppColors.textTertiary)
+                }
             }
             .frame(maxWidth: .infinity)
-            .padding(AppSpacing.lg)
+            .padding(.vertical, AppSpacing.sm)
+            .padding(.horizontal, 6)
             .background(
                 ZStack {
-                    // Button background
-                    RoundedRectangle(cornerRadius: AppRadius.lg)
-                        .fill(AppColors.surface.opacity(0.4))
+                    RoundedRectangle(cornerRadius: AppRadius.md)
+                        .fill(AppColors.surface.opacity(isHovered ? 0.4 : 0.2))
                     
-                    // Subtle border
-                    RoundedRectangle(cornerRadius: AppRadius.lg)
-                        .stroke(Color.white.opacity(0.12), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: AppRadius.md)
+                        .stroke(Color.white.opacity(0.06), lineWidth: 1)
                 }
             )
         }
-        .buttonStyle(ElegantButtonStyle())
+        .buttonStyle(.plain)
+        .scaleEffect(isHovered ? 1.02 : 1.0)
+        .onHover { hovering in
+            withAnimation(.easeOut(duration: 0.1)) {
+                isHovered = hovering
+            }
+        }
+        .help("\(title)" + (shortcut != nil ? " (\(shortcut!))" : ""))
     }
 }
 

@@ -197,6 +197,7 @@ final class SampleDataProvider {
             gym.domain = fitness
             gym.currentStreak = 45
             gym.bestStreak = 60
+            gym.isActive = true
             habits.append(gym)
             
             let cardio = Habit(
@@ -208,6 +209,7 @@ final class SampleDataProvider {
             cardio.domain = fitness
             cardio.currentStreak = 12
             cardio.bestStreak = 30
+            cardio.isActive = true
             habits.append(cardio)
         }
         
@@ -223,6 +225,7 @@ final class SampleDataProvider {
             practice.domain = piano
             practice.currentStreak = 23
             practice.bestStreak = 45
+            practice.isActive = true
             habits.append(practice)
         }
         
@@ -238,6 +241,7 @@ final class SampleDataProvider {
             learning.domain = career
             learning.currentStreak = 8
             learning.bestStreak = 20
+            learning.isActive = true
             habits.append(learning)
         }
         
@@ -251,6 +255,7 @@ final class SampleDataProvider {
         )
         journal.currentStreak = 5
         journal.bestStreak = 30
+        journal.isActive = true
         habits.append(journal)
         
         return habits

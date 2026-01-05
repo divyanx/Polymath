@@ -77,11 +77,12 @@ struct RootView: View {
     private var macOSLayout: some View {
         NavigationSplitView {
             SidebarView(selectedTab: $selectedTab)
-                .navigationSplitViewColumnWidth(min: 220, ideal: 250, max: 300)
+                .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 240)
         } detail: {
-            detailView
+            // Detail is handled by navigationDestination in SidebarView
+            CommandCenterView()
         }
-        .frame(minWidth: 900, minHeight: 600)
+        .navigationSplitViewStyle(.balanced)
         .tint(AppColors.careerAccent)
     }
     
