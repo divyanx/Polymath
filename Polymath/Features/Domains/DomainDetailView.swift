@@ -33,6 +33,10 @@ struct DomainDetailView: View {
             switch domain.type {
             case .academic:
                 return [.overview, .projects, .habits, .skills]
+            case .fitness:
+                return [.overview, .projects, .habits, .skills]
+            case .creative:
+                return [.overview, .projects, .habits, .skills]
             default:
                 return [.projects, .habits, .skills]
             }
@@ -73,7 +77,7 @@ struct DomainDetailView: View {
             DomainAddSkillSheet(domain: domain)
         }
         .onAppear {
-            if domain.type == .academic && selectedTab == .projects {
+            if (domain.type == .academic || domain.type == .fitness || domain.type == .creative) && selectedTab == .projects {
                 selectedTab = .overview
             }
         }
@@ -293,6 +297,10 @@ struct DomainDetailView: View {
         switch domain.type {
         case .academic:
             AcademicDashboardView(domain: domain)
+        case .fitness:
+            FitnessDashboardView(domain: domain)
+        case .creative:
+            CreativeDashboardView(domain: domain)
         default:
             // Generic overview for other domain types
             Text("Overview coming soon")
@@ -459,18 +467,9 @@ struct ProjectCard: View {
             
             // Progress
             VStack(spacing: 4) {
-                GeometryReader { geometry in
-                    ZStack(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: 2)
-                            .fill(AppColors.surface.opacity(0.5))
-                            .frame(height: 4)
-                        
-                        RoundedRectangle(cornerRadius: 2)
-                            .fill(accentColor)
-                            .frame(width: max(0, geometry.size.width * project.progress), height: 4)
-                    }
-                }
-                .frame(height: 4)
+                ProgressView(value: project.progress)
+                    .tint(accentColor)
+                    .scaleEffect(y: 0.6)
                 
                 HStack {
                     Text("\(Int(project.progress * 100))%")
@@ -590,31 +589,22 @@ struct SkillRow: View {
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(accentColor)
             }
+            .fixedSize()
             
-            // Info
-            VStack(alignment: .leading, spacing: 4) {
+            // Skill name and progress - takes remaining space
+            VStack(alignment: .leading, spacing: 6) {
                 Text(skill.name)
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(AppColors.textPrimary)
+                    .lineLimit(1)
                 
-                // XP progress bar
-                GeometryReader { geometry in
-                    ZStack(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: 2)
-                            .fill(AppColors.surface.opacity(0.5))
-                            .frame(height: 4)
-                        
-                        RoundedRectangle(cornerRadius: 2)
-                            .fill(accentColor)
-                            .frame(width: max(0, geometry.size.width * skill.levelProgress), height: 4)
-                    }
-                }
-                .frame(height: 4)
+                // XP progress bar - fixed height, uses full width of parent
+                ProgressView(value: skill.levelProgress)
+                    .tint(accentColor)
+                    .scaleEffect(y: 0.6)
             }
             
-            Spacer()
-            
-            // XP info
+            // XP info - fixed width to prevent overlap
             VStack(alignment: .trailing, spacing: 2) {
                 Text("\(skill.currentXP) XP")
                     .font(.system(size: 12, weight: .semibold))
@@ -624,6 +614,7 @@ struct SkillRow: View {
                     .font(.system(size: 10))
                     .foregroundStyle(AppColors.textTertiary)
             }
+            .fixedSize()
         }
         .padding(AppSpacing.md)
         .background(

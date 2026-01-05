@@ -61,7 +61,8 @@ final class Project {
     var progress: Double {
         guard !tasks.isEmpty else { return 0 }
         let completed = tasks.filter { $0.isCompleted }.count
-        return Double(completed) / Double(tasks.count)
+        let progress = Double(completed) / Double(tasks.count)
+        return max(0, min(progress, 1.0)) // Clamp to 0...1
     }
     
     var isOverdue: Bool {

@@ -242,24 +242,9 @@ struct DomainCard: View {
                 }
                 
                 // Progress bar
-                GeometryReader { geometry in
-                    ZStack(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: 3)
-                            .fill(AppColors.surface.opacity(0.5))
-                            .frame(height: 6)
-                        
-                        RoundedRectangle(cornerRadius: 3)
-                            .fill(
-                                LinearGradient(
-                                    colors: [domain.type.accentColor, domain.type.accentColor.opacity(0.7)],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                            .frame(width: max(0, geometry.size.width * domain.progress), height: 6)
-                    }
-                }
-                .frame(height: 6)
+                ProgressView(value: domain.progress)
+                    .tint(domain.type.accentColor)
+                    .scaleEffect(y: 0.8)
                 
                 // Current vs Target
                 HStack {

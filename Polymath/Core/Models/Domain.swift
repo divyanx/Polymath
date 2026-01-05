@@ -56,15 +56,17 @@ final class Domain {
         let projectProgress = projects.isEmpty ? 0 : projects.map(\.progress).reduce(0, +) / Double(projects.count)
         let habitProgress = habits.isEmpty ? 0 : habits.map(\.completionRate).reduce(0, +) / Double(habits.count)
         
+        let result: Double
         if projects.isEmpty && habits.isEmpty {
-            return 0
+            result = 0
         } else if projects.isEmpty {
-            return habitProgress
+            result = habitProgress
         } else if habits.isEmpty {
-            return projectProgress
+            result = projectProgress
         } else {
-            return (projectProgress + habitProgress) / 2
+            result = (projectProgress + habitProgress) / 2
         }
+        return max(0, min(result, 1.0)) // Clamp to 0...1
     }
     
     // Calculate total XP in this domain

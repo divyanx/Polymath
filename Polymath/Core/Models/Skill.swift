@@ -42,11 +42,12 @@ final class Skill {
     // Progress to next level (0.0 - 1.0)
     var levelProgress: Double {
         guard level < Skill.levelThresholds.count else { return 1.0 }
-        let currentLevelXP = level > 1 ? Skill.levelThresholds[level - 1] : 0
-        let nextLevelXP = Skill.levelThresholds[level]
+        let currentLevelXP = level > 0 ? Skill.levelThresholds[level] : 0
+        let nextLevelXP = level + 1 < Skill.levelThresholds.count ? Skill.levelThresholds[level + 1] : Skill.levelThresholds[level]
         let progressXP = currentXP - currentLevelXP
-        let neededXP = nextLevelXP - currentLevelXP
-        return Double(progressXP) / Double(neededXP)
+        let neededXP = max(nextLevelXP - currentLevelXP, 1) // Avoid division by zero
+        let progress = Double(progressXP) / Double(neededXP)
+        return max(0, min(progress, 1.0)) // Clamp to 0...1
     }
     
     // Add XP and handle level up

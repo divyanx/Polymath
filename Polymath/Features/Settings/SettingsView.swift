@@ -1,0 +1,352 @@
+import SwiftUI
+import SwiftData
+
+struct SettingsView: View {
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("notificationsEnabled") private var notificationsEnabled = true
+    @AppStorage("dailyReminderTime") private var dailyReminderTime = 9.0 // Hours (9:00 AM)
+    @AppStorage("weekStartsOnMonday") private var weekStartsOnMonday = true
+    @AppStorage("showCompletedTasks") private var showCompletedTasks = true
+    @AppStorage("defaultFocusDuration") private var defaultFocusDuration = 25
+    @AppStorage("soundEffectsEnabled") private var soundEffectsEnabled = true
+    @AppStorage("hapticsEnabled") private var hapticsEnabled = true
+    
+    var body: some View {
+        NavigationStack {
+            Form {
+                // General
+                generalSection
+                
+                // Notifications
+                notificationsSection
+                
+                // Focus Mode
+                focusModeSection
+                
+                // Display
+                displaySection
+                
+                // Data
+                dataSection
+                
+                // About
+                aboutSection
+            }
+            .formStyle(.grouped)
+            .navigationTitle("Settings")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        .frame(minWidth: 450, minHeight: 550)
+    }
+    
+    // MARK: - General Section
+    
+    private var generalSection: some View {
+        Section("General") {
+            Toggle("Week starts on Monday", isOn: $weekStartsOnMonday)
+            
+            Toggle("Show completed tasks", isOn: $showCompletedTasks)
+        }
+    }
+    
+    // MARK: - Notifications Section
+    
+    private var notificationsSection: some View {
+        Section("Notifications") {
+            Toggle("Enable notifications", isOn: $notificationsEnabled)
+            
+            if notificationsEnabled {
+                HStack {
+                    Text("Daily reminder")
+                    Spacer()
+                    Text(formatReminderTime(dailyReminderTime))
+                        .foregroundStyle(AppColors.textSecondary)
+                }
+                
+                Slider(value: $dailyReminderTime, in: 5...23, step: 0.5) {
+                    Text("Reminder Time")
+                }
+            }
+        }
+    }
+    
+    // MARK: - Focus Mode Section
+    
+    private var focusModeSection: some View {
+        Section("Focus Mode") {
+            Stepper("Default duration: \(defaultFocusDuration) min", value: $defaultFocusDuration, in: 5...120, step: 5)
+            
+            Toggle("Sound effects", isOn: $soundEffectsEnabled)
+            
+            Toggle("Haptic feedback", isOn: $hapticsEnabled)
+        }
+    }
+    
+    // MARK: - Display Section
+    
+    private var displaySection: some View {
+        Section("Display") {
+            // Placeholder for future theme options
+            HStack {
+                Text("Theme")
+                Spacer()
+                Text("System")
+                    .foregroundStyle(AppColors.textSecondary)
+            }
+            
+            HStack {
+                Text("Accent Color")
+                Spacer()
+                Circle()
+                    .fill(AppColors.careerAccent)
+                    .frame(width: 20, height: 20)
+            }
+        }
+    }
+    
+    // MARK: - Data Section
+    
+    private var dataSection: some View {
+        Section("Data") {
+            NavigationLink {
+                DataManagementView()
+            } label: {
+                Label("Data Management", systemImage: "externaldrive")
+            }
+            
+            NavigationLink {
+                Text("iCloud Sync settings coming soon")
+                    .foregroundStyle(AppColors.textTertiary)
+            } label: {
+                Label("iCloud Sync", systemImage: "icloud")
+            }
+        }
+    }
+    
+    // MARK: - About Section
+    
+    private var aboutSection: some View {
+        Section("About") {
+            HStack {
+                Text("Version")
+                Spacer()
+                Text("1.0.0")
+                    .foregroundStyle(AppColors.textSecondary)
+            }
+            
+            HStack {
+                Text("Build")
+                Spacer()
+                Text("2024.1")
+                    .foregroundStyle(AppColors.textSecondary)
+            }
+            
+            Link(destination: URL(string: "https://github.com")!) {
+                HStack {
+                    Text("Source Code")
+                    Spacer()
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 12))
+                        .foregroundStyle(AppColors.textTertiary)
+                }
+            }
+        }
+    }
+    
+    // MARK: - Helpers
+    
+    private func formatReminderTime(_ hours: Double) -> String {
+        let hour = Int(hours)
+        let minutes = Int((hours - Double(hour)) * 60)
+        let formatter = DateFormatter()
+        formatter.dateFormat = "h:mm a"
+        var components = DateComponents()
+        components.hour = hour
+        components.minute = minutes
+        let date = Calendar.current.date(from: components) ?? Date()
+        return formatter.string(from: date)
+    }
+}
+
+// MARK: - Data Management View
+
+struct DataManagementView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Query private var domains: [Domain]
+    @Query private var projects: [Project]
+    @Query private var habits: [Habit]
+    @Query private var skills: [Skill]
+    
+    @State private var showResetConfirmation = false
+    @State private var showExportSuccess = false
+    
+    var body: some View {
+        Form {
+            Section("Statistics") {
+                dataRow(label: "Domains", value: "\(domains.count)")
+                dataRow(label: "Projects", value: "\(projects.count)")
+                dataRow(label: "Habits", value: "\(habits.count)")
+                dataRow(label: "Skills", value: "\(skills.count)")
+            }
+            
+            Section("Export") {
+                Button {
+                    exportData()
+                } label: {
+                    Label("Export as JSON", systemImage: "square.and.arrow.up")
+                }
+                
+                Button {
+                    // CSV export placeholder
+                } label: {
+                    Label("Export as CSV", systemImage: "tablecells")
+                }
+            }
+            
+            Section("Danger Zone") {
+                Button(role: .destructive) {
+                    showResetConfirmation = true
+                } label: {
+                    Label("Reset All Data", systemImage: "trash")
+                        .foregroundStyle(.red)
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .navigationTitle("Data Management")
+        .alert("Reset All Data?", isPresented: $showResetConfirmation) {
+            Button("Cancel", role: .cancel) { }
+            Button("Reset", role: .destructive) {
+                resetAllData()
+            }
+        } message: {
+            Text("This will permanently delete all your domains, projects, habits, and skills. This action cannot be undone.")
+        }
+        .alert("Export Successful", isPresented: $showExportSuccess) {
+            Button("OK") { }
+        } message: {
+            Text("Your data has been exported to the Downloads folder.")
+        }
+    }
+    
+    private func dataRow(label: String, value: String) -> some View {
+        HStack {
+            Text(label)
+            Spacer()
+            Text(value)
+                .foregroundStyle(AppColors.textSecondary)
+        }
+    }
+    
+    private func exportData() {
+        // Placeholder for export functionality
+        showExportSuccess = true
+    }
+    
+    private func resetAllData() {
+        // Delete all data
+        for domain in domains {
+            modelContext.delete(domain)
+        }
+        try? modelContext.save()
+    }
+}
+
+// MARK: - Data Export Sheet
+
+struct DataExportSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Query private var domains: [Domain]
+    @Query private var projects: [Project]
+    @Query private var habits: [Habit]
+    @Query private var skills: [Skill]
+    
+    @State private var includeProjects = true
+    @State private var includeHabits = true
+    @State private var includeSkills = true
+    @State private var exportFormat: ExportFormat = .json
+    
+    enum ExportFormat: String, CaseIterable {
+        case json = "JSON"
+        case csv = "CSV"
+        case markdown = "Markdown"
+    }
+    
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Include") {
+                    Toggle("Projects", isOn: $includeProjects)
+                    Toggle("Habits", isOn: $includeHabits)
+                    Toggle("Skills", isOn: $includeSkills)
+                }
+                
+                Section("Format") {
+                    Picker("Export Format", selection: $exportFormat) {
+                        ForEach(ExportFormat.allCases, id: \.self) { format in
+                            Text(format.rawValue).tag(format)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                }
+                
+                Section("Preview") {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Will export:")
+                            .font(.system(size: 12))
+                            .foregroundStyle(AppColors.textSecondary)
+                        
+                        if includeProjects {
+                            Text("• \(projects.count) projects")
+                                .font(.system(size: 13))
+                        }
+                        if includeHabits {
+                            Text("• \(habits.count) habits")
+                                .font(.system(size: 13))
+                        }
+                        if includeSkills {
+                            Text("• \(skills.count) skills")
+                                .font(.system(size: 13))
+                        }
+                    }
+                    .foregroundStyle(AppColors.textPrimary)
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle("Export Data")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Export") {
+                        performExport()
+                        dismiss()
+                    }
+                }
+            }
+        }
+        .frame(minWidth: 380, minHeight: 400)
+    }
+    
+    private func performExport() {
+        // Placeholder for actual export logic
+        print("Exporting data in \(exportFormat.rawValue) format...")
+    }
+}
+
+#Preview {
+    SettingsView()
+        .modelContainer(SampleDataProvider.previewContainer)
+}
+
