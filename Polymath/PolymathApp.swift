@@ -17,7 +17,9 @@ struct PolymathApp: App {
                 Habit.self,
                 HabitCompletion.self,
                 Skill.self,
-                ProjectTask.self
+                ProjectTask.self,
+                Course.self,
+                Assignment.self
             ])
             
             let modelConfiguration = ModelConfiguration(

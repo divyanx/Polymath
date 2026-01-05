@@ -6,20 +6,35 @@ struct DomainDetailView: View {
     
     @Environment(\.modelContext) private var modelContext
     @State private var selectedTab: DomainTab = .projects
+    
+    private var initialTab: DomainTab {
+        domain.type == .academic ? .overview : .projects
+    }
     @State private var showAddProject = false
     @State private var showAddHabit = false
     @State private var showAddSkill = false
     
     enum DomainTab: String, CaseIterable {
+        case overview = "Overview"
         case projects = "Projects"
         case habits = "Habits"
         case skills = "Skills"
         
         var icon: String {
             switch self {
+            case .overview: return "chart.bar"
             case .projects: return "folder"
             case .habits: return "repeat.circle"
             case .skills: return "star"
+            }
+        }
+        
+        static func tabs(for domain: Domain) -> [DomainTab] {
+            switch domain.type {
+            case .academic:
+                return [.overview, .projects, .habits, .skills]
+            default:
+                return [.projects, .habits, .skills]
             }
         }
     }
@@ -56,6 +71,11 @@ struct DomainDetailView: View {
         }
         .sheet(isPresented: $showAddSkill) {
             DomainAddSkillSheet(domain: domain)
+        }
+        .onAppear {
+            if domain.type == .academic && selectedTab == .projects {
+                selectedTab = .overview
+            }
         }
     }
     
@@ -208,9 +228,13 @@ struct DomainDetailView: View {
     
     // MARK: - Tab Bar
     
+    private var availableTabs: [DomainTab] {
+        DomainTab.tabs(for: domain)
+    }
+    
     private var tabBar: some View {
         HStack(spacing: 0) {
-            ForEach(DomainTab.allCases, id: \.self) { tab in
+            ForEach(availableTabs, id: \.self) { tab in
                 Button {
                     withAnimation(.easeInOut(duration: 0.2)) {
                         selectedTab = tab
@@ -251,12 +275,29 @@ struct DomainDetailView: View {
     @ViewBuilder
     private var tabContent: some View {
         switch selectedTab {
+        case .overview:
+            overviewTab
         case .projects:
             projectsTab
         case .habits:
             habitsTab
         case .skills:
             skillsTab
+        }
+    }
+    
+    // MARK: - Overview Tab (Domain-specific)
+    
+    @ViewBuilder
+    private var overviewTab: some View {
+        switch domain.type {
+        case .academic:
+            AcademicDashboardView(domain: domain)
+        default:
+            // Generic overview for other domain types
+            Text("Overview coming soon")
+                .foregroundStyle(AppColors.textTertiary)
+                .padding()
         }
     }
     
@@ -351,14 +392,19 @@ struct DomainDetailView: View {
     // MARK: - Add Button
     
     private var addButton: some View {
-        Button {
-            switch selectedTab {
-            case .projects: showAddProject = true
-            case .habits: showAddHabit = true
-            case .skills: showAddSkill = true
+        Group {
+            if selectedTab != .overview {
+                Button {
+                    switch selectedTab {
+                    case .overview: break // Handled by overview view
+                    case .projects: showAddProject = true
+                    case .habits: showAddHabit = true
+                    case .skills: showAddSkill = true
+                    }
+                } label: {
+                    Image(systemName: "plus")
+                }
             }
-        } label: {
-            Image(systemName: "plus")
         }
     }
 }
