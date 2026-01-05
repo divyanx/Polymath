@@ -66,7 +66,7 @@ struct DomainListView: View {
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Text("\(domains.count) life areas")
-                    .font(.system(size: 13))
+                    .font(AppTypography.footnote)
                     .foregroundStyle(AppColors.textSecondary)
             }
             
@@ -106,7 +106,7 @@ struct DomainListView: View {
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Text("Create your first domain to start tracking your life areas")
-                    .font(.system(size: 14))
+                    .font(AppTypography.subheadline)
                     .foregroundStyle(AppColors.textSecondary)
                     .multilineTextAlignment(.center)
             }
@@ -188,11 +188,11 @@ struct DomainCard: View {
                 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(domain.name)
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(AppTypography.callout).fontWeight(.semibold)
                         .foregroundStyle(AppColors.textPrimary)
                     
                     Text(domain.type.rawValue.capitalized)
-                        .font(.system(size: 11))
+                        .font(AppTypography.caption2)
                         .foregroundStyle(AppColors.textTertiary)
                 }
                 
@@ -250,13 +250,13 @@ struct DomainCard: View {
                 // Current vs Target
                 HStack {
                     Text("Current: \(String(format: "%.1f", domain.currentValue ?? 0))")
-                        .font(.system(size: 10))
+                        .font(AppTypography.caption2)
                         .foregroundStyle(AppColors.textTertiary)
                     
                     Spacer()
                     
                     Text("Target: \(String(format: "%.1f", domain.targetValue ?? 100))")
-                        .font(.system(size: 10))
+                        .font(AppTypography.caption2)
                         .foregroundStyle(AppColors.textTertiary)
                 }
             }
@@ -311,7 +311,7 @@ struct DomainCard: View {
                 .foregroundStyle(AppColors.textPrimary)
             
             Text(label)
-                .font(.system(size: 10))
+                .font(AppTypography.caption2)
                 .foregroundStyle(AppColors.textTertiary)
         }
     }
@@ -438,7 +438,7 @@ struct DomainFormSheet: View {
         
         return VStack(alignment: .leading, spacing: 8) {
             Text("Icon")
-                .font(.system(size: 13))
+                .font(AppTypography.footnote)
                 .foregroundStyle(AppColors.textSecondary)
             
             LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 8), spacing: 8) {

@@ -116,6 +116,61 @@ extension View {
             self
         }
     }
+    
+    // MARK: - Accessibility Modifiers
+    
+    /// Applies animation only if Reduce Motion is not enabled
+    func accessibleAnimation<V: Equatable>(_ animation: Animation?, value: V) -> some View {
+        self.modifier(AccessibleAnimationModifier(animation: animation, value: value))
+    }
+    
+    /// Provides a solid background fallback when Reduce Transparency is enabled
+    func accessibleBackground<S: ShapeStyle>(_ style: S, fallback: Color) -> some View {
+        self.modifier(AccessibleBackgroundModifier(style: style, fallback: fallback))
+    }
+    
+    /// Adds standard accessibility traits for interactive cards
+    func accessibleCard(label: String, hint: String? = nil) -> some View {
+        self
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(label)
+            .accessibilityHint(hint ?? "")
+            .accessibilityAddTraits(.isButton)
+    }
+    
+    /// Adds accessibility label for progress indicators
+    func accessibleProgress(value: Double, label: String) -> some View {
+        self
+            .accessibilityValue("\(Int(value * 100)) percent")
+            .accessibilityLabel(label)
+    }
+}
+
+// MARK: - Accessibility View Modifiers
+
+struct AccessibleAnimationModifier<V: Equatable>: ViewModifier {
+    let animation: Animation?
+    let value: V
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    
+    func body(content: Content) -> some View {
+        content
+            .animation(reduceMotion ? nil : animation, value: value)
+    }
+}
+
+struct AccessibleBackgroundModifier<S: ShapeStyle>: ViewModifier {
+    let style: S
+    let fallback: Color
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    
+    func body(content: Content) -> some View {
+        if reduceTransparency {
+            content.background(fallback)
+        } else {
+            content.background(style)
+        }
+    }
 }
 
 #Preview {

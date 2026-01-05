@@ -70,7 +70,7 @@ struct CreativeDashboardView: View {
         VStack(spacing: AppSpacing.md) {
             HStack {
                 Text("Creative Studio")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(AppTypography.callout).fontWeight(.semibold)
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Spacer()
@@ -79,7 +79,7 @@ struct CreativeDashboardView: View {
                     showAddWork = true
                 } label: {
                     Image(systemName: "plus.circle.fill")
-                        .font(.system(size: 18))
+                        .font(AppTypography.headline)
                         .foregroundStyle(AppColors.creativeAccent)
                 }
                 .buttonStyle(.plain)
@@ -108,15 +108,15 @@ struct CreativeDashboardView: View {
     private func statCard(value: String, label: String, icon: String) -> some View {
         VStack(spacing: 4) {
             Image(systemName: icon)
-                .font(.system(size: 14))
+                .font(AppTypography.subheadline)
                 .foregroundStyle(AppColors.creativeAccent)
             
             Text(value)
-                .font(.system(size: 16, weight: .bold))
+                .font(AppTypography.callout).fontWeight(.bold)
                 .foregroundStyle(AppColors.textPrimary)
             
             Text(label)
-                .font(.system(size: 9))
+                .font(AppTypography.caption2)
                 .foregroundStyle(AppColors.textTertiary)
         }
         .frame(maxWidth: .infinity)
@@ -140,7 +140,7 @@ struct CreativeDashboardView: View {
     private var phasePipelineSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             Text("Creative Pipeline")
-                .font(.system(size: 16, weight: .semibold))
+                .font(AppTypography.callout).fontWeight(.semibold)
                 .foregroundStyle(AppColors.textPrimary)
             
             // Phase cards in a horizontal scroll
@@ -156,16 +156,16 @@ struct CreativeDashboardView: View {
                                     .frame(width: 36, height: 36)
                                 
                                 Image(systemName: phase.icon)
-                                    .font(.system(size: 14))
+                                    .font(AppTypography.subheadline)
                                     .foregroundStyle(count > 0 ? AppColors.creativeAccent : AppColors.textTertiary)
                             }
                             
                             Text("\(count)")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(AppTypography.caption).fontWeight(.semibold)
                                 .foregroundStyle(count > 0 ? AppColors.textPrimary : AppColors.textTertiary)
                             
                             Text(phase.rawValue)
-                                .font(.system(size: 8))
+                                .font(AppTypography.caption2)
                                 .foregroundStyle(AppColors.textTertiary)
                                 .lineLimit(1)
                         }
@@ -215,7 +215,7 @@ struct CreativeDashboardView: View {
         return VStack(alignment: .leading, spacing: AppSpacing.md) {
             HStack {
                 Text(filterPhase != nil ? "\(filterPhase!.rawValue) Works" : "Active Works")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(AppTypography.subheadline).fontWeight(.semibold)
                     .foregroundStyle(AppColors.textPrimary)
                 
                 if filterPhase != nil {
@@ -223,7 +223,7 @@ struct CreativeDashboardView: View {
                         withAnimation { filterPhase = nil }
                     } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 12))
+                            .font(AppTypography.caption)
                             .foregroundStyle(AppColors.textTertiary)
                     }
                     .buttonStyle(.plain)
@@ -259,18 +259,18 @@ struct CreativeDashboardView: View {
     private var emptyWorksView: some View {
         VStack(spacing: AppSpacing.md) {
             Image(systemName: "paintpalette")
-                .font(.system(size: 28))
+                .font(AppTypography.title)
                 .foregroundStyle(AppColors.textTertiary)
             
             Text(filterPhase != nil ? "No works in \(filterPhase!.rawValue)" : "No active creative works")
-                .font(.system(size: 12))
+                .font(AppTypography.caption)
                 .foregroundStyle(AppColors.textSecondary)
             
             Button {
                 showAddWork = true
             } label: {
                 Text("Start Creating")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(AppTypography.caption).fontWeight(.medium)
                     .foregroundStyle(.white)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
@@ -288,13 +288,13 @@ struct CreativeDashboardView: View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             HStack {
                 Text("Portfolio")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(AppTypography.subheadline).fontWeight(.semibold)
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Spacer()
                 
                 Text("\(completedWorks.count) works")
-                    .font(.system(size: 11))
+                    .font(AppTypography.caption2)
                     .foregroundStyle(AppColors.textTertiary)
             }
             
@@ -340,14 +340,14 @@ struct CreativeWorkCard: View {
                         .frame(width: 36, height: 36)
                     
                     Image(systemName: work.medium.icon)
-                        .font(.system(size: 14))
+                        .font(AppTypography.subheadline)
                         .foregroundStyle(AppColors.creativeAccent)
                 }
                 
                 // Info
                 VStack(alignment: .leading, spacing: 4) {
                     Text(work.title)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(AppTypography.footnote).fontWeight(.medium)
                         .foregroundStyle(AppColors.textPrimary)
                         .lineLimit(1)
                     
@@ -355,9 +355,9 @@ struct CreativeWorkCard: View {
                         // Phase badge
                         HStack(spacing: 2) {
                             Image(systemName: work.phase.icon)
-                                .font(.system(size: 8))
+                                .font(AppTypography.caption2)
                             Text(work.phase.rawValue)
-                                .font(.system(size: 9, weight: .medium))
+                                .font(AppTypography.caption2).fontWeight(.medium)
                         }
                         .foregroundStyle(AppColors.creativeAccent)
                         .padding(.horizontal, 5)
@@ -368,7 +368,7 @@ struct CreativeWorkCard: View {
                         )
                         
                         Text("\(work.daysInProgress)d")
-                            .font(.system(size: 9))
+                            .font(AppTypography.caption2)
                             .foregroundStyle(AppColors.textTertiary)
                     }
                 }
@@ -388,7 +388,7 @@ struct CreativeWorkCard: View {
                         .rotationEffect(.degrees(-90))
                     
                     Text("\(Int(work.progress * 100))")
-                        .font(.system(size: 8, weight: .bold))
+                        .font(AppTypography.caption2).fontWeight(.bold)
                         .foregroundStyle(AppColors.textSecondary)
                 }
                 
@@ -398,7 +398,7 @@ struct CreativeWorkCard: View {
                         advancePhase(work, to: nextPhase)
                     } label: {
                         Image(systemName: "arrow.right.circle.fill")
-                            .font(.system(size: 16))
+                            .font(AppTypography.callout)
                             .foregroundStyle(AppColors.creativeAccent)
                     }
                     .buttonStyle(.plain)
@@ -451,13 +451,13 @@ struct PortfolioCard: View {
                         .frame(height: 70)
                     
                     Image(systemName: work.medium.icon)
-                        .font(.system(size: 20))
+                        .font(AppTypography.title3)
                         .foregroundStyle(AppColors.creativeAccent.opacity(0.6))
                 }
                 
                 // Title
                 Text(work.title)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(AppTypography.caption2).fontWeight(.medium)
                     .foregroundStyle(AppColors.textPrimary)
                     .lineLimit(2)
                 
@@ -465,12 +465,12 @@ struct PortfolioCard: View {
                 HStack(spacing: 4) {
                     if work.isPublished {
                         Image(systemName: "globe")
-                            .font(.system(size: 8))
+                            .font(AppTypography.caption2)
                             .foregroundStyle(.cyan)
                     }
                     
                     Text(work.medium.rawValue)
-                        .font(.system(size: 9))
+                        .font(AppTypography.caption2)
                         .foregroundStyle(AppColors.textTertiary)
                     
                     Spacer()
@@ -478,9 +478,9 @@ struct PortfolioCard: View {
                     if work.rating > 0 {
                         HStack(spacing: 1) {
                             Image(systemName: "star.fill")
-                                .font(.system(size: 7))
+                                .font(AppTypography.caption2)
                             Text("\(work.rating)")
-                                .font(.system(size: 9, weight: .medium))
+                                .font(AppTypography.caption2).fontWeight(.medium)
                         }
                         .foregroundStyle(.yellow)
                     }
@@ -641,17 +641,17 @@ struct CreativeWorkDetailSheet: View {
                     .frame(width: 70, height: 70)
                 
                 Image(systemName: work.medium.icon)
-                    .font(.system(size: 28))
+                    .font(AppTypography.title)
                     .foregroundStyle(work.medium.color)
             }
             
             VStack(spacing: 4) {
                 Text(work.medium.rawValue)
-                    .font(.system(size: 12))
+                    .font(AppTypography.caption)
                     .foregroundStyle(work.medium.color)
                 
                 Text("\(work.daysInProgress) days in progress")
-                    .font(.system(size: 12))
+                    .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textSecondary)
             }
         }
@@ -660,7 +660,7 @@ struct CreativeWorkDetailSheet: View {
     private var phaseTimeline: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
             Text("Progress")
-                .font(.system(size: 14, weight: .medium))
+                .font(AppTypography.subheadline).fontWeight(.medium)
                 .foregroundStyle(AppColors.textSecondary)
             
             // Timeline
@@ -677,17 +677,17 @@ struct CreativeWorkDetailSheet: View {
                             
                             if isPast {
                                 Image(systemName: "checkmark")
-                                    .font(.system(size: 10, weight: .bold))
+                                    .font(AppTypography.caption2).fontWeight(.bold)
                                     .foregroundStyle(.white)
                             } else if isActive {
                                 Image(systemName: phase.icon)
-                                    .font(.system(size: 12))
+                                    .font(AppTypography.caption)
                                     .foregroundStyle(.white)
                             }
                         }
                         
                         Text(phase.rawValue)
-                            .font(.system(size: 8))
+                            .font(AppTypography.caption2)
                             .foregroundStyle(isActive ? phase.color : AppColors.textTertiary)
                             .lineLimit(1)
                     }
@@ -712,11 +712,11 @@ struct CreativeWorkDetailSheet: View {
     private func detailSection(title: String, content: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(AppTypography.caption).fontWeight(.medium)
                 .foregroundStyle(AppColors.textSecondary)
             
             Text(content)
-                .font(.system(size: 13))
+                .font(AppTypography.footnote)
                 .foregroundStyle(AppColors.textPrimary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -725,11 +725,11 @@ struct CreativeWorkDetailSheet: View {
     private var inspirationSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Inspiration & Notes")
-                .font(.system(size: 12, weight: .medium))
+                .font(AppTypography.caption).fontWeight(.medium)
                 .foregroundStyle(AppColors.textSecondary)
             
             TextField("What inspired this? Ideas, references...", text: $inspirationNotes, axis: .vertical)
-                .font(.system(size: 13))
+                .font(AppTypography.footnote)
                 .lineLimit(3...6)
                 .padding(AppSpacing.sm)
                 .background(
@@ -742,11 +742,11 @@ struct CreativeWorkDetailSheet: View {
     private var lessonsSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Lessons Learned")
-                .font(.system(size: 12, weight: .medium))
+                .font(AppTypography.caption).fontWeight(.medium)
                 .foregroundStyle(AppColors.textSecondary)
             
             TextField("What did you learn from this project?", text: $lessonsLearned, axis: .vertical)
-                .font(.system(size: 13))
+                .font(AppTypography.footnote)
                 .lineLimit(3...6)
                 .padding(AppSpacing.sm)
                 .background(
@@ -759,7 +759,7 @@ struct CreativeWorkDetailSheet: View {
     private var ratingSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Personal Satisfaction")
-                .font(.system(size: 12, weight: .medium))
+                .font(AppTypography.caption).fontWeight(.medium)
                 .foregroundStyle(AppColors.textSecondary)
             
             HStack(spacing: 8) {

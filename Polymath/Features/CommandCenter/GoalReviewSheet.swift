@@ -77,7 +77,7 @@ struct GoalReviewSheet: View {
             
             if !vision.details.isEmpty {
                 Text(vision.details)
-                    .font(.system(size: 13))
+                    .font(AppTypography.footnote)
                     .foregroundStyle(AppColors.textSecondary)
                     .lineLimit(4)
             }
@@ -101,7 +101,7 @@ struct GoalReviewSheet: View {
                 .frame(width: 36, height: 36)
                 .overlay(
                     Image(systemName: domain.icon)
-                        .font(.system(size: 14))
+                        .font(AppTypography.subheadline)
                         .foregroundStyle(domain.type.accentColor)
                 )
             

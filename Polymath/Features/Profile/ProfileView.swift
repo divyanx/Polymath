@@ -91,14 +91,14 @@ struct ProfileView: View {
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Text("Member since \(memberSince)")
-                    .font(.system(size: 12))
+                    .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textTertiary)
             }
             
             // XP Badge
             HStack(spacing: 4) {
                 Image(systemName: "sparkles")
-                    .font(.system(size: 12))
+                    .font(AppTypography.caption)
                 Text("\(totalXP) Total XP")
                     .font(.system(size: 13, weight: .medium))
             }
@@ -119,7 +119,7 @@ struct ProfileView: View {
     private var overallStatsSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             Text("Overview")
-                .font(.system(size: 16, weight: .semibold))
+                .font(AppTypography.callout).fontWeight(.semibold)
                 .foregroundStyle(AppColors.textPrimary)
             
             LazyVGrid(columns: [
@@ -153,7 +153,7 @@ struct ProfileView: View {
                 .foregroundStyle(AppColors.textPrimary)
             
             Text(label)
-                .font(.system(size: 11))
+                .font(AppTypography.caption2)
                 .foregroundStyle(AppColors.textTertiary)
         }
         .frame(maxWidth: .infinity)
@@ -169,12 +169,12 @@ struct ProfileView: View {
     private var domainBreakdownSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             Text("Domain Progress")
-                .font(.system(size: 16, weight: .semibold))
+                .font(AppTypography.callout).fontWeight(.semibold)
                 .foregroundStyle(AppColors.textPrimary)
             
             if domains.isEmpty {
                 Text("No domains yet")
-                    .font(.system(size: 13))
+                    .font(AppTypography.footnote)
                     .foregroundStyle(AppColors.textTertiary)
                     .padding(.vertical, AppSpacing.md)
             } else {
@@ -198,13 +198,13 @@ struct ProfileView: View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             HStack {
                 Text("Achievements")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(AppTypography.callout).fontWeight(.semibold)
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Spacer()
                 
                 Text("\(earnedAchievements.count)/\(Achievement.all.count)")
-                    .font(.system(size: 12))
+                    .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textTertiary)
             }
             
@@ -231,14 +231,14 @@ struct ProfileView: View {
     private var activityTimelineSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             Text("Recent Activity")
-                .font(.system(size: 16, weight: .semibold))
+                .font(AppTypography.callout).fontWeight(.semibold)
                 .foregroundStyle(AppColors.textPrimary)
             
             let recentItems = getRecentActivity()
             
             if recentItems.isEmpty {
                 Text("No recent activity")
-                    .font(.system(size: 13))
+                    .font(AppTypography.footnote)
                     .foregroundStyle(AppColors.textTertiary)
                     .padding(.vertical, AppSpacing.md)
             } else {
@@ -285,7 +285,7 @@ struct ProfileView: View {
                 Spacer()
                 
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 12))
+                    .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textTertiary)
             }
             .padding(AppSpacing.md)
@@ -366,7 +366,7 @@ struct DomainProgressRow: View {
         HStack(spacing: AppSpacing.md) {
             // Icon
             Image(systemName: domain.icon)
-                .font(.system(size: 14))
+                .font(AppTypography.subheadline)
                 .foregroundStyle(domain.type.accentColor)
                 .frame(width: 24)
             
@@ -452,14 +452,14 @@ struct ActivityRow: View {
                 
                 HStack(spacing: 4) {
                     Text(item.subtitle)
-                        .font(.system(size: 11))
+                        .font(AppTypography.caption2)
                         .foregroundStyle(AppColors.textTertiary)
                     
                     Text("•")
                         .foregroundStyle(AppColors.textTertiary)
                     
                     Text(item.date, style: .relative)
-                        .font(.system(size: 11))
+                        .font(AppTypography.caption2)
                         .foregroundStyle(AppColors.textTertiary)
                 }
             }

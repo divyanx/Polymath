@@ -70,7 +70,7 @@ struct FocusSessionView: View {
             .padding(.top, AppSpacing.md)
             
             Text("\(manager.completedSessions) sessions completed today")
-                .font(.system(size: 12))
+                .font(AppTypography.caption)
                 .foregroundStyle(AppColors.textTertiary)
             
             Spacer()
@@ -172,7 +172,7 @@ struct FocusSessionView: View {
                 manager.startSession(type: manager.sessionType)
             } label: {
                 Text("Start Focus")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(AppTypography.callout).fontWeight(.semibold)
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)

@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import SwiftUI
 
 @Model
 final class Project {
@@ -100,12 +101,12 @@ enum Priority: String, CaseIterable, Codable {
     case high = "High"
     case critical = "Critical"
     
-    var color: String {
+    var color: Color {
         switch self {
-        case .low: return "gray"
-        case .medium: return "blue"
-        case .high: return "orange"
-        case .critical: return "red"
+        case .low: return Color.gray
+        case .medium: return Color.blue
+        case .high: return Color.orange
+        case .critical: return Color.red
         }
     }
 }

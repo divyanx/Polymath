@@ -136,11 +136,11 @@ struct AnalyticsView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Activity")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(AppTypography.callout).fontWeight(.semibold)
                         .foregroundStyle(AppColors.textPrimary)
                     
                     Text(metricDescription)
-                        .font(.system(size: 11))
+                        .font(AppTypography.caption2)
                         .foregroundStyle(AppColors.textTertiary)
                 }
                 
@@ -161,7 +161,7 @@ struct AnalyticsView: View {
                 // Y-axis label
                 HStack {
                     Text(yAxisLabel)
-                        .font(.system(size: 9))
+                        .font(AppTypography.caption2)
                         .foregroundStyle(AppColors.textTertiary)
                         .frame(width: 40, alignment: .trailing)
                     Spacer()
@@ -223,17 +223,17 @@ struct AnalyticsView: View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Domain Distribution")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(AppTypography.callout).fontWeight(.semibold)
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Text("Activity score based on projects, habits & skills")
-                    .font(.system(size: 11))
+                    .font(AppTypography.caption2)
                     .foregroundStyle(AppColors.textTertiary)
             }
             
             if domains.isEmpty {
                 Text("No domains to analyze")
-                    .font(.system(size: 13))
+                    .font(AppTypography.footnote)
                     .foregroundStyle(AppColors.textTertiary)
                     .padding(.vertical, AppSpacing.lg)
             } else {
@@ -272,7 +272,7 @@ struct AnalyticsView: View {
     private var insightsSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             Text("Insights")
-                .font(.system(size: 16, weight: .semibold))
+                .font(AppTypography.callout).fontWeight(.semibold)
                 .foregroundStyle(AppColors.textPrimary)
             
             VStack(spacing: AppSpacing.sm) {
@@ -293,7 +293,7 @@ struct AnalyticsView: View {
     private var streaksSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             Text("Records & Streaks")
-                .font(.system(size: 16, weight: .semibold))
+                .font(AppTypography.callout).fontWeight(.semibold)
                 .foregroundStyle(AppColors.textPrimary)
             
             LazyVGrid(columns: [
@@ -611,7 +611,7 @@ struct MetricCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Image(systemName: icon)
-                    .font(.system(size: 14))
+                    .font(AppTypography.subheadline)
                     .foregroundStyle(color)
                 
                 Spacer()
@@ -619,7 +619,7 @@ struct MetricCard: View {
                 if let change = change {
                     HStack(spacing: 2) {
                         Image(systemName: change >= 0 ? "arrow.up.right" : "arrow.down.right")
-                            .font(.system(size: 10))
+                            .font(AppTypography.caption2)
                         Text("\(Int(abs(change)))%")
                             .font(.system(size: 10, weight: .medium))
                     }
@@ -637,7 +637,7 @@ struct MetricCard: View {
                     .foregroundStyle(AppColors.textSecondary)
                 
                 Text(subtitle)
-                    .font(.system(size: 9))
+                    .font(AppTypography.caption2)
                     .foregroundStyle(AppColors.textTertiary)
             }
         }
@@ -716,7 +716,7 @@ struct ActivityChart: View {
                 HStack(spacing: spacing) {
                     ForEach(Array(labels.enumerated()), id: \.offset) { index, label in
                         Text(label)
-                            .font(.system(size: 9))
+                            .font(AppTypography.caption2)
                             .foregroundStyle(hoveredIndex == index ? AppColors.textPrimary : AppColors.textTertiary)
                             .frame(width: barWidth)
                     }
@@ -741,13 +741,13 @@ struct DomainActivityBar: View {
         HStack(spacing: AppSpacing.md) {
             // Domain icon
             Image(systemName: domain.icon)
-                .font(.system(size: 12))
+                .font(AppTypography.caption)
                 .foregroundStyle(domain.type.accentColor)
                 .frame(width: 20)
             
             // Name
             Text(domain.name)
-                .font(.system(size: 12))
+                .font(AppTypography.caption)
                 .foregroundStyle(AppColors.textPrimary)
                 .frame(width: 80, alignment: .leading)
                 .lineLimit(1)
@@ -787,7 +787,7 @@ struct LegendItem: View {
                 .fill(color)
                 .frame(width: 6, height: 6)
             Text(label)
-                .font(.system(size: 10))
+                .font(AppTypography.caption2)
                 .foregroundStyle(AppColors.textTertiary)
         }
     }
@@ -812,7 +812,7 @@ struct InsightCard: View {
                 .frame(width: 24)
             
             Text(insight.text)
-                .font(.system(size: 13))
+                .font(AppTypography.footnote)
                 .foregroundStyle(AppColors.textPrimary)
             
             Spacer()
@@ -850,11 +850,11 @@ struct RecordCard: View {
             
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 11))
+                    .font(AppTypography.caption2)
                     .foregroundStyle(AppColors.textSecondary)
                 
                 Text(subtitle)
-                    .font(.system(size: 10))
+                    .font(AppTypography.caption2)
                     .foregroundStyle(AppColors.textTertiary)
                     .lineLimit(1)
             }

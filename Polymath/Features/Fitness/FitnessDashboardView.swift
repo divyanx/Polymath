@@ -70,7 +70,7 @@ struct FitnessDashboardView: View {
         VStack(spacing: AppSpacing.md) {
             HStack {
                 Text("Fitness Overview")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(AppTypography.callout).fontWeight(.semibold)
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Spacer()
@@ -80,7 +80,7 @@ struct FitnessDashboardView: View {
                         showLogWeight = true
                     } label: {
                         Image(systemName: "scalemass.fill")
-                            .font(.system(size: 14))
+                            .font(AppTypography.subheadline)
                             .foregroundStyle(AppColors.healthAccent)
                     }
                     .buttonStyle(.plain)
@@ -121,15 +121,15 @@ struct FitnessDashboardView: View {
     private func statCard(value: String, label: String, icon: String) -> some View {
         VStack(spacing: 4) {
             Image(systemName: icon)
-                .font(.system(size: 14))
+                .font(AppTypography.subheadline)
                 .foregroundStyle(AppColors.healthAccent)
             
             Text(value)
-                .font(.system(size: 16, weight: .bold))
+                .font(AppTypography.callout).fontWeight(.bold)
                 .foregroundStyle(AppColors.textPrimary)
             
             Text(label)
-                .font(.system(size: 9))
+                .font(AppTypography.caption2)
                 .foregroundStyle(AppColors.textTertiary)
         }
         .frame(maxWidth: .infinity)
@@ -145,7 +145,7 @@ struct FitnessDashboardView: View {
     private var weeklyActivitySection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             Text("This Week")
-                .font(.system(size: 14, weight: .semibold))
+                .font(AppTypography.subheadline).fontWeight(.semibold)
                 .foregroundStyle(AppColors.textPrimary)
             
             // Week days grid
@@ -157,7 +157,7 @@ struct FitnessDashboardView: View {
                     
                     VStack(spacing: 4) {
                         Text(dayLabel(for: date))
-                            .font(.system(size: 10, weight: .medium))
+                            .font(AppTypography.caption2).fontWeight(.medium)
                             .foregroundStyle(AppColors.textTertiary)
                         
                         Circle()
@@ -167,7 +167,7 @@ struct FitnessDashboardView: View {
                                 Group {
                                     if hasWorkout {
                                         Image(systemName: "checkmark")
-                                            .font(.system(size: 10, weight: .bold))
+                                            .font(AppTypography.caption2).fontWeight(.bold)
                                             .foregroundStyle(.white)
                                     }
                                 }
@@ -178,7 +178,7 @@ struct FitnessDashboardView: View {
                             )
                         
                         Text("\(Calendar.current.component(.day, from: date))")
-                            .font(.system(size: 10))
+                            .font(AppTypography.caption2)
                             .foregroundStyle(isToday ? AppColors.textPrimary : AppColors.textTertiary)
                     }
                     .frame(maxWidth: .infinity)
@@ -209,7 +209,7 @@ struct FitnessDashboardView: View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             HStack {
                 Text("Weight Tracking")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(AppTypography.subheadline).fontWeight(.semibold)
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Spacer()
@@ -218,7 +218,7 @@ struct FitnessDashboardView: View {
                     showLogWeight = true
                 } label: {
                     Text("Log")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(AppTypography.caption).fontWeight(.medium)
                         .foregroundStyle(AppColors.healthAccent)
                 }
                 .buttonStyle(.plain)
@@ -227,11 +227,11 @@ struct FitnessDashboardView: View {
             if weightEntries.isEmpty {
                 VStack(spacing: AppSpacing.sm) {
                     Image(systemName: "scalemass")
-                        .font(.system(size: 24))
+                        .font(AppTypography.title2)
                         .foregroundStyle(AppColors.textTertiary)
                     
                     Text("No weight entries yet")
-                        .font(.system(size: 12))
+                        .font(AppTypography.caption)
                         .foregroundStyle(AppColors.textSecondary)
                 }
                 .frame(maxWidth: .infinity)
@@ -241,11 +241,11 @@ struct FitnessDashboardView: View {
                 HStack(spacing: AppSpacing.xl) {
                     VStack(spacing: 2) {
                         Text(String(format: "%.1f", weightEntries.first?.weight ?? 0))
-                            .font(.system(size: 28, weight: .bold))
+                            .font(AppTypography.title).fontWeight(.bold)
                             .foregroundStyle(AppColors.textPrimary)
                         
                         Text("Current")
-                            .font(.system(size: 11))
+                            .font(AppTypography.caption2)
                             .foregroundStyle(AppColors.textTertiary)
                     }
                     
@@ -254,14 +254,14 @@ struct FitnessDashboardView: View {
                         VStack(spacing: 2) {
                             HStack(spacing: 2) {
                                 Image(systemName: change >= 0 ? "arrow.up" : "arrow.down")
-                                    .font(.system(size: 12))
+                                    .font(AppTypography.caption)
                                 Text(String(format: "%.1f", abs(change)))
-                                    .font(.system(size: 16, weight: .semibold))
+                                    .font(AppTypography.callout).fontWeight(.semibold)
                             }
                             .foregroundStyle(change >= 0 ? .red : .green)
                             
                             Text("Change")
-                                .font(.system(size: 11))
+                                .font(AppTypography.caption2)
                                 .foregroundStyle(AppColors.textTertiary)
                         }
                     }
@@ -270,11 +270,11 @@ struct FitnessDashboardView: View {
                     
                     VStack(spacing: 2) {
                         Text("\(weightEntries.count)")
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(AppTypography.callout).fontWeight(.semibold)
                             .foregroundStyle(AppColors.textPrimary)
                         
                         Text("Entries")
-                            .font(.system(size: 11))
+                            .font(AppTypography.caption2)
                             .foregroundStyle(AppColors.textTertiary)
                     }
                 }
@@ -343,24 +343,24 @@ struct FitnessDashboardView: View {
     private var recentWorkoutsSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             Text("Recent Workouts")
-                .font(.system(size: 14, weight: .semibold))
+                .font(AppTypography.subheadline).fontWeight(.semibold)
                 .foregroundStyle(AppColors.textPrimary)
             
             if workouts.isEmpty {
                 VStack(spacing: AppSpacing.md) {
                     Image(systemName: "figure.run")
-                        .font(.system(size: 28))
+                        .font(AppTypography.title)
                         .foregroundStyle(AppColors.textTertiary)
                     
                     Text("No workouts logged yet")
-                        .font(.system(size: 12))
+                        .font(AppTypography.caption)
                         .foregroundStyle(AppColors.textSecondary)
                     
                     Button {
                         showLogWorkout = true
                     } label: {
                         Text("Log First Workout")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(AppTypography.caption).fontWeight(.medium)
                             .foregroundStyle(.white)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 8)
@@ -448,28 +448,28 @@ struct WorkoutRow: View {
                         .frame(width: 36, height: 36)
                     
                     Image(systemName: workout.type.icon)
-                        .font(.system(size: 14))
+                        .font(AppTypography.subheadline)
                         .foregroundStyle(AppColors.healthAccent)
                 }
                 
                 // Info
                 VStack(alignment: .leading, spacing: 2) {
                     Text(workout.name)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(AppTypography.footnote).fontWeight(.medium)
                         .foregroundStyle(AppColors.textPrimary)
                         .lineLimit(1)
                     
                     HStack(spacing: 6) {
                         Text(workout.formattedDuration)
-                            .font(.system(size: 10))
+                            .font(AppTypography.caption2)
                             .foregroundStyle(AppColors.textTertiary)
                         
                         if workout.exercises.count > 0 {
                             Text("•")
-                                .font(.system(size: 10))
+                                .font(AppTypography.caption2)
                                 .foregroundStyle(AppColors.textTertiary)
                             Text("\(workout.exercises.count) exercises")
-                                .font(.system(size: 10))
+                                .font(AppTypography.caption2)
                                 .foregroundStyle(AppColors.textTertiary)
                         }
                     }
@@ -480,21 +480,21 @@ struct WorkoutRow: View {
                 // Date
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(workout.date, style: .date)
-                        .font(.system(size: 10))
+                        .font(AppTypography.caption2)
                         .foregroundStyle(AppColors.textSecondary)
                     
                     // Rating stars
                     HStack(spacing: 1) {
                         ForEach(1...5, id: \.self) { star in
                             Image(systemName: star <= workout.rating ? "star.fill" : "star")
-                                .font(.system(size: 7))
+                                .font(AppTypography.caption2)
                                 .foregroundStyle(star <= workout.rating ? .yellow : AppColors.textTertiary)
                         }
                     }
                 }
                 
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 10))
+                    .font(AppTypography.caption2)
                     .foregroundStyle(AppColors.textTertiary)
             }
             .padding(AppSpacing.sm)
@@ -688,23 +688,23 @@ struct WorkoutDetailSheet: View {
                                 .frame(width: 60, height: 60)
                             
                             Image(systemName: workout.type.icon)
-                                .font(.system(size: 24))
+                                .font(AppTypography.title2)
                                 .foregroundStyle(workout.type.color)
                         }
                         
                         Text(workout.name)
-                            .font(.system(size: 18, weight: .bold))
+                            .font(AppTypography.headline).fontWeight(.bold)
                             .foregroundStyle(AppColors.textPrimary)
                         
                         Text(workout.date, style: .date)
-                            .font(.system(size: 13))
+                            .font(AppTypography.footnote)
                             .foregroundStyle(AppColors.textSecondary)
                         
                         // Rating
                         HStack(spacing: 2) {
                             ForEach(1...5, id: \.self) { star in
                                 Image(systemName: star <= workout.rating ? "star.fill" : "star")
-                                    .font(.system(size: 14))
+                                    .font(AppTypography.subheadline)
                                     .foregroundStyle(star <= workout.rating ? .yellow : AppColors.textTertiary)
                             }
                         }
@@ -714,30 +714,30 @@ struct WorkoutDetailSheet: View {
                     HStack(spacing: AppSpacing.xl) {
                         VStack {
                             Text(workout.formattedDuration)
-                                .font(.system(size: 20, weight: .bold))
+                                .font(AppTypography.title3).fontWeight(.bold)
                                 .foregroundStyle(AppColors.textPrimary)
                             Text("Duration")
-                                .font(.system(size: 11))
+                                .font(AppTypography.caption2)
                                 .foregroundStyle(AppColors.textTertiary)
                         }
                         
                         if let calories = workout.caloriesBurned {
                             VStack {
                                 Text("\(calories)")
-                                    .font(.system(size: 20, weight: .bold))
+                                    .font(AppTypography.title3).fontWeight(.bold)
                                     .foregroundStyle(AppColors.textPrimary)
                                 Text("Calories")
-                                    .font(.system(size: 11))
+                                    .font(AppTypography.caption2)
                                     .foregroundStyle(AppColors.textTertiary)
                             }
                         }
                         
                         VStack {
                             Text("\(workout.exercises.count)")
-                                .font(.system(size: 20, weight: .bold))
+                                .font(AppTypography.title3).fontWeight(.bold)
                                 .foregroundStyle(AppColors.textPrimary)
                             Text("Exercises")
-                                .font(.system(size: 11))
+                                .font(AppTypography.caption2)
                                 .foregroundStyle(AppColors.textTertiary)
                         }
                     }
@@ -751,11 +751,11 @@ struct WorkoutDetailSheet: View {
                     if !workout.notes.isEmpty {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Notes")
-                                .font(.system(size: 12, weight: .medium))
+                                .font(AppTypography.caption).fontWeight(.medium)
                                 .foregroundStyle(AppColors.textSecondary)
                             
                             Text(workout.notes)
-                                .font(.system(size: 13))
+                                .font(AppTypography.footnote)
                                 .foregroundStyle(AppColors.textPrimary)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -765,19 +765,19 @@ struct WorkoutDetailSheet: View {
                     if !workout.exercises.isEmpty {
                         VStack(alignment: .leading, spacing: AppSpacing.sm) {
                             Text("Exercises")
-                                .font(.system(size: 14, weight: .medium))
+                                .font(AppTypography.subheadline).fontWeight(.medium)
                                 .foregroundStyle(AppColors.textSecondary)
                             
                             ForEach(workout.exercises.sorted { $0.order < $1.order }) { exercise in
                                 HStack {
                                     Text(exercise.name)
-                                        .font(.system(size: 13))
+                                        .font(AppTypography.footnote)
                                         .foregroundStyle(AppColors.textPrimary)
                                     
                                     Spacer()
                                     
                                     Text("\(exercise.sets.count) sets")
-                                        .font(.system(size: 12))
+                                        .font(AppTypography.caption)
                                         .foregroundStyle(AppColors.textTertiary)
                                 }
                                 .padding(.vertical, 4)

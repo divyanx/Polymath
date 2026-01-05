@@ -63,7 +63,7 @@ struct SkillTreeView: View {
                         .foregroundStyle(AppColors.textPrimary)
                     
                     Text("Level up by completing tasks and earning XP")
-                        .font(.system(size: 12))
+                        .font(AppTypography.caption)
                         .foregroundStyle(AppColors.textSecondary)
                 }
                 
@@ -138,7 +138,7 @@ struct SkillTreeView: View {
                 .foregroundStyle(AppColors.textPrimary)
             
             Text(label)
-                .font(.system(size: 10))
+                .font(AppTypography.caption2)
                 .foregroundStyle(AppColors.textTertiary)
         }
         .frame(maxWidth: .infinity)
@@ -174,7 +174,7 @@ struct SkillTreeView: View {
             HStack(spacing: 4) {
                 if let icon = icon {
                     Image(systemName: icon)
-                        .font(.system(size: 10))
+                        .font(AppTypography.caption2)
                 }
                 Text(label)
                     .font(.system(size: 12, weight: .medium))
@@ -215,7 +215,7 @@ struct SkillTreeView: View {
     private func skillGroup(title: String, skills: [Skill]) -> some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             Text(title)
-                .font(.system(size: 14, weight: .semibold))
+                .font(AppTypography.subheadline).fontWeight(.semibold)
                 .foregroundStyle(AppColors.textSecondary)
             
             // Skill tree visualization
@@ -242,7 +242,7 @@ struct SkillTreeView: View {
                 .foregroundStyle(AppColors.textSecondary)
             
             Text("Add skills to track your growth and earn XP")
-                .font(.system(size: 13))
+                .font(AppTypography.footnote)
                 .foregroundStyle(AppColors.textTertiary)
                 .multilineTextAlignment(.center)
             
@@ -301,7 +301,7 @@ struct SkillTreeView: View {
                     }
                 } label: {
                     Text("Continue")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(AppTypography.callout).fontWeight(.semibold)
                         .foregroundStyle(.black)
                         .padding(.horizontal, 32)
                         .padding(.vertical, 12)
@@ -407,7 +407,7 @@ struct SkillTreeNode: View {
                 
                 // XP info
                 Text("\(skill.currentXP) XP")
-                    .font(.system(size: 10))
+                    .font(AppTypography.caption2)
                     .foregroundStyle(AppColors.textTertiary)
             }
             .padding(AppSpacing.md)
@@ -564,7 +564,7 @@ struct SkillDetailSheet: View {
             
             if !skill.details.isEmpty {
                 Text(skill.details)
-                    .font(.system(size: 13))
+                    .font(AppTypography.footnote)
                     .foregroundStyle(AppColors.textSecondary)
                     .multilineTextAlignment(.center)
             }
@@ -581,7 +581,7 @@ struct SkillDetailSheet: View {
                 Spacer()
                 
                 Text("\(skill.currentXP) / \(skill.currentXP + skill.xpForNextLevel) XP")
-                    .font(.system(size: 12))
+                    .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textTertiary)
             }
             
@@ -589,7 +589,7 @@ struct SkillDetailSheet: View {
                 .tint(levelColor)
             
             Text("\(skill.xpForNextLevel) XP to next level")
-                .font(.system(size: 11))
+                .font(AppTypography.caption2)
                 .foregroundStyle(AppColors.textTertiary)
         }
         .padding(AppSpacing.md)
@@ -624,7 +624,7 @@ struct SkillDetailSheet: View {
                     .foregroundStyle(color)
                 
                 Text(label)
-                    .font(.system(size: 10))
+                    .font(AppTypography.caption2)
                     .foregroundStyle(AppColors.textTertiary)
             }
             .frame(maxWidth: .infinity)
@@ -696,7 +696,7 @@ struct SkillDetailSheet: View {
                 .foregroundStyle(AppColors.textPrimary)
             
             Text(label)
-                .font(.system(size: 11))
+                .font(AppTypography.caption2)
                 .foregroundStyle(AppColors.textTertiary)
         }
         .frame(maxWidth: .infinity)

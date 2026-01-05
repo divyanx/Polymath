@@ -8,6 +8,10 @@ struct GlassCard<Content: View>: View {
     var padding: CGFloat = AppSpacing.md
     var cornerRadius: CGFloat = AppRadius.lg
     
+    // Accessibility: Respects Reduce Transparency setting
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var colorScheme
+    
     init(
         tint: Color = .white,
         padding: CGFloat = AppSpacing.md,
@@ -28,7 +32,15 @@ struct GlassCard<Content: View>: View {
     
     @ViewBuilder
     private var glassBackground: some View {
-        if #available(iOS 26.0, macOS 26.0, *) {
+        // Accessibility: Solid background when Reduce Transparency is enabled
+        if reduceTransparency {
+            RoundedRectangle(cornerRadius: cornerRadius)
+                .fill(colorScheme == .dark ? Color(hex: "1C1C1E") : Color.white)
+                .overlay(
+                    RoundedRectangle(cornerRadius: cornerRadius)
+                        .stroke(colorScheme == .dark ? Color.white.opacity(0.2) : Color.black.opacity(0.1), lineWidth: 1)
+                )
+        } else if #available(iOS 26.0, macOS 26.0, *) {
             // ✅ Native Liquid Glass - transparent with tint
             RoundedRectangle(cornerRadius: cornerRadius)
                 .glassEffect(

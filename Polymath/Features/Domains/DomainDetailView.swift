@@ -111,7 +111,7 @@ struct DomainDetailView: View {
                         )
                     
                     Text(domain.successMetric)
-                        .font(.system(size: 14))
+                        .font(AppTypography.subheadline)
                         .foregroundStyle(AppColors.textSecondary)
                     
                     // Progress
@@ -121,7 +121,7 @@ struct DomainDetailView: View {
                             .foregroundStyle(AppColors.textPrimary)
                         
                         Text("of goal")
-                            .font(.system(size: 13))
+                            .font(AppTypography.footnote)
                             .foregroundStyle(AppColors.textTertiary)
                     }
                 }
@@ -148,7 +148,7 @@ struct DomainDetailView: View {
                             .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(AppColors.textPrimary)
                         Text("/\(String(format: "%.0f", domain.targetValue ?? 100))")
-                            .font(.system(size: 10))
+                            .font(AppTypography.caption2)
                             .foregroundStyle(AppColors.textTertiary)
                     }
                 }
@@ -215,7 +215,7 @@ struct DomainDetailView: View {
         VStack(spacing: 4) {
             HStack(spacing: 4) {
                 Image(systemName: icon)
-                    .font(.system(size: 10))
+                    .font(AppTypography.caption2)
                     .foregroundStyle(domain.type.accentColor)
                 
                 Text(value)
@@ -224,7 +224,7 @@ struct DomainDetailView: View {
             }
             
             Text(label)
-                .font(.system(size: 11))
+                .font(AppTypography.caption2)
                 .foregroundStyle(AppColors.textTertiary)
         }
         .frame(maxWidth: .infinity)
@@ -247,7 +247,7 @@ struct DomainDetailView: View {
                     VStack(spacing: 6) {
                         HStack(spacing: 6) {
                             Image(systemName: tab.icon)
-                                .font(.system(size: 12))
+                                .font(AppTypography.caption)
                             
                             Text(tab.rawValue)
                                 .font(.system(size: 13, weight: .medium))
@@ -385,11 +385,11 @@ struct DomainDetailView: View {
             
             VStack(spacing: 4) {
                 Text(title)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(AppTypography.callout).fontWeight(.semibold)
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Text(subtitle)
-                    .font(.system(size: 13))
+                    .font(AppTypography.footnote)
                     .foregroundStyle(AppColors.textSecondary)
             }
         }
@@ -443,9 +443,9 @@ struct ProjectCard: View {
                 if let deadline = project.deadline {
                     HStack(spacing: 4) {
                         Image(systemName: "calendar")
-                            .font(.system(size: 10))
+                            .font(AppTypography.caption2)
                         Text(deadline, style: .date)
-                            .font(.system(size: 10))
+                            .font(AppTypography.caption2)
                     }
                     .foregroundStyle(AppColors.textTertiary)
                 }
@@ -459,7 +459,7 @@ struct ProjectCard: View {
             
             if !project.details.isEmpty {
                 Text(project.details)
-                    .font(.system(size: 12))
+                    .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textSecondary)
                     .lineLimit(2)
             }
@@ -480,7 +480,7 @@ struct ProjectCard: View {
                     Spacer()
                     
                     Text("\(project.tasks.filter { $0.isCompleted }.count)/\(project.tasks.count) tasks")
-                        .font(.system(size: 10))
+                        .font(AppTypography.caption2)
                         .foregroundStyle(AppColors.textTertiary)
                 }
             }
@@ -544,15 +544,15 @@ struct HabitRow: View {
                 
                 HStack(spacing: 8) {
                     Text(habit.frequency.rawValue)
-                        .font(.system(size: 11))
+                        .font(AppTypography.caption2)
                         .foregroundStyle(AppColors.textTertiary)
                     
                     if habit.currentStreak > 0 {
                         HStack(spacing: 2) {
                             Image(systemName: "flame.fill")
-                                .font(.system(size: 10))
+                                .font(AppTypography.caption2)
                             Text("\(habit.currentStreak) day streak")
-                                .font(.system(size: 11))
+                                .font(AppTypography.caption2)
                         }
                         .foregroundStyle(AppColors.healthAccent)
                     }
@@ -634,7 +634,7 @@ struct SkillRow: View {
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Text("\(skill.xpForNextLevel) to next")
-                    .font(.system(size: 10))
+                    .font(AppTypography.caption2)
                     .foregroundStyle(AppColors.textTertiary)
             }
             .fixedSize()

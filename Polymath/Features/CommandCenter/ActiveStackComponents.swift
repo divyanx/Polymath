@@ -19,7 +19,8 @@ struct ActiveProjectCard: View {
                         .frame(width: 6, height: 6)
                     
                     Text(domain.name)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(AppTypography.caption2)
+                        .fontWeight(.medium)
                         .foregroundStyle(AppColors.textSecondary)
                         .lineLimit(1)
                 }
@@ -27,13 +28,15 @@ struct ActiveProjectCard: View {
                 Spacer(minLength: 4)
                 
                 Image(systemName: priorityIcon)
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(AppTypography.caption2)
+                    .fontWeight(.semibold)
                     .foregroundStyle(priorityColor)
             }
             
             // Project title - with tooltip for full text
             Text(project.title)
-                .font(.system(size: 13, weight: .semibold))
+                .font(AppTypography.footnote)
+                .fontWeight(.semibold)
                 .foregroundStyle(AppColors.textPrimary)
                 .lineLimit(2)
                 .help(project.title) // Tooltip on hover (macOS)
@@ -57,14 +60,16 @@ struct ActiveProjectCard: View {
             // Progress percentage and deadline
             HStack {
                 Text("\(Int(project.progress * 100))%")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(AppTypography.caption2)
+                    .fontWeight(.medium)
                     .foregroundStyle(AppColors.textSecondary)
                 
                 Spacer()
                 
                 if let days = project.daysUntilDeadline {
                     Text("\(days)d")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(AppTypography.caption2)
+                        .fontWeight(.semibold)
                         .foregroundStyle(deadlineColor)
                 }
             }
@@ -152,11 +157,12 @@ struct EmptySlotCard: View {
     var body: some View {
         VStack(spacing: 6) {
             Image(systemName: "plus.circle.dotted")
-                .font(.system(size: 24))
+                .font(AppTypography.title2)
                 .foregroundStyle(isHovered ? AppColors.careerAccent : AppColors.textTertiary)
             
             Text("Add Project")
-                .font(.system(size: 11, weight: .medium))
+                .font(AppTypography.caption2)
+                .fontWeight(.medium)
                 .foregroundStyle(isHovered ? AppColors.textSecondary : AppColors.textTertiary)
         }
         .frame(width: 160)
@@ -188,11 +194,12 @@ struct ActiveStackSection: View {
             // Header
             HStack {
                 Text("Active Stack")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(AppTypography.subheadline)
+                    .fontWeight(.semibold)
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Text("(\(stackManager.activeProjects.count)/3)")
-                    .font(.system(size: 12))
+                    .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textTertiary)
                 
                 Spacer()
@@ -202,7 +209,7 @@ struct ActiveStackSection: View {
                         showAddProjectSheet = true
                     } label: {
                         Image(systemName: "plus.circle.fill")
-                            .font(.system(size: 16))
+                            .font(AppTypography.callout)
                             .foregroundStyle(AppColors.careerAccent)
                     }
                     .buttonStyle(.plain)
@@ -235,6 +242,7 @@ struct ActiveStackSection: View {
                     lineWidth: 1
                 )
         )
+        .frame(maxWidth: .infinity)
         .sheet(isPresented: $showAddProjectSheet) {
             ProjectPickerSheet { project in
                 _ = stackManager.addToStack(project)
@@ -250,7 +258,7 @@ struct ActiveStackSection: View {
     private var emptyActiveStackView: some View {
         VStack(spacing: AppSpacing.md) {
             Image(systemName: "tray.2")
-                .font(.system(size: 36))
+                .font(AppTypography.largeTitle)
                 .foregroundStyle(AppColors.textTertiary)
             
             VStack(spacing: 4) {
@@ -268,7 +276,8 @@ struct ActiveStackSection: View {
                 showAddProjectSheet = true
             } label: {
                 Text("Add Project")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(AppTypography.footnote)
+                    .fontWeight(.medium)
                     .foregroundStyle(.white)
                     .padding(.horizontal, AppSpacing.md)
                     .padding(.vertical, AppSpacing.sm)
@@ -282,7 +291,7 @@ struct ActiveStackSection: View {
     
     private var activeStackGrid: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: AppSpacing.sm) {
+            HStack(spacing: 8) {
                 ForEach(stackManager.activeProjects) { project in
                     ActiveProjectCard(project: project)
                         .contextMenu {
@@ -303,8 +312,9 @@ struct ActiveStackSection: View {
                         }
                 }
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, 2)
         }
+        .clipped()
     }
 }
 

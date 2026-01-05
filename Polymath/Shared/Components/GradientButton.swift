@@ -25,7 +25,7 @@ struct GradientButton: View {
             HStack(spacing: AppSpacing.xs) {
                 if let icon = icon {
                     Image(systemName: icon)
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(AppTypography.callout).fontWeight(.semibold)
                 }
                 Text(title)
                     .font(AppTypography.headline)
@@ -69,7 +69,7 @@ struct SecondaryButton: View {
             HStack(spacing: AppSpacing.xs) {
                 if let icon = icon {
                     Image(systemName: icon)
-                        .font(.system(size: 14, weight: .medium))
+                        .font(AppTypography.subheadline).fontWeight(.medium)
                 }
                 Text(title)
                     .font(AppTypography.subheadline)

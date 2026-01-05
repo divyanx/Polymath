@@ -97,28 +97,71 @@ struct AppColors {
     #endif
 }
 
-// MARK: - Typography
+// MARK: - Typography (Dynamic Type Support)
+// All fonts now use Apple's semantic text styles that automatically
+// scale with the user's preferred text size settings.
 struct AppTypography {
-    // Hero (for big numbers, dashboard)
-    static let heroLarge = Font.system(size: 56, weight: .bold, design: .rounded)
-    static let heroMedium = Font.system(size: 44, weight: .bold, design: .rounded)
+    // Hero (for big numbers, dashboard) - uses relative sizing
+    static let heroLarge = Font.system(.largeTitle, design: .rounded, weight: .bold)
+    static let heroMedium = Font.system(.title, design: .rounded, weight: .bold)
     
-    // Standard Scale
-    static let largeTitle = Font.system(size: 34, weight: .bold)
-    static let title = Font.system(size: 28, weight: .semibold)
-    static let title2 = Font.system(size: 22, weight: .semibold)
-    static let title3 = Font.system(size: 20, weight: .semibold)
-    static let headline = Font.system(size: 17, weight: .semibold)
-    static let body = Font.system(size: 17, weight: .regular)
-    static let callout = Font.system(size: 16, weight: .regular)
-    static let subheadline = Font.system(size: 15, weight: .regular)
-    static let footnote = Font.system(size: 13, weight: .regular)
-    static let caption = Font.system(size: 12, weight: .regular)
-    static let captionBold = Font.system(size: 12, weight: .semibold)
+    // Standard Scale - Uses semantic styles that respect Dynamic Type
+    static let largeTitle = Font.largeTitle.weight(.bold)
+    static let title = Font.title.weight(.semibold)
+    static let title2 = Font.title2.weight(.semibold)
+    static let title3 = Font.title3.weight(.semibold)
+    static let headline = Font.headline
+    static let body = Font.body
+    static let callout = Font.callout
+    static let subheadline = Font.subheadline
+    static let footnote = Font.footnote
+    static let caption = Font.caption
+    static let captionBold = Font.caption.weight(.semibold)
+    static let caption2 = Font.caption2
     
-    // Monospace (for metrics, codes)
-    static let mono = Font.system(size: 15, weight: .medium, design: .monospaced)
-    static let monoSmall = Font.system(size: 13, weight: .medium, design: .monospaced)
+    // Monospace (for metrics, codes) - still scales with Dynamic Type
+    static let mono = Font.system(.subheadline, design: .monospaced, weight: .medium)
+    static let monoSmall = Font.system(.caption, design: .monospaced, weight: .medium)
+}
+
+// MARK: - Scaled Metrics
+// Use these for custom values that should scale with Dynamic Type
+struct ScaledValues {
+    @ScaledMetric(relativeTo: .body) static var iconSize: CGFloat = 24
+    @ScaledMetric(relativeTo: .caption) static var smallIconSize: CGFloat = 16
+    @ScaledMetric(relativeTo: .title) static var largeIconSize: CGFloat = 32
+    @ScaledMetric(relativeTo: .body) static var buttonHeight: CGFloat = 44
+    @ScaledMetric(relativeTo: .caption) static var badgeSize: CGFloat = 20
+}
+
+// MARK: - Accessibility Helpers
+struct AccessibilitySettings {
+    /// Check if Reduce Motion is enabled
+    static var reduceMotion: Bool {
+        #if os(iOS)
+        return UIAccessibility.isReduceMotionEnabled
+        #else
+        return NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        #endif
+    }
+    
+    /// Check if Reduce Transparency is enabled
+    static var reduceTransparency: Bool {
+        #if os(iOS)
+        return UIAccessibility.isReduceTransparencyEnabled
+        #else
+        return NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+        #endif
+    }
+    
+    /// Check if Bold Text is enabled
+    static var boldTextEnabled: Bool {
+        #if os(iOS)
+        return UIAccessibility.isBoldTextEnabled
+        #else
+        return false // macOS doesn't have system-wide bold text setting
+        #endif
+    }
 }
 
 // MARK: - Spacing (Refined scale for better hierarchy)

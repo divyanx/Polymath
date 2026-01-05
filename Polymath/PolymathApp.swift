@@ -76,6 +76,8 @@ struct PolymathApp: App {
         // Only populate if empty
         guard existingDomains.isEmpty else {
             print("📊 Sample data already exists (\(existingDomains.count) domains)")
+            // Refresh stale task dates
+            refreshStaleTasks(context: context)
             return
         }
         
@@ -86,6 +88,52 @@ struct PolymathApp: App {
             print("✅ Sample data created successfully!")
         } catch {
             print("❌ Failed to create sample data: \(error)")
+        }
+    }
+    
+    /// Updates any sample tasks with past scheduled dates to today
+    @MainActor
+    private static func refreshStaleTasks(context: ModelContext) {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: today)!
+        
+        // Find tasks with scheduled dates in the past
+        let descriptor = FetchDescriptor<ProjectTask>(
+            predicate: #Predicate<ProjectTask> { task in
+                task.scheduledDate != nil && task.isCompleted == false
+            }
+        )
+        
+        guard let tasks = try? context.fetch(descriptor) else { return }
+        
+        var updatedCount = 0
+        for task in tasks {
+            guard let scheduledDate = task.scheduledDate else { continue }
+            
+            // If scheduled for yesterday or earlier, move to today
+            if scheduledDate < today {
+                // Calculate the time offset
+                if let oldStartTime = task.scheduledStartTime {
+                    let hour = calendar.component(.hour, from: oldStartTime)
+                    let minute = calendar.component(.minute, from: oldStartTime)
+                    task.scheduledStartTime = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: today)
+                }
+                
+                if let oldEndTime = task.scheduledEndTime {
+                    let hour = calendar.component(.hour, from: oldEndTime)
+                    let minute = calendar.component(.minute, from: oldEndTime)
+                    task.scheduledEndTime = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: today)
+                }
+                
+                task.scheduledDate = today
+                updatedCount += 1
+            }
+        }
+        
+        if updatedCount > 0 {
+            try? context.save()
+            print("📅 Updated \(updatedCount) stale tasks to today")
         }
     }
 }

@@ -64,13 +64,13 @@ struct AcademicDashboardView: View {
         VStack(spacing: AppSpacing.md) {
             HStack {
                 Text("GPA Overview")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(AppTypography.callout).fontWeight(.semibold)
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Spacer()
                 
                 Text(currentSemester)
-                    .font(.system(size: 11))
+                    .font(AppTypography.caption2)
                     .foregroundStyle(AppColors.textTertiary)
             }
             
@@ -78,11 +78,11 @@ struct AcademicDashboardView: View {
                 // Current GPA
                 VStack(spacing: 4) {
                     Text(String(format: "%.2f", calculateGPA()))
-                        .font(.system(size: 36, weight: .bold))
+                        .font(AppTypography.largeTitle)
                         .foregroundStyle(gpaColor)
                     
                     Text("Current GPA")
-                        .font(.system(size: 11))
+                        .font(AppTypography.caption2)
                         .foregroundStyle(AppColors.textSecondary)
                 }
                 
@@ -111,7 +111,7 @@ struct AcademicDashboardView: View {
                     Spacer()
                     Text("4.0")
                 }
-                .font(.system(size: 9))
+                .font(AppTypography.caption2)
                 .foregroundStyle(AppColors.textTertiary)
             }
         }
@@ -130,11 +130,11 @@ struct AcademicDashboardView: View {
     private func statRow(label: String, value: String) -> some View {
         HStack(spacing: 6) {
             Text(label)
-                .font(.system(size: 11))
+                .font(AppTypography.caption2)
                 .foregroundStyle(AppColors.textTertiary)
             
             Text(value)
-                .font(.system(size: 12, weight: .semibold))
+                .font(AppTypography.caption).fontWeight(.semibold)
                 .foregroundStyle(AppColors.textPrimary)
         }
     }
@@ -145,7 +145,7 @@ struct AcademicDashboardView: View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             HStack {
                 Text("Current Courses")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(AppTypography.subheadline).fontWeight(.semibold)
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Spacer()
@@ -154,7 +154,7 @@ struct AcademicDashboardView: View {
                     showAddCourse = true
                 } label: {
                     Image(systemName: "plus.circle.fill")
-                        .font(.system(size: 18))
+                        .font(AppTypography.headline)
                         .foregroundStyle(AppColors.academicAccent)
                 }
                 .buttonStyle(.plain)
@@ -187,18 +187,18 @@ struct AcademicDashboardView: View {
     private var emptyCoursesView: some View {
         VStack(spacing: AppSpacing.md) {
             Image(systemName: "books.vertical")
-                .font(.system(size: 28))
+                .font(AppTypography.title)
                 .foregroundStyle(AppColors.textTertiary)
             
             Text("No courses yet")
-                .font(.system(size: 12))
+                .font(AppTypography.caption)
                 .foregroundStyle(AppColors.textSecondary)
             
             Button {
                 showAddCourse = true
             } label: {
                 Text("Add First Course")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(AppTypography.caption).fontWeight(.medium)
                     .foregroundStyle(.white)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
@@ -220,12 +220,12 @@ struct AcademicDashboardView: View {
         
         return VStack(alignment: .leading, spacing: AppSpacing.md) {
             Text("Upcoming Assignments")
-                .font(.system(size: 14, weight: .semibold))
+                .font(AppTypography.subheadline).fontWeight(.semibold)
                 .foregroundStyle(AppColors.textPrimary)
             
             if upcomingAssignments.isEmpty {
                 Text("No upcoming assignments")
-                    .font(.system(size: 12))
+                    .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textTertiary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, AppSpacing.md)
@@ -254,7 +254,7 @@ struct AcademicDashboardView: View {
     private var completedCoursesSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             Text("Completed Courses")
-                .font(.system(size: 14, weight: .semibold))
+                .font(AppTypography.subheadline).fontWeight(.semibold)
                 .foregroundStyle(AppColors.textPrimary)
             
             LazyVStack(spacing: AppSpacing.sm) {
@@ -333,30 +333,30 @@ struct CourseRow: View {
                         .frame(width: 40, height: 40)
                     
                     Text(course.grade.rawValue)
-                        .font(.system(size: 13, weight: .bold))
+                        .font(AppTypography.footnote).fontWeight(.bold)
                         .foregroundStyle(course.grade.color)
                 }
                 
                 // Course info
                 VStack(alignment: .leading, spacing: 2) {
                     Text(course.name)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(AppTypography.footnote).fontWeight(.medium)
                         .foregroundStyle(AppColors.textPrimary)
                         .lineLimit(1)
                     
                     HStack(spacing: 6) {
                         if !course.code.isEmpty {
                             Text(course.code)
-                                .font(.system(size: 10))
+                                .font(AppTypography.caption2)
                                 .foregroundStyle(AppColors.textTertiary)
                         }
                         
                         Text("•")
-                            .font(.system(size: 10))
+                            .font(AppTypography.caption2)
                             .foregroundStyle(AppColors.textTertiary)
                         
                         Text("\(course.credits) credits")
-                            .font(.system(size: 10))
+                            .font(AppTypography.caption2)
                             .foregroundStyle(AppColors.textTertiary)
                     }
                 }
@@ -368,22 +368,22 @@ struct CourseRow: View {
                     if course.overdueAssignments > 0 {
                         HStack(spacing: 2) {
                             Image(systemName: "exclamationmark.triangle.fill")
-                                .font(.system(size: 9))
+                                .font(AppTypography.caption2)
                             Text("\(course.overdueAssignments)")
-                                .font(.system(size: 10, weight: .medium))
+                                .font(AppTypography.caption2).fontWeight(.medium)
                         }
                         .foregroundStyle(AppColors.error)
                     }
                     
                     if course.pendingAssignments > 0 {
                         Text("\(course.pendingAssignments) pending")
-                            .font(.system(size: 9))
+                            .font(AppTypography.caption2)
                             .foregroundStyle(AppColors.textTertiary)
                     }
                 }
                 
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 10))
+                    .font(AppTypography.caption2)
                     .foregroundStyle(AppColors.textTertiary)
             }
             .padding(AppSpacing.sm)
@@ -409,19 +409,19 @@ struct AssignmentRow: View {
     var body: some View {
         HStack(spacing: AppSpacing.sm) {
             Image(systemName: assignment.type.icon)
-                .font(.system(size: 12))
+                .font(AppTypography.caption)
                 .foregroundStyle(assignment.isOverdue ? AppColors.error : AppColors.academicAccent)
                 .frame(width: 20)
             
             VStack(alignment: .leading, spacing: 2) {
                 Text(assignment.title)
-                    .font(.system(size: 12))
+                    .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textPrimary)
                     .lineLimit(1)
                 
                 if let course = assignment.course {
                     Text(course.name)
-                        .font(.system(size: 10))
+                        .font(AppTypography.caption2)
                         .foregroundStyle(AppColors.textTertiary)
                 }
             }
@@ -431,12 +431,12 @@ struct AssignmentRow: View {
             if let dueDate = assignment.dueDate {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(dueDate, style: .date)
-                        .font(.system(size: 10))
+                        .font(AppTypography.caption2)
                         .foregroundStyle(assignment.isOverdue ? AppColors.error : AppColors.textSecondary)
                     
                     if let days = assignment.daysUntilDue {
                         Text(days == 0 ? "Today" : days == 1 ? "Tomorrow" : "\(days) days")
-                            .font(.system(size: 9))
+                            .font(AppTypography.caption2)
                             .foregroundStyle(assignment.isOverdue ? AppColors.error : AppColors.textTertiary)
                     }
                 }
@@ -570,17 +570,17 @@ struct CourseDetailSheet: View {
             VStack(alignment: .leading, spacing: 4) {
                 if !course.code.isEmpty {
                     Text(course.code)
-                        .font(.system(size: 12, weight: .medium))
+                        .font(AppTypography.caption).fontWeight(.medium)
                         .foregroundStyle(AppColors.academicAccent)
                 }
                 
                 Text("\(course.credits) credits • \(course.semester.isEmpty ? "Current" : course.semester)")
-                    .font(.system(size: 13))
+                    .font(AppTypography.footnote)
                     .foregroundStyle(AppColors.textSecondary)
                 
                 if let professor = course.professorName {
                     Text("Prof. \(professor)")
-                        .font(.system(size: 12))
+                        .font(AppTypography.caption)
                         .foregroundStyle(AppColors.textTertiary)
                 }
             }
@@ -590,11 +590,11 @@ struct CourseDetailSheet: View {
             // Current grade display
             VStack {
                 Text(course.grade.rawValue)
-                    .font(.system(size: 32, weight: .bold))
+                    .font(AppTypography.largeTitle)
                     .foregroundStyle(course.grade.color)
                 
                 Text("Grade")
-                    .font(.system(size: 11))
+                    .font(AppTypography.caption2)
                     .foregroundStyle(AppColors.textTertiary)
             }
         }
@@ -608,7 +608,7 @@ struct CourseDetailSheet: View {
     private var gradePicker: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
             Text("Set Grade")
-                .font(.system(size: 14, weight: .medium))
+                .font(AppTypography.subheadline).fontWeight(.medium)
                 .foregroundStyle(AppColors.textSecondary)
             
             LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 8) {
@@ -619,7 +619,7 @@ struct CourseDetailSheet: View {
                         try? modelContext.save()
                     } label: {
                         Text(grade.rawValue)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(AppTypography.caption).fontWeight(.semibold)
                             .foregroundStyle(selectedGrade == grade ? .white : grade.color)
                             .frame(width: 36, height: 32)
                             .background(
@@ -637,19 +637,19 @@ struct CourseDetailSheet: View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             HStack {
                 Text("Assignments")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(AppTypography.subheadline).fontWeight(.medium)
                     .foregroundStyle(AppColors.textSecondary)
                 
                 Spacer()
                 
                 Text("\(course.assignments.count) total")
-                    .font(.system(size: 12))
+                    .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textTertiary)
             }
             
             if course.assignments.isEmpty {
                 Text("No assignments yet")
-                    .font(.system(size: 13))
+                    .font(AppTypography.footnote)
                     .foregroundStyle(AppColors.textTertiary)
                     .padding(.vertical, AppSpacing.md)
             } else {
@@ -679,25 +679,25 @@ struct CourseAssignmentRow: View {
                 try? modelContext.save()
             } label: {
                 Image(systemName: assignment.isCompleted ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 20))
+                    .font(AppTypography.title3)
                     .foregroundStyle(assignment.isCompleted ? AppColors.success : AppColors.textTertiary)
             }
             .buttonStyle(.plain)
             
             VStack(alignment: .leading, spacing: 2) {
                 Text(assignment.title)
-                    .font(.system(size: 13))
+                    .font(AppTypography.footnote)
                     .foregroundStyle(assignment.isCompleted ? AppColors.textTertiary : AppColors.textPrimary)
                     .strikethrough(assignment.isCompleted)
                 
                 HStack(spacing: 8) {
                     Text(assignment.type.rawValue)
-                        .font(.system(size: 10))
+                        .font(AppTypography.caption2)
                         .foregroundStyle(AppColors.textTertiary)
                     
                     if assignment.weight > 0 {
                         Text("\(Int(assignment.weight))% weight")
-                            .font(.system(size: 10))
+                            .font(AppTypography.caption2)
                             .foregroundStyle(AppColors.textTertiary)
                     }
                 }
@@ -707,7 +707,7 @@ struct CourseAssignmentRow: View {
             
             if let dueDate = assignment.dueDate {
                 Text(dueDate, style: .date)
-                    .font(.system(size: 11))
+                    .font(AppTypography.caption2)
                     .foregroundStyle(assignment.isOverdue ? AppColors.error : AppColors.textTertiary)
             }
         }

@@ -85,7 +85,7 @@ struct HabitCheckRow: View {
                         .foregroundStyle(AppColors.creativeAccent)
                     
                     Image(systemName: "flame.fill")
-                        .font(.system(size: 14))
+                        .font(AppTypography.subheadline)
                         .foregroundStyle(AppColors.creativeAccent)
                 }
                 .padding(.horizontal, AppSpacing.sm)

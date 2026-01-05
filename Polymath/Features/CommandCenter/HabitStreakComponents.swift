@@ -13,12 +13,13 @@ struct HabitStreakSection: View {
             // Header
             HStack {
                 Text("Daily Habits")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(AppTypography.subheadline)
+                    .fontWeight(.semibold)
                     .foregroundStyle(AppColors.textPrimary)
                 
                 if !streakManager.todaysHabits.isEmpty {
                     Text("\(completedCount)/\(streakManager.todaysHabits.count)")
-                        .font(.system(size: 12))
+                        .font(AppTypography.caption)
                         .foregroundStyle(AppColors.textTertiary)
                 }
                 
@@ -28,7 +29,7 @@ struct HabitStreakSection: View {
                     streakManager.showingHabitLogger = true
                 } label: {
                     Image(systemName: "plus.circle.fill")
-                        .font(.system(size: 16))
+                        .font(AppTypography.callout)
                         .foregroundStyle(AppColors.healthAccent)
                 }
                 .buttonStyle(.plain)
@@ -60,6 +61,7 @@ struct HabitStreakSection: View {
                     lineWidth: 1
                 )
         )
+        .frame(maxWidth: .infinity)
         .sheet(isPresented: $streakManager.showingHabitLogger) {
             HabitQuickLogger(streakManager: streakManager)
         }
@@ -74,7 +76,7 @@ struct HabitStreakSection: View {
     private var emptyHabitsView: some View {
         VStack(spacing: AppSpacing.sm) {
             Image(systemName: "checkmark.circle.dotted")
-                .font(.system(size: 32))
+                .font(AppTypography.title)
                 .foregroundStyle(AppColors.textTertiary)
             
             Text("No Habits Tracked")
@@ -86,17 +88,17 @@ struct HabitStreakSection: View {
     }
     
     private var habitsGrid: some View {
-        // Horizontal scroll on mobile, grid on wider screens
+        // Horizontal scroll on mobile
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: AppSpacing.sm) {
+            HStack(spacing: 10) {
                 ForEach(streakManager.todaysHabits.prefix(6)) { habit in
                     HabitStreakCard(habit: habit, streakManager: streakManager)
-                        .frame(minWidth: 120, maxWidth: 160)
+                        .frame(minWidth: 130, maxWidth: 160)
                 }
             }
             .padding(.horizontal, 2)
         }
-        .scrollClipDisabled()
+        .clipped()
     }
 }
 
@@ -139,11 +141,13 @@ struct HabitStreakCard: View {
                     
                     HStack(spacing: 4) {
                         Text("\(habit.currentStreak)")
-                            .font(.system(size: 18, weight: .bold, design: .rounded))
+                            .font(AppTypography.headline)
+                            .fontWeight(.bold)
+                            .fontDesign(.rounded)
                             .foregroundStyle(streakColor)
                         
                         Text("days")
-                            .font(.system(size: 10))
+                            .font(AppTypography.caption2)
                             .foregroundStyle(AppColors.textTertiary)
                     }
                 }
@@ -153,16 +157,16 @@ struct HabitStreakCard: View {
                 // Right: Emoji + status
                 VStack(spacing: 2) {
                     Text(streakManager.getStreakEmoji(for: habit.currentStreak))
-                        .font(.system(size: 20))
+                        .font(AppTypography.title3)
                         .scaleEffect(showCompletionAnimation ? 1.2 : 1.0)
                     
                     if isCompleted {
                         Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 10))
+                            .font(AppTypography.caption2)
                             .foregroundStyle(AppColors.success)
                     } else {
                         Text("\(completionCount)/\(habit.targetCount)")
-                            .font(.system(size: 9))
+                            .font(AppTypography.caption2)
                             .foregroundStyle(AppColors.textTertiary)
                     }
                 }
@@ -285,7 +289,7 @@ struct HabitLogRow: View {
                 
                 if isCompleted {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.title3)
+                        .font(AppTypography.title3)
                         .foregroundStyle(AppColors.success)
                 } else {
                     Button {
@@ -294,7 +298,7 @@ struct HabitLogRow: View {
                         }
                     } label: {
                         Image(systemName: "plus.circle.fill")
-                            .font(.title3)
+                            .font(AppTypography.title3)
                             .foregroundStyle(AppColors.healthAccent)
                     }
                     .buttonStyle(.plain)

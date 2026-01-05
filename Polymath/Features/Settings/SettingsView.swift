@@ -27,6 +27,9 @@ struct SettingsView: View {
                 // Display
                 displaySection
                 
+                // Accessibility
+                accessibilitySection
+                
                 // Data
                 dataSection
                 
@@ -110,6 +113,65 @@ struct SettingsView: View {
         }
     }
     
+    // MARK: - Accessibility Section
+    
+    private var accessibilitySection: some View {
+        Section {
+            // Link to system accessibility settings
+            Link(destination: systemSettingsURL) {
+                HStack {
+                    Label("Text Size & Display", systemImage: "textformat.size")
+                    Spacer()
+                    Image(systemName: "arrow.up.right")
+                        .font(.caption)
+                        .foregroundStyle(AppColors.textTertiary)
+                }
+            }
+            
+            // Show current system settings status
+            VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                Text("Current System Settings")
+                    .font(.subheadline)
+                    .fontWeight(.medium)
+                
+                HStack {
+                    Label("Reduce Motion", systemImage: reduceMotionEnabled ? "checkmark.circle.fill" : "circle")
+                        .font(.caption)
+                        .foregroundStyle(reduceMotionEnabled ? AppColors.success : AppColors.textSecondary)
+                    
+                    Spacer()
+                    
+                    Label("Reduce Transparency", systemImage: reduceTransparencyEnabled ? "checkmark.circle.fill" : "circle")
+                        .font(.caption)
+                        .foregroundStyle(reduceTransparencyEnabled ? AppColors.success : AppColors.textSecondary)
+                }
+            }
+            .padding(.vertical, 4)
+            
+            // Info text
+            Text("PolymathOS respects your system accessibility settings. Adjust text size, reduce motion, and transparency in System Settings.")
+                .font(.caption)
+                .foregroundStyle(AppColors.textSecondary)
+        } header: {
+            Text("Accessibility")
+        } footer: {
+            Text("Dynamic Type is fully supported. Text will scale based on your preferred reading size.")
+        }
+    }
+    
+    // System settings URL
+    private var systemSettingsURL: URL {
+        #if os(iOS)
+        return URL(string: UIApplication.openSettingsURLString)!
+        #else
+        return URL(string: "x-apple.systempreferences:com.apple.preference.universalaccess")!
+        #endif
+    }
+    
+    // Environment values for accessibility
+    @Environment(\.accessibilityReduceMotion) private var reduceMotionEnabled
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparencyEnabled
+    
     // MARK: - Data Section
     
     private var dataSection: some View {
@@ -125,7 +187,7 @@ struct SettingsView: View {
                 Label("iCloud Sync", systemImage: "icloud")
                 Spacer()
                 Text("Coming Soon")
-                    .font(.system(size: 12))
+                    .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textTertiary)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
@@ -161,7 +223,7 @@ struct SettingsView: View {
                     Text("Source Code")
                     Spacer()
                     Image(systemName: "arrow.up.right")
-                        .font(.system(size: 12))
+                        .font(AppTypography.caption)
                         .foregroundStyle(AppColors.textTertiary)
                 }
             }
@@ -309,7 +371,7 @@ struct DataExportSheet: View {
                 Section("Preview") {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Will export:")
-                            .font(.system(size: 12))
+                            .font(AppTypography.caption)
                             .foregroundStyle(AppColors.textSecondary)
                         
                         if includeProjects {

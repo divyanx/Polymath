@@ -105,7 +105,7 @@ struct OnboardingView: View {
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Text("Your personal operating system for a multi-dimensional life")
-                    .font(.system(size: 15))
+                    .font(AppTypography.subheadline)
                     .foregroundStyle(AppColors.textSecondary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, AppSpacing.xl)
@@ -133,7 +133,7 @@ struct OnboardingView: View {
                 .frame(width: 28)
             
             Text(text)
-                .font(.system(size: 14))
+                .font(AppTypography.subheadline)
                 .foregroundStyle(AppColors.textPrimary)
             
             Spacer()
@@ -151,11 +151,11 @@ struct OnboardingView: View {
         VStack(spacing: AppSpacing.xl) {
             VStack(spacing: AppSpacing.sm) {
                 Text("Choose Your Domains")
-                    .font(.system(size: 28, weight: .bold))
+                    .font(AppTypography.title).fontWeight(.bold)
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Text("Select the life areas you want to focus on")
-                    .font(.system(size: 15))
+                    .font(AppTypography.subheadline)
                     .foregroundStyle(AppColors.textSecondary)
             }
             .padding(.top, AppSpacing.xl)
@@ -186,7 +186,7 @@ struct OnboardingView: View {
             
             if !selectedDomains.isEmpty {
                 Text("\(selectedDomains.count) domain(s) selected")
-                    .font(.system(size: 13))
+                    .font(AppTypography.footnote)
                     .foregroundStyle(AppColors.textTertiary)
             }
         }
@@ -198,11 +198,11 @@ struct OnboardingView: View {
         VStack(spacing: AppSpacing.xl) {
             VStack(spacing: AppSpacing.sm) {
                 Text("Define Your Vision")
-                    .font(.system(size: 28, weight: .bold))
+                    .font(AppTypography.title).fontWeight(.bold)
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Text("What do you want to achieve?")
-                    .font(.system(size: 15))
+                    .font(AppTypography.subheadline)
                     .foregroundStyle(AppColors.textSecondary)
             }
             .padding(.top, AppSpacing.xl)
@@ -213,7 +213,7 @@ struct OnboardingView: View {
                     .foregroundStyle(AppColors.textSecondary)
                 
                 TextField("e.g., Become a well-rounded professional who excels in tech, stays fit, and creates meaningful art", text: $visionText, axis: .vertical)
-                    .font(.system(size: 15))
+                    .font(AppTypography.subheadline)
                     .lineLimit(3...6)
                     .padding(AppSpacing.md)
                     .background(
@@ -256,7 +256,7 @@ struct OnboardingView: View {
                     .foregroundStyle(AppColors.textSecondary)
                 
                 Text("A good vision is specific, inspiring, and achievable within your timeframe.")
-                    .font(.system(size: 13))
+                    .font(AppTypography.footnote)
                     .foregroundStyle(AppColors.textTertiary)
                     .multilineTextAlignment(.center)
             }
@@ -282,17 +282,17 @@ struct OnboardingView: View {
                     .frame(width: 120, height: 120)
                 
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 60))
+                    .font(AppTypography.heroLarge)
                     .foregroundStyle(AppColors.success)
             }
             
             VStack(spacing: AppSpacing.md) {
                 Text("You're All Set!")
-                    .font(.system(size: 28, weight: .bold))
+                    .font(AppTypography.title).fontWeight(.bold)
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Text("Your personal operating system is ready")
-                    .font(.system(size: 15))
+                    .font(AppTypography.subheadline)
                     .foregroundStyle(AppColors.textSecondary)
             }
             
@@ -321,12 +321,12 @@ struct OnboardingView: View {
     private func summaryRow(icon: String, label: String, value: String) -> some View {
         HStack {
             Image(systemName: icon)
-                .font(.system(size: 14))
+                .font(AppTypography.subheadline)
                 .foregroundStyle(AppColors.careerAccent)
                 .frame(width: 24)
             
             Text(label)
-                .font(.system(size: 13))
+                .font(AppTypography.footnote)
                 .foregroundStyle(AppColors.textSecondary)
             
             Spacer()
@@ -344,7 +344,7 @@ struct OnboardingView: View {
             // Hint text on finish step
             if currentStep == totalSteps - 1 {
                 Text("You can always adjust these later in Settings")
-                    .font(.system(size: 12))
+                    .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textTertiary)
             }
             
@@ -467,7 +467,7 @@ struct DomainSelectionCard: View {
                     .foregroundStyle(isSelected ? AppColors.textPrimary : AppColors.textSecondary)
                 
                 Text(descriptionFor(type))
-                    .font(.system(size: 11))
+                    .font(AppTypography.caption2)
                     .foregroundStyle(AppColors.textTertiary)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)

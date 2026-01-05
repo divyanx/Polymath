@@ -109,7 +109,7 @@ struct QuickEntryView: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: type.icon)
-                            .font(.system(size: 12))
+                            .font(AppTypography.caption)
                         
                         Text(type.rawValue)
                             .font(.system(size: 12, weight: .medium))
@@ -137,7 +137,7 @@ struct QuickEntryView: View {
             
             TextField("What do you want to accomplish?", text: $title)
                 .textFieldStyle(.plain)
-                .font(.system(size: 14))
+                .font(AppTypography.subheadline)
                 .padding(12)
                 .background(
                     RoundedRectangle(cornerRadius: AppRadius.sm)
@@ -197,7 +197,7 @@ struct QuickEntryView: View {
             
             if filteredProjects.isEmpty {
                 Text("No projects available")
-                    .font(.system(size: 12))
+                    .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textTertiary)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {

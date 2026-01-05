@@ -3,6 +3,7 @@ import SwiftData
 
 struct TodayView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) private var colorScheme
     @Query private var allTasks: [ProjectTask]
     @Query private var allHabits: [Habit]
     @Query private var domains: [Domain]
@@ -11,7 +12,12 @@ struct TodayView: View {
     @State private var showAddTask = false
     @State private var energyLevel: Int = 3
     @State private var focusHours: Double = 0
+    @State private var showTimelineView = false
+    @State private var timeBlockManager: TimeBlockManager?
+    @State private var selectedTask: ProjectTask?
+    @State private var showTaskDetail = false
     
+    // Tasks scheduled for the selected date (with or without specific time)
     private var todaysTasks: [ProjectTask] {
         allTasks.filter { task in
             guard let scheduled = task.scheduledDate else { return false }
@@ -19,6 +25,20 @@ struct TodayView: View {
         }.sorted { 
             ($0.scheduledStartTime ?? Date.distantFuture) < ($1.scheduledStartTime ?? Date.distantFuture)
         }
+    }
+    
+    // Tasks without any scheduled date (available to schedule)
+    private var unscheduledTasks: [ProjectTask] {
+        allTasks.filter { task in
+            !task.isCompleted && task.scheduledDate == nil
+        }
+    }
+    
+    // All tasks to show in timeline (today's + unscheduled)
+    private var timelineTasks: [ProjectTask] {
+        var result = todaysTasks
+        result.append(contentsOf: unscheduledTasks)
+        return result
     }
     
     private var overdueTasks: [ProjectTask] {
@@ -77,11 +97,12 @@ struct TodayView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(greeting)
-                        .font(.system(size: 14))
+                        .font(AppTypography.subheadline)
                         .foregroundStyle(AppColors.textSecondary)
                     
                     Text(formattedDate)
-                        .font(.system(size: 28, weight: .bold))
+                        .font(AppTypography.title)
+                        .fontWeight(.bold)
                         .foregroundStyle(AppColors.textPrimary)
                 }
                 
@@ -93,7 +114,8 @@ struct TodayView: View {
                         withAnimation { selectedDate = Calendar.current.date(byAdding: .day, value: -1, to: selectedDate) ?? selectedDate }
                     } label: {
                         Image(systemName: "chevron.left")
-                            .font(.system(size: 14, weight: .medium))
+                            .font(AppTypography.subheadline)
+                            .fontWeight(.medium)
                             .foregroundStyle(AppColors.textSecondary)
                             .frame(width: 32, height: 32)
                             .background(Circle().fill(AppColors.surface.opacity(0.2)))
@@ -104,7 +126,7 @@ struct TodayView: View {
                         withAnimation { selectedDate = Date() }
                     } label: {
                         Text("Today")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(AppTypography.caption).fontWeight(.medium)
                             .foregroundStyle(Calendar.current.isDateInToday(selectedDate) ? AppColors.textTertiary : AppColors.careerAccent)
                     }
                     .buttonStyle(.plain)
@@ -114,7 +136,7 @@ struct TodayView: View {
                         withAnimation { selectedDate = Calendar.current.date(byAdding: .day, value: 1, to: selectedDate) ?? selectedDate }
                     } label: {
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 14, weight: .medium))
+                            .font(AppTypography.subheadline).fontWeight(.medium)
                             .foregroundStyle(AppColors.textSecondary)
                             .frame(width: 32, height: 32)
                             .background(Circle().fill(AppColors.surface.opacity(0.2)))
@@ -146,7 +168,7 @@ struct TodayView: View {
                 } label: {
                     VStack(spacing: 4) {
                         Text(dayLabel(for: date))
-                            .font(.system(size: 10, weight: .medium))
+                            .font(AppTypography.caption2).fontWeight(.medium)
                             .foregroundStyle(isSelected ? .white : AppColors.textTertiary)
                         
                         Text("\(calendar.component(.day, from: date))")
@@ -211,15 +233,15 @@ struct TodayView: View {
     private func quickStatCard(icon: String, value: String, label: String, color: Color) -> some View {
         VStack(spacing: 6) {
             Image(systemName: icon)
-                .font(.system(size: 18))
+                .font(AppTypography.headline)
                 .foregroundStyle(color)
             
             Text(value)
-                .font(.system(size: 16, weight: .bold))
+                .font(AppTypography.callout).fontWeight(.bold)
                 .foregroundStyle(AppColors.textPrimary)
             
             Text(label)
-                .font(.system(size: 10))
+                .font(AppTypography.caption2)
                 .foregroundStyle(AppColors.textTertiary)
         }
         .frame(maxWidth: .infinity)
@@ -235,7 +257,7 @@ struct TodayView: View {
             HStack(spacing: 2) {
                 ForEach(1...5, id: \.self) { level in
                     Image(systemName: level <= energyLevel ? "bolt.fill" : "bolt")
-                        .font(.system(size: 10))
+                        .font(AppTypography.caption2)
                         .foregroundStyle(level <= energyLevel ? .yellow : AppColors.textTertiary)
                         .onTapGesture {
                             withAnimation { energyLevel = level }
@@ -244,11 +266,11 @@ struct TodayView: View {
             }
             
             Text(energyLabel)
-                .font(.system(size: 12, weight: .medium))
+                .font(AppTypography.caption).fontWeight(.medium)
                 .foregroundStyle(AppColors.textPrimary)
             
             Text("Energy")
-                .font(.system(size: 10))
+                .font(AppTypography.caption2)
                 .foregroundStyle(AppColors.textTertiary)
         }
         .frame(maxWidth: .infinity)
@@ -261,58 +283,222 @@ struct TodayView: View {
     
     // MARK: - Schedule Section
     
+    private var scheduleHeaderRow: some View {
+        HStack(spacing: AppSpacing.md) {
+            Text("Schedule")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(AppColors.textPrimary)
+            
+            // View toggle
+            viewModeToggle
+            
+            Spacer()
+            
+            // Add button
+            addTaskButton
+        }
+    }
+    
+    private var viewModeToggle: some View {
+        HStack(spacing: 4) {
+            toggleButton(icon: "list.bullet", isActive: !showTimelineView) {
+                showTimelineView = false
+            }
+            toggleButton(icon: "calendar.day.timeline.left", isActive: showTimelineView) {
+                showTimelineView = true
+            }
+        }
+        .padding(3)
+        .background(
+            RoundedRectangle(cornerRadius: 8)
+                .fill(colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06))
+        )
+    }
+    
+    private func toggleButton(icon: String, isActive: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            withAnimation(.spring(response: 0.3)) {
+                action()
+            }
+        } label: {
+            Image(systemName: icon)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(isActive ? Color.white : AppColors.textSecondary)
+                .frame(width: 32, height: 28)
+                .background(
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(isActive ? AppColors.careerAccent : Color.clear)
+                )
+        }
+        .buttonStyle(.plain)
+    }
+    
+    private var addTaskButton: some View {
+        Button {
+            showAddTask = true
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "plus")
+                    .font(.system(size: 14, weight: .semibold))
+                Text("Add")
+                    .font(.system(size: 14, weight: .medium))
+            }
+            .foregroundStyle(Color.white)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(AppColors.careerAccent)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+    
+    @ViewBuilder
+    private var scheduleContentView: some View {
+        if showTimelineView {
+            timelineContent
+        } else {
+            listContent
+        }
+    }
+    
+    @ViewBuilder
+    private var listContent: some View {
+        if todaysTasks.isEmpty {
+            emptyScheduleView
+        } else {
+            VStack(spacing: 0) {
+                ForEach(todaysTasks) { task in
+                    ScheduleTaskRow(task: task)
+                }
+            }
+        }
+    }
+    
     private var scheduleSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
+            scheduleHeaderRow
+            scheduleContentView
+        }
+        .padding(AppSpacing.lg)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(colorScheme == .dark 
+                    ? AppColors.surface.opacity(0.15)
+                    : Color.white.opacity(0.95)
+                )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .stroke(
+                    colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06),
+                    lineWidth: 1
+                )
+        )
+        .onAppear {
+            if timeBlockManager == nil {
+                timeBlockManager = TimeBlockManager(modelContext: modelContext, selectedDate: selectedDate)
+            }
+        }
+        .onChange(of: selectedDate) { _, newDate in
+            timeBlockManager?.updateDate(newDate)
+        }
+        .onChange(of: showTimelineView) { _, isTimeline in
+            // Refresh tasks when switching to timeline view
+            if isTimeline {
+                timeBlockManager?.refreshTasks()
+            }
+        }
+        .sheet(isPresented: $showTaskDetail) {
+            if let task = selectedTask {
+                SimpleTaskEditSheet(task: task, selectedDate: selectedDate)
+            }
+        }
+    }
+    
+    @ViewBuilder
+    private var timelineContent: some View {
+        VStack(spacing: AppSpacing.md) {
+            // Show all relevant tasks (today's scheduled + unscheduled)
+            SimpleTimelineView(
+                tasks: timelineTasks,
+                selectedDate: selectedDate,
+                onTaskTap: { task in
+                    selectedTask = task
+                    showTaskDetail = true
+                }
+            )
+            .frame(minHeight: 450)
+            .background(
+                RoundedRectangle(cornerRadius: AppRadius.md)
+                    .fill(colorScheme == .dark 
+                        ? Color.black.opacity(0.15)
+                        : Color.gray.opacity(0.03)
+                    )
+            )
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.md))
+        }
+    }
+    
+    private func unscheduledTasksSection(manager: TimeBlockManager) -> some View {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
             HStack {
-                Text("Schedule")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(AppColors.textPrimary)
+                Text("Unscheduled")
+                    .font(AppTypography.caption)
+                    .fontWeight(.medium)
+                    .foregroundStyle(AppColors.textSecondary)
+                
+                Text("(\(manager.unscheduledTasks.count))")
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColors.textTertiary)
                 
                 Spacer()
-                
-                Button {
-                    showAddTask = true
-                } label: {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.system(size: 20))
-                        .foregroundStyle(AppColors.careerAccent)
-                }
-                .buttonStyle(.plain)
             }
             
-            if todaysTasks.isEmpty {
-                emptyScheduleView
-            } else {
-                // Timeline view
-                VStack(spacing: 0) {
-                    ForEach(todaysTasks) { task in
-                        ScheduleTaskRow(task: task)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: AppSpacing.sm) {
+                    ForEach(manager.unscheduledTasks.prefix(5)) { task in
+                        UnscheduledTaskCard(
+                            task: task,
+                            onSchedule: {
+                                manager.quickSchedule(task)
+                            },
+                            onTap: {
+                                selectedTask = task
+                                showTaskDetail = true
+                            }
+                        )
+                        .frame(width: 200)
                     }
                 }
             }
         }
-        .padding(AppSpacing.md)
+        .padding(AppSpacing.sm)
         .background(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(AppColors.surface.opacity(0.15))
+            RoundedRectangle(cornerRadius: AppRadius.md)
+                .fill(colorScheme == .dark 
+                    ? AppColors.surface.opacity(0.1)
+                    : Color.gray.opacity(0.05)
+                )
         )
     }
     
     private var emptyScheduleView: some View {
         VStack(spacing: AppSpacing.md) {
             Image(systemName: "calendar.badge.plus")
-                .font(.system(size: 32))
+                .font(AppTypography.largeTitle)
                 .foregroundStyle(AppColors.textTertiary)
             
             Text("No tasks scheduled")
-                .font(.system(size: 14))
+                .font(AppTypography.subheadline)
                 .foregroundStyle(AppColors.textSecondary)
             
             Button {
                 showAddTask = true
             } label: {
                 Text("Schedule Task")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(AppTypography.footnote).fontWeight(.medium)
                     .foregroundStyle(.white)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
@@ -330,7 +516,7 @@ struct TodayView: View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             HStack {
                 Text("Daily Habits")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(AppTypography.callout).fontWeight(.semibold)
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Spacer()
@@ -348,14 +534,14 @@ struct TodayView: View {
                         .rotationEffect(.degrees(-90))
                     
                     Text("\(completedHabitsCount)")
-                        .font(.system(size: 10, weight: .bold))
+                        .font(AppTypography.caption2).fontWeight(.bold)
                         .foregroundStyle(AppColors.textSecondary)
                 }
             }
             
             if todaysHabits.isEmpty {
                 Text("No habits for today")
-                    .font(.system(size: 13))
+                    .font(AppTypography.footnote)
                     .foregroundStyle(AppColors.textTertiary)
                     .padding(.vertical, AppSpacing.md)
             } else {
@@ -382,13 +568,13 @@ struct TodayView: View {
                     .foregroundStyle(AppColors.error)
                 
                 Text("Overdue")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(AppTypography.callout).fontWeight(.semibold)
                     .foregroundStyle(AppColors.error)
                 
                 Spacer()
                 
                 Text("\(overdueTasks.count) tasks")
-                    .font(.system(size: 12))
+                    .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textTertiary)
             }
             
@@ -476,14 +662,14 @@ struct ScheduleTaskRow: View {
             VStack(alignment: .trailing, spacing: 2) {
                 if let start = task.scheduledStartTime {
                     Text(start, style: .time)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(AppTypography.caption).fontWeight(.semibold)
                         .foregroundStyle(AppColors.textSecondary)
                 }
                 
                 if let duration = task.scheduledDuration {
                     let minutes = Int(duration / 60)
                     Text("\(minutes)m")
-                        .font(.system(size: 10))
+                        .font(AppTypography.caption2)
                         .foregroundStyle(AppColors.textTertiary)
                 }
             }
@@ -500,13 +686,13 @@ struct ScheduleTaskRow: View {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(task.title)
-                        .font(.system(size: 14, weight: .medium))
+                        .font(AppTypography.subheadline).fontWeight(.medium)
                         .foregroundStyle(task.isCompleted ? AppColors.textTertiary : AppColors.textPrimary)
                         .strikethrough(task.isCompleted)
                     
                     if let project = task.project {
                         Text(project.title)
-                            .font(.system(size: 11))
+                            .font(AppTypography.caption2)
                             .foregroundStyle(AppColors.textTertiary)
                     }
                 }
@@ -518,7 +704,7 @@ struct ScheduleTaskRow: View {
                     toggleComplete()
                 } label: {
                     Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 22))
+                        .font(AppTypography.title2)
                         .foregroundStyle(task.isCompleted 
                             ? AppColors.success 
                             : (colorScheme == .dark ? AppColors.textTertiary : Color.gray.opacity(0.4))
@@ -577,22 +763,22 @@ struct TodayHabitRow: View {
         HStack(spacing: AppSpacing.md) {
             // Habit icon
             Image(systemName: habit.icon)
-                .font(.system(size: 18))
+                .font(AppTypography.headline)
                 .foregroundStyle(AppColors.healthAccent)
                 .frame(width: 24)
             
             // Info
             VStack(alignment: .leading, spacing: 2) {
                 Text(habit.name)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(AppTypography.footnote).fontWeight(.medium)
                     .foregroundStyle(habit.isCompletedToday ? AppColors.textTertiary : AppColors.textPrimary)
                 
                 if habit.currentStreak > 0 {
                     HStack(spacing: 2) {
                         Image(systemName: "flame.fill")
-                            .font(.system(size: 9))
+                            .font(AppTypography.caption2)
                         Text("\(habit.currentStreak) day streak")
-                            .font(.system(size: 10))
+                            .font(AppTypography.caption2)
                     }
                     .foregroundStyle(.orange)
                 }
@@ -605,7 +791,7 @@ struct TodayHabitRow: View {
                 toggleHabitCompletion()
             } label: {
                 Image(systemName: habit.isCompletedToday ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 24))
+                    .font(AppTypography.title2)
                     .foregroundStyle(habit.isCompletedToday ? AppColors.success : AppColors.textTertiary)
             }
             .buttonStyle(.plain)
@@ -652,20 +838,20 @@ struct OverdueTaskRow: View {
                 try? modelContext.save()
             } label: {
                 Image(systemName: "circle")
-                    .font(.system(size: 18))
+                    .font(AppTypography.headline)
                     .foregroundStyle(AppColors.error)
             }
             .buttonStyle(.plain)
             
             VStack(alignment: .leading, spacing: 2) {
                 Text(task.title)
-                    .font(.system(size: 13))
+                    .font(AppTypography.footnote)
                     .foregroundStyle(AppColors.textPrimary)
                     .lineLimit(1)
                 
                 if let due = task.dueDate {
                     Text("Due \(due, style: .relative) ago")
-                        .font(.system(size: 10))
+                        .font(AppTypography.caption2)
                         .foregroundStyle(AppColors.error)
                 }
             }
