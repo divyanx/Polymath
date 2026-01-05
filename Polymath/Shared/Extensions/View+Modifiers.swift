@@ -4,15 +4,50 @@ import SwiftUI
 
 struct CardStyle: ViewModifier {
     var padding: CGFloat = AppSpacing.md
+    @Environment(\.colorScheme) private var colorScheme
     
     func body(content: Content) -> some View {
         content
             .padding(padding)
-            .background(AppColors.surface)
+            .background(AppColors.cardBackground)
             .clipShape(RoundedRectangle(cornerRadius: AppRadius.lg))
             .overlay(
                 RoundedRectangle(cornerRadius: AppRadius.lg)
                     .stroke(AppColors.border, lineWidth: 1)
+            )
+            .shadow(
+                color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear,
+                radius: 8, x: 0, y: 2
+            )
+    }
+}
+
+struct AdaptiveCardBackground: ViewModifier {
+    var cornerRadius: CGFloat = AppRadius.lg
+    var opacity: Double = 1.0
+    @Environment(\.colorScheme) private var colorScheme
+    
+    func body(content: Content) -> some View {
+        content
+            .background(
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .fill(colorScheme == .dark 
+                        ? AppColors.surface.opacity(0.25 * opacity)
+                        : Color.white.opacity(0.95 * opacity)
+                    )
+                    .shadow(
+                        color: colorScheme == .light ? Color.black.opacity(0.08) : Color.clear,
+                        radius: 12, x: 0, y: 4
+                    )
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .stroke(
+                        colorScheme == .dark 
+                            ? Color.white.opacity(0.08)
+                            : Color.black.opacity(0.06),
+                        lineWidth: 1
+                    )
             )
     }
 }
@@ -59,6 +94,10 @@ struct ShimmerEffect: ViewModifier {
 extension View {
     func cardStyle(padding: CGFloat = AppSpacing.md) -> some View {
         modifier(CardStyle(padding: padding))
+    }
+    
+    func adaptiveCard(cornerRadius: CGFloat = AppRadius.lg, opacity: Double = 1.0) -> some View {
+        modifier(AdaptiveCardBackground(cornerRadius: cornerRadius, opacity: opacity))
     }
     
     func glow(_ color: Color, radius: CGFloat = 12) -> some View {

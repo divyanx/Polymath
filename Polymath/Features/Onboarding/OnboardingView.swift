@@ -272,7 +272,7 @@ struct OnboardingView: View {
     // MARK: - Step 4: Finish
     
     private var finishStep: some View {
-        VStack(spacing: AppSpacing.xl) {
+        VStack(spacing: AppSpacing.lg) {
             Spacer()
             
             // Success animation
@@ -314,10 +314,7 @@ struct OnboardingView: View {
             .padding(.horizontal, AppSpacing.xl)
             
             Spacer()
-            
-            Text("You can always adjust these later in Settings")
-                .font(.system(size: 12))
-                .foregroundStyle(AppColors.textTertiary)
+            Spacer()
         }
     }
     
@@ -343,54 +340,63 @@ struct OnboardingView: View {
     // MARK: - Navigation
     
     private var navigationButtons: some View {
-        HStack(spacing: AppSpacing.md) {
-            // Back button
-            if currentStep > 0 {
+        VStack(spacing: AppSpacing.md) {
+            // Hint text on finish step
+            if currentStep == totalSteps - 1 {
+                Text("You can always adjust these later in Settings")
+                    .font(.system(size: 12))
+                    .foregroundStyle(AppColors.textTertiary)
+            }
+            
+            HStack(spacing: AppSpacing.md) {
+                // Back button
+                if currentStep > 0 {
+                    Button {
+                        withAnimation { currentStep -= 1 }
+                    } label: {
+                        HStack {
+                            Image(systemName: "chevron.left")
+                            Text("Back")
+                        }
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(AppColors.textSecondary)
+                    }
+                    .buttonStyle(.plain)
+                }
+                
+                Spacer()
+                
+                // Next/Finish button
                 Button {
-                    withAnimation { currentStep -= 1 }
+                    if currentStep < totalSteps - 1 {
+                        withAnimation { currentStep += 1 }
+                    } else {
+                        completeOnboarding()
+                    }
                 } label: {
                     HStack {
-                        Image(systemName: "chevron.left")
-                        Text("Back")
+                        Text(currentStep == totalSteps - 1 ? "Get Started" : "Continue")
+                        Image(systemName: currentStep == totalSteps - 1 ? "arrow.right" : "chevron.right")
                     }
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(AppColors.textSecondary)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 14)
+                    .background(
+                        Capsule()
+                            .fill(
+                                LinearGradient(
+                                    colors: [AppColors.careerAccent, AppColors.careerAccent.opacity(0.8)],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+                    )
                 }
                 .buttonStyle(.plain)
+                .disabled(currentStep == 1 && selectedDomains.isEmpty)
+                .opacity(currentStep == 1 && selectedDomains.isEmpty ? 0.5 : 1)
             }
-            
-            Spacer()
-            
-            // Next/Finish button
-            Button {
-                if currentStep < totalSteps - 1 {
-                    withAnimation { currentStep += 1 }
-                } else {
-                    completeOnboarding()
-                }
-            } label: {
-                HStack {
-                    Text(currentStep == totalSteps - 1 ? "Get Started" : "Continue")
-                    Image(systemName: currentStep == totalSteps - 1 ? "arrow.right" : "chevron.right")
-                }
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 24)
-                .padding(.vertical, 14)
-                .background(
-                    Capsule()
-                        .fill(
-                            LinearGradient(
-                                colors: [AppColors.careerAccent, AppColors.careerAccent.opacity(0.8)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                )
-            }
-            .buttonStyle(.plain)
-            .disabled(currentStep == 1 && selectedDomains.isEmpty)
-            .opacity(currentStep == 1 && selectedDomains.isEmpty ? 0.5 : 1)
         }
     }
     

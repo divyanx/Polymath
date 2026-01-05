@@ -513,13 +513,16 @@ struct ScheduleTaskRow: View {
                 
                 Spacer()
                 
-                // Complete button
+                // Complete button - more visible in light mode
                 Button {
                     toggleComplete()
                 } label: {
                     Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
                         .font(.system(size: 22))
-                        .foregroundStyle(task.isCompleted ? AppColors.success : AppColors.textTertiary)
+                        .foregroundStyle(task.isCompleted 
+                            ? AppColors.success 
+                            : (colorScheme == .dark ? AppColors.textTertiary : Color.gray.opacity(0.4))
+                        )
                 }
                 .buttonStyle(.plain)
             }
@@ -528,11 +531,20 @@ struct ScheduleTaskRow: View {
                 RoundedRectangle(cornerRadius: AppRadius.md)
                     .fill(colorScheme == .dark 
                         ? (task.isCompleted ? AppColors.success.opacity(0.12) : AppColors.surface.opacity(0.25))
-                        : (task.isCompleted ? AppColors.success.opacity(0.1) : Color.white.opacity(0.8))
+                        : (task.isCompleted ? AppColors.success.opacity(0.08) : Color.white)
                     )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: AppRadius.md)
-                            .stroke(colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.05), lineWidth: 1)
+                    .shadow(
+                        color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear,
+                        radius: 4, x: 0, y: 2
+                    )
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: AppRadius.md)
+                    .stroke(
+                        colorScheme == .dark 
+                            ? Color.white.opacity(0.08) 
+                            : Color.black.opacity(0.08),
+                        lineWidth: 1
                     )
             )
         }

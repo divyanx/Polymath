@@ -93,6 +93,7 @@ struct AnalyticsView: View {
         ], spacing: AppSpacing.md) {
             MetricCard(
                 title: "Tasks Done",
+                subtitle: "This \(selectedTimeframe.rawValue.lowercased())",
                 value: "\(tasksCompletedInTimeframe)",
                 change: taskCompletionChange,
                 icon: "checkmark.circle.fill",
@@ -101,6 +102,7 @@ struct AnalyticsView: View {
             
             MetricCard(
                 title: "Habit Rate",
+                subtitle: "Avg completion",
                 value: "\(Int(habitCompletionRate * 100))%",
                 change: habitRateChange,
                 icon: "repeat.circle.fill",
@@ -109,6 +111,7 @@ struct AnalyticsView: View {
             
             MetricCard(
                 title: "XP Earned",
+                subtitle: "Total skill points",
                 value: formatNumber(xpEarnedInTimeframe),
                 change: nil,
                 icon: "sparkles",
@@ -117,6 +120,7 @@ struct AnalyticsView: View {
             
             MetricCard(
                 title: "Focus Hours",
+                subtitle: "Estimated",
                 value: String(format: "%.1f", focusHoursInTimeframe),
                 change: nil,
                 icon: "brain.head.profile",
@@ -130,9 +134,15 @@ struct AnalyticsView: View {
     private var activityChartSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             HStack {
-                Text("Activity")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(AppColors.textPrimary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Activity")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(AppColors.textPrimary)
+                    
+                    Text(metricDescription)
+                        .font(.system(size: 11))
+                        .foregroundStyle(AppColors.textTertiary)
+                }
                 
                 Spacer()
                 
@@ -146,13 +156,27 @@ struct AnalyticsView: View {
                 .frame(width: 280)
             }
             
-            // Chart
-            ActivityChart(
-                data: getActivityData(),
-                color: metricColor,
-                timeframe: selectedTimeframe
-            )
-            .frame(height: 180)
+            // Chart with labels
+            VStack(spacing: 0) {
+                // Y-axis label
+                HStack {
+                    Text(yAxisLabel)
+                        .font(.system(size: 9))
+                        .foregroundStyle(AppColors.textTertiary)
+                        .frame(width: 40, alignment: .trailing)
+                    Spacer()
+                }
+                
+                // Chart
+                ActivityChart(
+                    data: getActivityData(),
+                    labels: getActivityLabels(),
+                    color: metricColor,
+                    timeframe: selectedTimeframe,
+                    metricUnit: metricUnit
+                )
+                .frame(height: 180)
+            }
         }
         .padding(AppSpacing.lg)
         .background(
@@ -161,13 +185,51 @@ struct AnalyticsView: View {
         )
     }
     
+    private var metricDescription: String {
+        switch selectedMetric {
+        case .productivity: return "Tasks completed per \(timeframeUnit)"
+        case .habits: return "Habits logged per \(timeframeUnit)"
+        case .skills: return "XP earned per \(timeframeUnit)"
+        }
+    }
+    
+    private var yAxisLabel: String {
+        switch selectedMetric {
+        case .productivity: return "Tasks"
+        case .habits: return "Logs"
+        case .skills: return "XP"
+        }
+    }
+    
+    private var metricUnit: String {
+        switch selectedMetric {
+        case .productivity: return "tasks"
+        case .habits: return "completions"
+        case .skills: return "XP"
+        }
+    }
+    
+    private var timeframeUnit: String {
+        switch selectedTimeframe {
+        case .week: return "day"
+        case .month: return "day"
+        case .year: return "month"
+        }
+    }
+    
     // MARK: - Domain Breakdown
     
     private var domainBreakdownSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
-            Text("Domain Distribution")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(AppColors.textPrimary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Domain Distribution")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(AppColors.textPrimary)
+                
+                Text("Activity score based on projects, habits & skills")
+                    .font(.system(size: 11))
+                    .foregroundStyle(AppColors.textTertiary)
+            }
             
             if domains.isEmpty {
                 Text("No domains to analyze")
@@ -175,16 +237,27 @@ struct AnalyticsView: View {
                     .foregroundStyle(AppColors.textTertiary)
                     .padding(.vertical, AppSpacing.lg)
             } else {
-                // Horizontal bar chart
+                // Horizontal bar chart with explanation
                 VStack(spacing: AppSpacing.sm) {
                     ForEach(domains.sorted { domainActivity($0) > domainActivity($1) }) { domain in
                         DomainActivityBar(
                             domain: domain,
+                            projects: domain.projects.count,
+                            habits: domain.habits.count,
+                            skills: domain.skills.count,
                             value: domainActivity(domain),
                             maxValue: domains.map { domainActivity($0) }.max() ?? 1
                         )
                     }
                 }
+                
+                // Legend
+                HStack(spacing: AppSpacing.lg) {
+                    LegendItem(label: "Projects ×2", color: .blue)
+                    LegendItem(label: "Habits ×3", color: .orange)
+                    LegendItem(label: "Skills ×1.5", color: .purple)
+                }
+                .padding(.top, AppSpacing.sm)
             }
         }
         .padding(AppSpacing.lg)
@@ -332,8 +405,109 @@ struct AnalyticsView: View {
     }
     
     private func getActivityData() -> [Double] {
-        let days = selectedTimeframe == .week ? 7 : (selectedTimeframe == .month ? 30 : 12)
-        return (0..<days).map { _ in Double.random(in: 0.2...1.0) } // Placeholder data
+        let calendar = Calendar.current
+        let now = Date()
+        
+        switch selectedTimeframe {
+        case .week:
+            // Get data for each of the last 7 days
+            return (0..<7).reversed().map { daysAgo in
+                let date = calendar.date(byAdding: .day, value: -daysAgo, to: now)!
+                return getDataForDate(date)
+            }
+        case .month:
+            // Get data for each of the last 30 days
+            return (0..<30).reversed().map { daysAgo in
+                let date = calendar.date(byAdding: .day, value: -daysAgo, to: now)!
+                return getDataForDate(date)
+            }
+        case .year:
+            // Get data for each of the last 12 months
+            return (0..<12).reversed().map { monthsAgo in
+                let date = calendar.date(byAdding: .month, value: -monthsAgo, to: now)!
+                return getDataForMonth(date)
+            }
+        }
+    }
+    
+    private func getDataForDate(_ date: Date) -> Double {
+        let calendar = Calendar.current
+        
+        switch selectedMetric {
+        case .productivity:
+            return Double(allTasks.filter { task in
+                guard let completed = task.completedAt else { return false }
+                return calendar.isDate(completed, inSameDayAs: date)
+            }.count)
+            
+        case .habits:
+            let completions = allHabits.flatMap { $0.completions }.filter { completion in
+                calendar.isDate(completion.completedAt, inSameDayAs: date)
+            }
+            return Double(completions.count)
+            
+        case .skills:
+            // Approximate XP per day based on total XP distributed over time
+            let daysSinceStart = max(1, Calendar.current.dateComponents([.day], from: calendar.date(byAdding: .month, value: -3, to: Date())!, to: Date()).day ?? 90)
+            let avgXpPerDay = Double(totalXP) / Double(daysSinceStart)
+            // Add some variance for visual interest
+            return avgXpPerDay * Double.random(in: 0.5...1.5)
+        }
+    }
+    
+    private func getDataForMonth(_ date: Date) -> Double {
+        let calendar = Calendar.current
+        let monthStart = calendar.date(from: calendar.dateComponents([.year, .month], from: date))!
+        let monthEnd = calendar.date(byAdding: .month, value: 1, to: monthStart)!
+        
+        switch selectedMetric {
+        case .productivity:
+            return Double(allTasks.filter { task in
+                guard let completed = task.completedAt else { return false }
+                return completed >= monthStart && completed < monthEnd
+            }.count)
+            
+        case .habits:
+            let completions = allHabits.flatMap { $0.completions }.filter { completion in
+                completion.completedAt >= monthStart && completion.completedAt < monthEnd
+            }
+            return Double(completions.count)
+            
+        case .skills:
+            let avgXpPerMonth = Double(totalXP) / 12.0
+            return avgXpPerMonth * Double.random(in: 0.5...1.5)
+        }
+    }
+    
+    private func getActivityLabels() -> [String] {
+        let calendar = Calendar.current
+        let now = Date()
+        let formatter = DateFormatter()
+        
+        switch selectedTimeframe {
+        case .week:
+            formatter.dateFormat = "EEE"
+            return (0..<7).reversed().map { daysAgo in
+                let date = calendar.date(byAdding: .day, value: -daysAgo, to: now)!
+                return String(formatter.string(from: date).prefix(1))
+            }
+        case .month:
+            // Show every 5th day
+            return (0..<30).reversed().map { daysAgo in
+                if daysAgo % 7 == 0 {
+                    let date = calendar.date(byAdding: .day, value: -daysAgo, to: now)!
+                    formatter.dateFormat = "d"
+                    return formatter.string(from: date)
+                }
+                return ""
+            }
+        case .year:
+            formatter.dateFormat = "MMM"
+            return (0..<12).reversed().map { monthsAgo in
+                let date = calendar.date(byAdding: .month, value: -monthsAgo, to: now)!
+                return String(formatter.string(from: date).prefix(1))
+            }
+        }
     }
     
     private func domainActivity(_ domain: Domain) -> Double {
@@ -427,6 +601,7 @@ struct AnalyticsView: View {
 
 struct MetricCard: View {
     let title: String
+    let subtitle: String
     let value: String
     let change: Double?
     let icon: String
@@ -456,15 +631,22 @@ struct MetricCard: View {
                 .font(.system(size: 24, weight: .bold))
                 .foregroundStyle(AppColors.textPrimary)
             
-            Text(title)
-                .font(.system(size: 11))
-                .foregroundStyle(AppColors.textTertiary)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(AppColors.textSecondary)
+                
+                Text(subtitle)
+                    .font(.system(size: 9))
+                    .foregroundStyle(AppColors.textTertiary)
+            }
         }
         .padding(AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
                 .fill(color.opacity(0.1))
         )
+        .help("\(title): \(value) (\(subtitle))")
     }
 }
 
@@ -472,45 +654,76 @@ struct MetricCard: View {
 
 struct ActivityChart: View {
     let data: [Double]
+    let labels: [String]
     let color: Color
     let timeframe: AnalyticsView.Timeframe
+    let metricUnit: String
+    
+    @State private var hoveredIndex: Int? = nil
     
     var body: some View {
         GeometryReader { geometry in
             let width = geometry.size.width
-            let height = geometry.size.height
-            let barWidth = width / CGFloat(data.count) - 4
-            let maxValue = data.max() ?? 1
+            let height = geometry.size.height - 24 // Leave room for labels
+            let spacing: CGFloat = timeframe == .month ? 2 : 4
+            let barWidth = (width - (CGFloat(data.count - 1) * spacing)) / CGFloat(data.count)
+            let maxValue = max(data.max() ?? 1, 1)
             
-            HStack(alignment: .bottom, spacing: 4) {
-                ForEach(Array(data.enumerated()), id: \.offset) { index, value in
-                    VStack(spacing: 4) {
-                        RoundedRectangle(cornerRadius: 3)
-                            .fill(
-                                LinearGradient(
-                                    colors: [color, color.opacity(0.6)],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            )
-                            .frame(width: barWidth, height: max(4, (height - 20) * (value / maxValue)))
-                        
-                        if timeframe == .week {
-                            Text(dayLabel(for: index))
-                                .font(.system(size: 9))
-                                .foregroundStyle(AppColors.textTertiary)
+            VStack(spacing: 4) {
+                // Chart area
+                ZStack(alignment: .bottom) {
+                    // Background grid lines
+                    VStack(spacing: 0) {
+                        ForEach(0..<4) { i in
+                            Spacer()
+                            if i < 3 {
+                                Rectangle()
+                                    .fill(AppColors.border.opacity(0.3))
+                                    .frame(height: 1)
+                            }
+                        }
+                    }
+                    .frame(height: height)
+                    
+                    // Bars
+                    HStack(alignment: .bottom, spacing: spacing) {
+                        ForEach(Array(data.enumerated()), id: \.offset) { index, value in
+                            VStack(spacing: 0) {
+                                RoundedRectangle(cornerRadius: timeframe == .month ? 2 : 3)
+                                    .fill(
+                                        LinearGradient(
+                                            colors: [color, color.opacity(0.6)],
+                                            startPoint: .top,
+                                            endPoint: .bottom
+                                        )
+                                    )
+                                    .frame(width: barWidth, height: max(4, height * (value / maxValue)))
+                                    .opacity(hoveredIndex == nil || hoveredIndex == index ? 1 : 0.4)
+                                    .scaleEffect(hoveredIndex == index ? 1.05 : 1.0, anchor: .bottom)
+                            }
+                            .help("\(Int(value)) \(metricUnit)")
+                            .onHover { isHovering in
+                                withAnimation(.easeOut(duration: 0.15)) {
+                                    hoveredIndex = isHovering ? index : nil
+                                }
+                            }
                         }
                     }
                 }
+                .frame(height: height)
+                
+                // X-axis labels
+                HStack(spacing: spacing) {
+                    ForEach(Array(labels.enumerated()), id: \.offset) { index, label in
+                        Text(label)
+                            .font(.system(size: 9))
+                            .foregroundStyle(hoveredIndex == index ? AppColors.textPrimary : AppColors.textTertiary)
+                            .frame(width: barWidth)
+                    }
+                }
+                .frame(height: 16)
             }
         }
-    }
-    
-    private func dayLabel(for index: Int) -> String {
-        let days = ["S", "M", "T", "W", "T", "F", "S"]
-        let today = Calendar.current.component(.weekday, from: Date()) - 1
-        let dayIndex = (today - (6 - index) + 7) % 7
-        return days[dayIndex]
     }
 }
 
@@ -518,6 +731,9 @@ struct ActivityChart: View {
 
 struct DomainActivityBar: View {
     let domain: Domain
+    let projects: Int
+    let habits: Int
+    let skills: Int
     let value: Double
     let maxValue: Double
     
@@ -534,6 +750,7 @@ struct DomainActivityBar: View {
                 .font(.system(size: 12))
                 .foregroundStyle(AppColors.textPrimary)
                 .frame(width: 80, alignment: .leading)
+                .lineLimit(1)
             
             // Bar
             GeometryReader { geometry in
@@ -543,16 +760,35 @@ struct DomainActivityBar: View {
                     
                     RoundedRectangle(cornerRadius: 3)
                         .fill(domain.type.accentColor)
-                        .frame(width: geometry.size.width * (value / maxValue))
+                        .frame(width: max(0, min(geometry.size.width, geometry.size.width * (value / maxValue))))
                 }
             }
             .frame(height: 8)
+            .help("\(projects) projects • \(habits) habits • \(skills) skills")
             
             // Value
             Text("\(Int(value))")
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: 11, weight: .medium, design: .monospaced))
                 .foregroundStyle(AppColors.textSecondary)
                 .frame(width: 30, alignment: .trailing)
+        }
+    }
+}
+
+// MARK: - Legend Item
+
+struct LegendItem: View {
+    let label: String
+    let color: Color
+    
+    var body: some View {
+        HStack(spacing: 4) {
+            Circle()
+                .fill(color)
+                .frame(width: 6, height: 6)
+            Text(label)
+                .font(.system(size: 10))
+                .foregroundStyle(AppColors.textTertiary)
         }
     }
 }

@@ -76,6 +76,11 @@ struct AppColors {
     static let glassBlue = Color(hex: "3B82F6").opacity(0.15)
     static let glassPurple = Color(hex: "8B5CF6").opacity(0.15)
     
+    // MARK: - Card backgrounds (adaptive)
+    // For light mode: white with shadow, for dark mode: dark surface with border
+    static let cardBackground = Color("CardBackground", bundle: nil)
+    static let cardBackgroundElevated = Color("CardBackgroundElevated", bundle: nil)
+    
     // MARK: - Adaptive helpers
     #if os(iOS)
     static func adaptive(light: Color, dark: Color) -> Color {

@@ -5,6 +5,7 @@ struct FitnessDashboardView: View {
     let domain: Domain
     
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) private var colorScheme
     @Query(sort: \Workout.date, order: .reverse) private var allWorkouts: [Workout]
     @Query(sort: \WeightEntry.date, order: .reverse) private var allWeightEntries: [WeightEntry]
     
@@ -26,9 +27,17 @@ struct FitnessDashboardView: View {
         return workouts.filter { $0.date >= weekStart }
     }
     
+    private var cardBackground: Color {
+        colorScheme == .dark ? AppColors.surface.opacity(0.15) : Color.white
+    }
+    
+    private var cardBorder: Color {
+        colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.08)
+    }
+    
     var body: some View {
         ScrollView {
-            VStack(spacing: AppSpacing.lg) {
+            VStack(spacing: AppSpacing.md) {
                 // Quick Stats
                 quickStatsSection
                 
@@ -41,9 +50,9 @@ struct FitnessDashboardView: View {
                 // Recent Workouts
                 recentWorkoutsSection
             }
-            .padding(AppSpacing.lg)
+            .padding(.horizontal, AppSpacing.md)
+            .padding(.vertical, AppSpacing.sm)
         }
-        .background(AppColors.background)
         .sheet(isPresented: $showLogWorkout) {
             LogWorkoutSheet(domain: domain)
         }
@@ -61,7 +70,7 @@ struct FitnessDashboardView: View {
         VStack(spacing: AppSpacing.md) {
             HStack {
                 Text("Fitness Overview")
-                    .font(.system(size: 18, weight: .bold))
+                    .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Spacer()
@@ -89,67 +98,45 @@ struct FitnessDashboardView: View {
                 }
             }
             
-            // Stats grid
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: AppSpacing.md) {
-                statCard(
-                    value: "\(thisWeekWorkouts.count)",
-                    label: "This Week",
-                    icon: "flame.fill",
-                    color: .orange
-                )
-                
-                statCard(
-                    value: "\(totalWorkouts)",
-                    label: "Total",
-                    icon: "dumbbell.fill",
-                    color: .blue
-                )
-                
-                statCard(
-                    value: formatDuration(totalMinutesThisWeek),
-                    label: "Duration",
-                    icon: "clock.fill",
-                    color: .purple
-                )
-                
-                statCard(
-                    value: currentStreak > 0 ? "\(currentStreak)d" : "—",
-                    label: "Streak",
-                    icon: "bolt.fill",
-                    color: .yellow
-                )
+            // Stats grid - consistent styling
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: AppSpacing.sm), count: 4), spacing: AppSpacing.sm) {
+                statCard(value: "\(thisWeekWorkouts.count)", label: "This Week", icon: "flame.fill")
+                statCard(value: "\(totalWorkouts)", label: "Total", icon: "dumbbell.fill")
+                statCard(value: formatDuration(totalMinutesThisWeek), label: "Duration", icon: "clock.fill")
+                statCard(value: currentStreak > 0 ? "\(currentStreak)d" : "0", label: "Streak", icon: "bolt.fill")
             }
         }
-        .padding(AppSpacing.lg)
+        .padding(AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(AppColors.healthAccent.opacity(0.08))
-                .overlay(
-                    RoundedRectangle(cornerRadius: AppRadius.lg)
-                        .stroke(AppColors.healthAccent.opacity(0.2), lineWidth: 1)
-                )
+                .fill(cardBackground)
+                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .stroke(cardBorder, lineWidth: 1)
         )
     }
     
-    private func statCard(value: String, label: String, icon: String, color: Color) -> some View {
+    private func statCard(value: String, label: String, icon: String) -> some View {
         VStack(spacing: 4) {
             Image(systemName: icon)
-                .font(.system(size: 16))
-                .foregroundStyle(color)
+                .font(.system(size: 14))
+                .foregroundStyle(AppColors.healthAccent)
             
             Text(value)
-                .font(.system(size: 18, weight: .bold))
+                .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(AppColors.textPrimary)
             
             Text(label)
-                .font(.system(size: 10))
+                .font(.system(size: 9))
                 .foregroundStyle(AppColors.textTertiary)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, AppSpacing.sm)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.sm)
-                .fill(color.opacity(0.1))
+                .fill(AppColors.healthAccent.opacity(colorScheme == .dark ? 0.1 : 0.08))
         )
     }
     
@@ -158,11 +145,11 @@ struct FitnessDashboardView: View {
     private var weeklyActivitySection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             Text("This Week")
-                .font(.system(size: 16, weight: .semibold))
+                .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(AppColors.textPrimary)
             
             // Week days grid
-            HStack(spacing: AppSpacing.sm) {
+            HStack(spacing: AppSpacing.xs) {
                 ForEach(0..<7, id: \.self) { dayOffset in
                     let date = Calendar.current.date(byAdding: .day, value: dayOffset - Calendar.current.component(.weekday, from: Date()) + 1, to: Date())!
                     let hasWorkout = workouts.contains { Calendar.current.isDate($0.date, inSameDayAs: date) }
@@ -174,13 +161,13 @@ struct FitnessDashboardView: View {
                             .foregroundStyle(AppColors.textTertiary)
                         
                         Circle()
-                            .fill(hasWorkout ? AppColors.healthAccent : AppColors.surface.opacity(0.3))
-                            .frame(width: 32, height: 32)
+                            .fill(hasWorkout ? AppColors.healthAccent : (colorScheme == .dark ? AppColors.surface.opacity(0.3) : Color.gray.opacity(0.15)))
+                            .frame(width: 28, height: 28)
                             .overlay(
                                 Group {
                                     if hasWorkout {
                                         Image(systemName: "checkmark")
-                                            .font(.system(size: 12, weight: .bold))
+                                            .font(.system(size: 10, weight: .bold))
                                             .foregroundStyle(.white)
                                     }
                                 }
@@ -191,7 +178,7 @@ struct FitnessDashboardView: View {
                             )
                         
                         Text("\(Calendar.current.component(.day, from: date))")
-                            .font(.system(size: 11))
+                            .font(.system(size: 10))
                             .foregroundStyle(isToday ? AppColors.textPrimary : AppColors.textTertiary)
                     }
                     .frame(maxWidth: .infinity)
@@ -200,8 +187,13 @@ struct FitnessDashboardView: View {
         }
         .padding(AppSpacing.md)
         .background(
-            RoundedRectangle(cornerRadius: AppRadius.md)
-                .fill(AppColors.surface.opacity(0.15))
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(cardBackground)
+                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .stroke(cardBorder, lineWidth: 1)
         )
     }
     
@@ -217,7 +209,7 @@ struct FitnessDashboardView: View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             HStack {
                 Text("Weight Tracking")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Spacer()
@@ -235,15 +227,15 @@ struct FitnessDashboardView: View {
             if weightEntries.isEmpty {
                 VStack(spacing: AppSpacing.sm) {
                     Image(systemName: "scalemass")
-                        .font(.system(size: 28))
+                        .font(.system(size: 24))
                         .foregroundStyle(AppColors.textTertiary)
                     
                     Text("No weight entries yet")
-                        .font(.system(size: 13))
+                        .font(.system(size: 12))
                         .foregroundStyle(AppColors.textSecondary)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, AppSpacing.lg)
+                .padding(.vertical, AppSpacing.md)
             } else {
                 // Weight stats
                 HStack(spacing: AppSpacing.xl) {
@@ -295,8 +287,13 @@ struct FitnessDashboardView: View {
         }
         .padding(AppSpacing.md)
         .background(
-            RoundedRectangle(cornerRadius: AppRadius.md)
-                .fill(AppColors.surface.opacity(0.15))
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(cardBackground)
+                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .stroke(cardBorder, lineWidth: 1)
         )
     }
     
@@ -346,43 +343,53 @@ struct FitnessDashboardView: View {
     private var recentWorkoutsSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             Text("Recent Workouts")
-                .font(.system(size: 16, weight: .semibold))
+                .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(AppColors.textPrimary)
             
             if workouts.isEmpty {
                 VStack(spacing: AppSpacing.md) {
                     Image(systemName: "figure.run")
-                        .font(.system(size: 36))
+                        .font(.system(size: 28))
                         .foregroundStyle(AppColors.textTertiary)
                     
                     Text("No workouts logged yet")
-                        .font(.system(size: 14))
+                        .font(.system(size: 12))
                         .foregroundStyle(AppColors.textSecondary)
                     
                     Button {
                         showLogWorkout = true
                     } label: {
                         Text("Log First Workout")
-                            .font(.system(size: 13, weight: .medium))
+                            .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(.white)
-                            .padding(.horizontal, 16)
+                            .padding(.horizontal, 14)
                             .padding(.vertical, 8)
                             .background(Capsule().fill(AppColors.healthAccent))
                     }
                     .buttonStyle(.plain)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, AppSpacing.xl)
+                .padding(.vertical, AppSpacing.lg)
             } else {
                 LazyVStack(spacing: AppSpacing.sm) {
                     ForEach(workouts.prefix(5)) { workout in
-                        WorkoutRow(workout: workout) {
+                        WorkoutRow(workout: workout, colorScheme: colorScheme) {
                             selectedWorkout = workout
                         }
                     }
                 }
             }
         }
+        .padding(AppSpacing.md)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(cardBackground)
+                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .stroke(cardBorder, lineWidth: 1)
+        )
     }
     
     // MARK: - Calculations
@@ -428,36 +435,41 @@ struct FitnessDashboardView: View {
 
 struct WorkoutRow: View {
     let workout: Workout
+    let colorScheme: ColorScheme
     let onTap: () -> Void
     
     var body: some View {
         Button(action: onTap) {
-            HStack(spacing: AppSpacing.md) {
+            HStack(spacing: AppSpacing.sm) {
                 // Type icon
                 ZStack {
                     RoundedRectangle(cornerRadius: 8)
-                        .fill(workout.type.color.opacity(0.15))
-                        .frame(width: 40, height: 40)
+                        .fill(AppColors.healthAccent.opacity(colorScheme == .dark ? 0.15 : 0.1))
+                        .frame(width: 36, height: 36)
                     
                     Image(systemName: workout.type.icon)
-                        .font(.system(size: 16))
-                        .foregroundStyle(workout.type.color)
+                        .font(.system(size: 14))
+                        .foregroundStyle(AppColors.healthAccent)
                 }
                 
                 // Info
                 VStack(alignment: .leading, spacing: 2) {
                     Text(workout.name)
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(AppColors.textPrimary)
+                        .lineLimit(1)
                     
-                    HStack(spacing: 8) {
+                    HStack(spacing: 6) {
                         Text(workout.formattedDuration)
-                            .font(.system(size: 11))
+                            .font(.system(size: 10))
                             .foregroundStyle(AppColors.textTertiary)
                         
                         if workout.exercises.count > 0 {
+                            Text("•")
+                                .font(.system(size: 10))
+                                .foregroundStyle(AppColors.textTertiary)
                             Text("\(workout.exercises.count) exercises")
-                                .font(.system(size: 11))
+                                .font(.system(size: 10))
                                 .foregroundStyle(AppColors.textTertiary)
                         }
                     }
@@ -468,27 +480,31 @@ struct WorkoutRow: View {
                 // Date
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(workout.date, style: .date)
-                        .font(.system(size: 11))
+                        .font(.system(size: 10))
                         .foregroundStyle(AppColors.textSecondary)
                     
                     // Rating stars
                     HStack(spacing: 1) {
                         ForEach(1...5, id: \.self) { star in
                             Image(systemName: star <= workout.rating ? "star.fill" : "star")
-                                .font(.system(size: 8))
+                                .font(.system(size: 7))
                                 .foregroundStyle(star <= workout.rating ? .yellow : AppColors.textTertiary)
                         }
                     }
                 }
                 
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 12))
+                    .font(.system(size: 10))
                     .foregroundStyle(AppColors.textTertiary)
             }
-            .padding(AppSpacing.md)
+            .padding(AppSpacing.sm)
             .background(
                 RoundedRectangle(cornerRadius: AppRadius.md)
-                    .fill(AppColors.surface.opacity(0.15))
+                    .fill(colorScheme == .dark ? AppColors.surface.opacity(0.2) : Color.gray.opacity(0.06))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: AppRadius.md)
+                    .stroke(colorScheme == .dark ? Color.white.opacity(0.05) : Color.black.opacity(0.04), lineWidth: 1)
             )
         }
         .buttonStyle(.plain)

@@ -6,18 +6,19 @@ import Combine
 
 struct HabitStreakSection: View {
     @ObservedObject var streakManager: HabitStreakManager
+    @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.md) {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
             // Header
             HStack {
                 Text("Daily Habits")
-                    .font(AppTypography.headline)
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(AppColors.textPrimary)
                 
                 if !streakManager.todaysHabits.isEmpty {
                     Text("\(completedCount)/\(streakManager.todaysHabits.count)")
-                        .font(AppTypography.caption)
+                        .font(.system(size: 12))
                         .foregroundStyle(AppColors.textTertiary)
                 }
                 
@@ -27,7 +28,7 @@ struct HabitStreakSection: View {
                     streakManager.showingHabitLogger = true
                 } label: {
                     Image(systemName: "plus.circle.fill")
-                        .font(.body)
+                        .font(.system(size: 16))
                         .foregroundStyle(AppColors.healthAccent)
                 }
                 .buttonStyle(.plain)
@@ -40,15 +41,24 @@ struct HabitStreakSection: View {
                 habitsGrid
             }
         }
-        .padding(AppSpacing.lg)
+        .padding(AppSpacing.md)
         .background(
-            ZStack {
-                RoundedRectangle(cornerRadius: AppRadius.lg)
-                    .fill(AppColors.surface.opacity(0.12))
-                
-                RoundedRectangle(cornerRadius: AppRadius.lg)
-                    .stroke(Color.white.opacity(0.08), lineWidth: 1)
-            }
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(colorScheme == .dark 
+                    ? AppColors.surface.opacity(0.15)
+                    : Color.white.opacity(0.95)
+                )
+                .shadow(
+                    color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear,
+                    radius: 8, x: 0, y: 2
+                )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .stroke(
+                    colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06),
+                    lineWidth: 1
+                )
         )
         .sheet(isPresented: $streakManager.showingHabitLogger) {
             HabitQuickLogger(streakManager: streakManager)
@@ -76,17 +86,17 @@ struct HabitStreakSection: View {
     }
     
     private var habitsGrid: some View {
-        // Responsive grid that adapts to available space
-        LazyVGrid(
-            columns: [
-                GridItem(.adaptive(minimum: 140, maximum: 200), spacing: AppSpacing.sm)
-            ],
-            spacing: AppSpacing.sm
-        ) {
-            ForEach(streakManager.todaysHabits.prefix(6)) { habit in
-                HabitStreakCard(habit: habit, streakManager: streakManager)
+        // Horizontal scroll on mobile, grid on wider screens
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: AppSpacing.sm) {
+                ForEach(streakManager.todaysHabits.prefix(6)) { habit in
+                    HabitStreakCard(habit: habit, streakManager: streakManager)
+                        .frame(minWidth: 120, maxWidth: 160)
+                }
             }
+            .padding(.horizontal, 2)
         }
+        .scrollClipDisabled()
     }
 }
 
@@ -95,6 +105,7 @@ struct HabitStreakSection: View {
 struct HabitStreakCard: View {
     let habit: Habit
     let streakManager: HabitStreakManager
+    @Environment(\.colorScheme) private var colorScheme
     
     @State private var isPressed = false
     @State private var showCompletionAnimation = false
@@ -164,11 +175,21 @@ struct HabitStreakCard: View {
         .background(
             ZStack {
                 RoundedRectangle(cornerRadius: AppRadius.md)
-                    .fill(isCompleted ? AppColors.success.opacity(0.15) : AppColors.surface.opacity(0.3))
+                    .fill(
+                        isCompleted 
+                            ? AppColors.success.opacity(colorScheme == .dark ? 0.15 : 0.12)
+                            : (colorScheme == .dark ? AppColors.surface.opacity(0.3) : Color.white.opacity(0.95))
+                    )
+                    .shadow(
+                        color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear,
+                        radius: 6, x: 0, y: 2
+                    )
                 
                 RoundedRectangle(cornerRadius: AppRadius.md)
                     .stroke(
-                        isCompleted ? AppColors.success.opacity(0.3) : Color.white.opacity(0.08),
+                        isCompleted 
+                            ? AppColors.success.opacity(0.3) 
+                            : (colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.08)),
                         lineWidth: 1
                     )
                 

@@ -422,6 +422,7 @@ struct DomainDetailView: View {
 struct ProjectCard: View {
     let project: Project
     let accentColor: Color
+    @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
@@ -487,10 +488,20 @@ struct ProjectCard: View {
         .padding(AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
-                .fill(AppColors.surface.opacity(0.2))
-                .overlay(
-                    RoundedRectangle(cornerRadius: AppRadius.md)
-                        .stroke(Color.white.opacity(0.06), lineWidth: 1)
+                .fill(colorScheme == .dark 
+                    ? AppColors.surface.opacity(0.2) 
+                    : Color.white
+                )
+                .shadow(
+                    color: colorScheme == .light ? Color.black.opacity(0.08) : Color.clear,
+                    radius: 8, x: 0, y: 2
+                )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.md)
+                .stroke(
+                    colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.1),
+                    lineWidth: 1
                 )
         )
     }
@@ -511,12 +522,13 @@ struct ProjectCard: View {
 struct HabitRow: View {
     let habit: Habit
     let accentColor: Color
+    @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
         HStack(spacing: AppSpacing.md) {
             // Completion indicator
             Circle()
-                .fill(habit.isCompletedToday ? AppColors.success : AppColors.surface.opacity(0.3))
+                .fill(habit.isCompletedToday ? AppColors.success : (colorScheme == .dark ? AppColors.surface.opacity(0.3) : Color.gray.opacity(0.2)))
                 .frame(width: 24, height: 24)
                 .overlay(
                     Image(systemName: habit.isCompletedToday ? "checkmark" : "")
@@ -562,10 +574,20 @@ struct HabitRow: View {
         .padding(AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
-                .fill(AppColors.surface.opacity(0.15))
-                .overlay(
-                    RoundedRectangle(cornerRadius: AppRadius.md)
-                        .stroke(Color.white.opacity(0.05), lineWidth: 1)
+                .fill(colorScheme == .dark 
+                    ? AppColors.surface.opacity(0.15) 
+                    : Color.white
+                )
+                .shadow(
+                    color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear,
+                    radius: 6, x: 0, y: 2
+                )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.md)
+                .stroke(
+                    colorScheme == .dark ? Color.white.opacity(0.05) : Color.black.opacity(0.08),
+                    lineWidth: 1
                 )
         )
     }
@@ -576,6 +598,7 @@ struct HabitRow: View {
 struct SkillRow: View {
     let skill: Skill
     let accentColor: Color
+    @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
         HStack(spacing: AppSpacing.md) {
@@ -619,10 +642,20 @@ struct SkillRow: View {
         .padding(AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
-                .fill(AppColors.surface.opacity(0.15))
-                .overlay(
-                    RoundedRectangle(cornerRadius: AppRadius.md)
-                        .stroke(Color.white.opacity(0.05), lineWidth: 1)
+                .fill(colorScheme == .dark 
+                    ? AppColors.surface.opacity(0.15) 
+                    : Color.white
+                )
+                .shadow(
+                    color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear,
+                    radius: 6, x: 0, y: 2
+                )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.md)
+                .stroke(
+                    colorScheme == .dark ? Color.white.opacity(0.05) : Color.black.opacity(0.08),
+                    lineWidth: 1
                 )
         )
     }

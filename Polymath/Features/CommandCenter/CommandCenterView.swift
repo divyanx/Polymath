@@ -3,6 +3,7 @@ import SwiftData
 
 struct CommandCenterView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) private var colorScheme
     @Query private var domains: [Domain]
     @State private var stackManager: ActiveStackManager?
     @State private var streakManager: HabitStreakManager?
@@ -14,41 +15,46 @@ struct CommandCenterView: View {
     @State private var showGoalReview = false
     
     var body: some View {
-        ZStack {
-            // Elegant background
-            backgroundView
+        GeometryReader { geometry in
+            let isCompact = geometry.size.width < 500
+            let horizontalPadding = isCompact ? AppSpacing.md : AppSpacing.lg
             
-            ScrollView(.vertical, showsIndicators: true) {
-                VStack(spacing: AppSpacing.lg) {
-                    // Hero header - compact
-                    heroSection
-                    
-                    // Main dashboard content in responsive grid
-                    VStack(spacing: AppSpacing.md) {
-                        // Life balance radar - primary focus
-                        radarSection
+            ZStack {
+                // Elegant background
+                backgroundView
+                
+                ScrollView(.vertical, showsIndicators: true) {
+                    VStack(spacing: isCompact ? AppSpacing.md : AppSpacing.lg) {
+                        // Hero header - compact
+                        heroSection
                         
-                        // Active stack management
-                        if let stackManager = stackManager {
-                            ActiveStackSection(stackManager: stackManager)
+                        // Main dashboard content in responsive grid
+                        VStack(spacing: isCompact ? AppSpacing.sm : AppSpacing.md) {
+                            // Life balance radar - primary focus
+                            radarSection
+                            
+                            // Active stack management
+                            if let stackManager = stackManager {
+                                ActiveStackSection(stackManager: stackManager)
+                            }
+                            
+                            // Habit streak tracking
+                            if let streakManager = streakManager {
+                                HabitStreakSection(streakManager: streakManager)
+                            }
+                            
+                            // Bottom row: Quick actions + Domain metrics side by side on wide screens
+                            bottomSectionsView
                         }
                         
-                        // Habit streak tracking
-                        if let streakManager = streakManager {
-                            HabitStreakSection(streakManager: streakManager)
-                        }
-                        
-                        // Bottom row: Quick actions + Domain metrics side by side on wide screens
-                        bottomSectionsView
+                        // Bottom spacing for tab bar on iOS
+                        Spacer(minLength: isCompact ? 80 : AppSpacing.xl)
                     }
-                    
-                    // Bottom spacing
-                    Spacer(minLength: AppSpacing.xl)
+                    .padding(.horizontal, horizontalPadding)
+                    .padding(.vertical, AppSpacing.md)
+                    .frame(maxWidth: 1000, alignment: .center)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(.horizontal, AppSpacing.lg)
-                .padding(.vertical, AppSpacing.md)
-                .frame(maxWidth: 1000, alignment: .center)
-                .frame(maxWidth: .infinity)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -97,52 +103,66 @@ struct CommandCenterView: View {
     
     private var backgroundView: some View {
         ZStack {
-            // Pure, clean gradient base
-            LinearGradient(
-                colors: [
-                    AppColors.background,
-                    Color(red: 0.03, green: 0.03, blue: 0.06),
-                    AppColors.background
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            .ignoresSafeArea()
-            
-            // Ultra-subtle accent lighting (much less noticeable)
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            AppColors.careerAccent.opacity(0.015),
-                            AppColors.careerAccent.opacity(0.003),
-                            Color.clear
-                        ],
-                        center: .center,
-                        startRadius: 100,
-                        endRadius: 600
-                    )
+            // Adaptive gradient base
+            if colorScheme == .dark {
+                LinearGradient(
+                    colors: [
+                        AppColors.background,
+                        Color(red: 0.03, green: 0.03, blue: 0.06),
+                        AppColors.background
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
                 )
-                .frame(width: 1200)
-                .offset(x: animateBackground ? -200 : -150, y: -400)
-                .animation(.easeInOut(duration: 30).repeatForever(autoreverses: true), value: animateBackground)
-            
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            AppColors.masteryAccent.opacity(0.01),
-                            AppColors.masteryAccent.opacity(0.002),
-                            Color.clear
-                        ],
-                        center: .center,
-                        startRadius: 80,
-                        endRadius: 500
+                .ignoresSafeArea()
+                
+                // Ultra-subtle accent lighting (only in dark mode)
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                AppColors.careerAccent.opacity(0.015),
+                                AppColors.careerAccent.opacity(0.003),
+                                Color.clear
+                            ],
+                            center: .center,
+                            startRadius: 100,
+                            endRadius: 600
+                        )
                     )
+                    .frame(width: 1200)
+                    .offset(x: animateBackground ? -200 : -150, y: -400)
+                    .animation(.easeInOut(duration: 30).repeatForever(autoreverses: true), value: animateBackground)
+                
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                AppColors.masteryAccent.opacity(0.01),
+                                AppColors.masteryAccent.opacity(0.002),
+                                Color.clear
+                            ],
+                            center: .center,
+                            startRadius: 80,
+                            endRadius: 500
+                        )
+                    )
+                    .frame(width: 1000)
+                    .offset(x: animateBackground ? 250 : 200, y: 300)
+                    .animation(.easeInOut(duration: 35).repeatForever(autoreverses: true), value: animateBackground)
+            } else {
+                // Light mode: clean, subtle gradient
+                LinearGradient(
+                    colors: [
+                        Color(hex: "F5F7FA"),
+                        Color(hex: "ECEFF4"),
+                        Color(hex: "F0F2F5")
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
                 )
-                .frame(width: 1000)
-                .offset(x: animateBackground ? 250 : 200, y: 300)
-                .animation(.easeInOut(duration: 35).repeatForever(autoreverses: true), value: animateBackground)
+                .ignoresSafeArea()
+            }
         }
         .onAppear {
             withAnimation(.easeOut(duration: 2)) {
@@ -207,24 +227,28 @@ struct CommandCenterView: View {
     // MARK: - Radar Section
     
     private var radarSection: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.sm) {
-            // Section header
-            HStack {
-                Text("Life Balance")
-                    .font(AppTypography.headline)
-                    .foregroundStyle(AppColors.textPrimary)
-                
-                Spacer()
-                
-                Text("Track progress across dimensions")
-                    .font(AppTypography.caption)
-                    .foregroundStyle(AppColors.textTertiary)
-            }
+        GeometryReader { outerGeometry in
+            let isCompact = outerGeometry.size.width < 400
+            let chartHeight: CGFloat = isCompact ? 180 : 220
+            let chartSize = min(outerGeometry.size.width * 0.6, isCompact ? 160 : 200)
             
-            // Radar chart - responsive
-            GeometryReader { geometry in
-                let chartSize = min(geometry.size.width * 0.7, 240)
+            VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                // Section header
+                HStack {
+                    Text("Life Balance")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(AppColors.textPrimary)
+                    
+                    Spacer()
+                    
+                    if !isCompact {
+                        Text("Track progress across dimensions")
+                            .font(.system(size: 11))
+                            .foregroundStyle(AppColors.textTertiary)
+                    }
+                }
                 
+                // Radar chart - centered
                 HStack {
                     Spacer()
                     
@@ -254,74 +278,55 @@ struct CommandCenterView: View {
                     
                     Spacer()
                 }
+                .frame(height: chartHeight)
             }
-            .frame(height: 260)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(AppSpacing.md)
-        .background(
-            ZStack {
-                // Subtle background fill
+            .padding(AppSpacing.md)
+            .background(
                 RoundedRectangle(cornerRadius: AppRadius.lg)
-                    .fill(AppColors.surface.opacity(0.1))
-                
-                // Visible border
+                    .fill(colorScheme == .dark 
+                        ? AppColors.surface.opacity(0.15)
+                        : Color.white.opacity(0.95)
+                    )
+                    .shadow(
+                        color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear,
+                        radius: 8, x: 0, y: 2
+                    )
+            )
+            .overlay(
                 RoundedRectangle(cornerRadius: AppRadius.lg)
                     .stroke(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.15),
-                                Color.white.opacity(0.06),
-                                Color.clear
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
+                        colorScheme == .dark
+                            ? Color.white.opacity(0.1)
+                            : Color.black.opacity(0.06),
                         lineWidth: 1
                     )
-            }
-        )
+            )
+        }
+        .frame(height: 260) // Fixed height for GeometryReader
     }
     
     // MARK: - Bottom Sections (Side by Side on Wide Screens)
     
+    @ViewBuilder
     private var bottomSectionsView: some View {
-        GeometryReader { geometry in
-            let isWide = geometry.size.width > 600
-            
-            if isWide {
-                HStack(alignment: .top, spacing: AppSpacing.md) {
-                    quickActionsSection
-                        .frame(maxWidth: .infinity)
-                    
-                    domainMetricsSection
-                        .frame(maxWidth: .infinity)
-                }
-            } else {
-                VStack(spacing: AppSpacing.md) {
-                    quickActionsSection
-                    domainMetricsSection
-                }
-            }
+        // Use HStack on wide screens, VStack on narrow
+        // Check parent geometry from body's GeometryReader
+        HStack(alignment: .top, spacing: AppSpacing.md) {
+            quickActionsSection
+            domainMetricsSection
         }
-        .frame(minHeight: 200)
     }
     
     // MARK: - Quick Actions
     
     private var quickActionsSection: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.md) {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
             Text("Quick Actions")
-                .font(AppTypography.headline)
+                .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(AppColors.textPrimary)
             
-            // Responsive grid that adapts to available width
-            LazyVGrid(
-                columns: [
-                    GridItem(.adaptive(minimum: 90, maximum: 140), spacing: AppSpacing.sm)
-                ],
-                spacing: AppSpacing.sm
-            ) {
+            // Fixed 3-column layout for quick actions
+            HStack(spacing: AppSpacing.sm) {
                 QuickActionButton(
                     title: "Focus",
                     icon: "brain.head.profile",
@@ -350,35 +355,41 @@ struct CommandCenterView: View {
                 }
             }
         }
-        .padding(AppSpacing.lg)
+        .padding(AppSpacing.md)
+        .frame(maxWidth: .infinity)
         .background(
-            ZStack {
-                // Subtle background fill
-                RoundedRectangle(cornerRadius: AppRadius.lg)
-                    .fill(AppColors.surface.opacity(0.08))
-                
-                // Visible border
-                RoundedRectangle(cornerRadius: AppRadius.lg)
-                    .stroke(
-                        Color.white.opacity(0.1),
-                        lineWidth: 1
-                    )
-            }
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(colorScheme == .dark 
+                    ? AppColors.surface.opacity(0.15)
+                    : Color.white.opacity(0.95)
+                )
+                .shadow(
+                    color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear,
+                    radius: 8, x: 0, y: 2
+                )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .stroke(
+                    colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06),
+                    lineWidth: 1
+                )
         )
     }
     
     // MARK: - Domain Metrics
     
     private var domainMetricsSection: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.md) {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
             Text("Domain Progress")
-                .font(AppTypography.headline)
+                .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(AppColors.textPrimary)
             
-            // Responsive grid that adapts to available width
+            // 2x2 grid for domain cards
             LazyVGrid(
                 columns: [
-                    GridItem(.adaptive(minimum: 150, maximum: 250), spacing: AppSpacing.sm)
+                    GridItem(.flexible(), spacing: AppSpacing.sm),
+                    GridItem(.flexible(), spacing: AppSpacing.sm)
                 ],
                 spacing: AppSpacing.sm
             ) {
@@ -394,20 +405,25 @@ struct CommandCenterView: View {
                 }
             }
         }
-        .padding(AppSpacing.lg)
+        .padding(AppSpacing.md)
+        .frame(maxWidth: .infinity)
         .background(
-            ZStack {
-                // Subtle background fill
-                RoundedRectangle(cornerRadius: AppRadius.lg)
-                    .fill(AppColors.surface.opacity(0.08))
-                
-                // Visible border
-                RoundedRectangle(cornerRadius: AppRadius.lg)
-                    .stroke(
-                        Color.white.opacity(0.1),
-                        lineWidth: 1
-                    )
-            }
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(colorScheme == .dark 
+                    ? AppColors.surface.opacity(0.12)
+                    : Color.white.opacity(0.95)
+                )
+                .shadow(
+                    color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear,
+                    radius: 8, x: 0, y: 2
+                )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .stroke(
+                    colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06),
+                    lineWidth: 1
+                )
         )
     }
     
@@ -479,43 +495,51 @@ struct QuickActionButton: View {
     let action: () -> Void
     
     @State private var isHovered = false
+    @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 4) {
-                // Icon container
+            VStack(spacing: 6) {
+                // Icon container - more prominent
                 ZStack {
                     Circle()
-                        .fill(color.opacity(isHovered ? 0.25 : 0.12))
-                        .frame(width: 32, height: 32)
+                        .fill(color.opacity(isHovered ? 0.35 : 0.2))
+                        .frame(width: 40, height: 40)
                     
                     Image(systemName: icon)
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(color)
                 }
                 
                 Text(title)
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(AppColors.textPrimary)
                     .lineLimit(1)
                 
                 if let shortcut = shortcut {
                     Text(shortcut)
-                        .font(.system(size: 8))
+                        .font(.system(size: 9))
                         .foregroundStyle(AppColors.textTertiary)
                 }
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, AppSpacing.sm)
-            .padding(.horizontal, 6)
+            .padding(.horizontal, 8)
             .background(
-                ZStack {
-                    RoundedRectangle(cornerRadius: AppRadius.md)
-                        .fill(AppColors.surface.opacity(isHovered ? 0.4 : 0.2))
-                    
-                    RoundedRectangle(cornerRadius: AppRadius.md)
-                        .stroke(Color.white.opacity(0.06), lineWidth: 1)
-                }
+                RoundedRectangle(cornerRadius: AppRadius.md)
+                    .fill(colorScheme == .dark
+                        ? AppColors.surface.opacity(isHovered ? 0.4 : 0.25)
+                        : (isHovered ? Color.gray.opacity(0.12) : Color.gray.opacity(0.06))
+                    )
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: AppRadius.md)
+                    .stroke(
+                        colorScheme == .dark
+                            ? Color.white.opacity(0.08)
+                            : Color.black.opacity(0.06),
+                        lineWidth: 1
+                    )
             )
         }
         .buttonStyle(.plain)
@@ -533,58 +557,48 @@ struct QuickActionButton: View {
 
 struct DomainMetricCard: View {
     let domain: Domain
+    @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
             // Header
             HStack {
                 Image(systemName: domain.icon)
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(domain.type.accentColor)
                 
                 Text(domain.name)
-                    .font(AppTypography.callout)
-                    .fontWeight(.medium)
+                    .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(AppColors.textPrimary)
+                    .lineLimit(1)
                 
                 Spacer()
                 
                 Text("\(Int(domain.progress * 100))%")
-                    .font(AppTypography.captionBold)
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(AppColors.textSecondary)
             }
             
-            // Progress bar
-            GeometryReader { geometry in
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: AppRadius.xs)
-                        .fill(AppColors.surface)
-                        .frame(height: 4)
-                    
-                    RoundedRectangle(cornerRadius: AppRadius.xs)
-                        .fill(
-                            LinearGradient(
-                                colors: [domain.type.accentColor, domain.type.accentColor.opacity(0.7)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .frame(width: geometry.size.width * domain.progress, height: 4)
-                }
-            }
-            .frame(height: 4)
+            // Progress bar - using ProgressView for consistency
+            ProgressView(value: max(0, min(domain.progress, 1.0)))
+                .tint(domain.type.accentColor)
         }
-        .padding(AppSpacing.md)
+        .padding(AppSpacing.sm)
         .background(
-            ZStack {
-                // Card background
-                RoundedRectangle(cornerRadius: AppRadius.md)
-                    .fill(AppColors.surface.opacity(0.3))
-                
-                // Better visible border
-                RoundedRectangle(cornerRadius: AppRadius.md)
-                    .stroke(Color.white.opacity(0.1), lineWidth: 1)
-            }
+            RoundedRectangle(cornerRadius: AppRadius.md)
+                .fill(colorScheme == .dark 
+                    ? AppColors.surface.opacity(0.25)
+                    : Color.gray.opacity(0.08)
+                )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.md)
+                .stroke(
+                    colorScheme == .dark 
+                        ? Color.white.opacity(0.08)
+                        : Color.black.opacity(0.06),
+                    lineWidth: 1
+                )
         )
     }
 }
@@ -593,58 +607,48 @@ struct DomainMetricCard: View {
 
 struct SampleDomainCard: View {
     let type: DomainType
+    @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
             // Header
             HStack {
                 Image(systemName: type.icon)
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(type.accentColor)
                 
                 Text(type.rawValue)
-                    .font(AppTypography.callout)
-                    .fontWeight(.medium)
+                    .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(AppColors.textPrimary)
+                    .lineLimit(1)
                 
                 Spacer()
                 
                 Text("75%")
-                    .font(AppTypography.captionBold)
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(AppColors.textSecondary)
             }
             
             // Progress bar
-            GeometryReader { geometry in
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: AppRadius.xs)
-                        .fill(AppColors.surface)
-                        .frame(height: 4)
-                    
-                    RoundedRectangle(cornerRadius: AppRadius.xs)
-                        .fill(
-                            LinearGradient(
-                                colors: [type.accentColor, type.accentColor.opacity(0.7)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .frame(width: geometry.size.width * 0.75, height: 4)
-                }
-            }
-            .frame(height: 4)
+            ProgressView(value: 0.75)
+                .tint(type.accentColor)
         }
-        .padding(AppSpacing.md)
+        .padding(AppSpacing.sm)
         .background(
-            ZStack {
-                // Card background
-                RoundedRectangle(cornerRadius: AppRadius.md)
-                    .fill(AppColors.surface.opacity(0.3))
-                
-                // Better visible border
-                RoundedRectangle(cornerRadius: AppRadius.md)
-                    .stroke(Color.white.opacity(0.1), lineWidth: 1)
-            }
+            RoundedRectangle(cornerRadius: AppRadius.md)
+                .fill(colorScheme == .dark 
+                    ? AppColors.surface.opacity(0.25)
+                    : Color.gray.opacity(0.08)
+                )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.md)
+                .stroke(
+                    colorScheme == .dark 
+                        ? Color.white.opacity(0.08)
+                        : Color.black.opacity(0.06),
+                    lineWidth: 1
+                )
         )
     }
 }

@@ -120,11 +120,21 @@ struct SettingsView: View {
                 Label("Data Management", systemImage: "externaldrive")
             }
             
-            NavigationLink {
-                iCloudSyncPlaceholder
-            } label: {
+            // iCloud Sync - Coming Soon
+            HStack {
                 Label("iCloud Sync", systemImage: "icloud")
+                Spacer()
+                Text("Coming Soon")
+                    .font(.system(size: 12))
+                    .foregroundStyle(AppColors.textTertiary)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(
+                        Capsule()
+                            .fill(AppColors.surface.opacity(0.3))
+                    )
             }
+            .foregroundStyle(AppColors.textSecondary)
         }
     }
     
@@ -158,31 +168,6 @@ struct SettingsView: View {
         }
     }
     
-    // MARK: - iCloud Sync Placeholder
-    
-    private var iCloudSyncPlaceholder: some View {
-        VStack(spacing: AppSpacing.xl) {
-            Spacer()
-            
-            Image(systemName: "icloud")
-                .font(.system(size: 48))
-                .foregroundStyle(AppColors.textTertiary)
-            
-            Text("iCloud Sync")
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(AppColors.textPrimary)
-            
-            Text("Sync your data across all your devices.\nComing in a future update.")
-                .font(.system(size: 14))
-                .foregroundStyle(AppColors.textSecondary)
-                .multilineTextAlignment(.center)
-            
-            Spacer()
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(AppColors.background)
-        .navigationTitle("iCloud Sync")
-    }
     
     // MARK: - Helpers
     

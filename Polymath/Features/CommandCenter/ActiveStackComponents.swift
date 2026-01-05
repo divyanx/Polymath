@@ -7,6 +7,7 @@ import Combine
 struct ActiveProjectCard: View {
     let project: Project
     @State private var isHovered = false
+    @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -43,7 +44,7 @@ struct ActiveProjectCard: View {
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {
                     RoundedRectangle(cornerRadius: 2)
-                        .fill(AppColors.surface.opacity(0.5))
+                        .fill(colorScheme == .dark ? AppColors.surface.opacity(0.5) : Color.black.opacity(0.1))
                         .frame(height: 4)
                     
                     RoundedRectangle(cornerRadius: 2)
@@ -68,25 +69,41 @@ struct ActiveProjectCard: View {
                 }
             }
         }
-        .padding(12)
-        .frame(width: 180)
-        .frame(minHeight: 110)
+        .padding(10)
+        .frame(width: 160)
+        .frame(minHeight: 100)
         .background(
             ZStack {
                 RoundedRectangle(cornerRadius: AppRadius.lg)
-                    .fill(isHovered ? AppColors.surface.opacity(0.4) : AppColors.surface.opacity(0.25))
+                    .fill(colorScheme == .dark
+                        ? (isHovered ? AppColors.surface.opacity(0.4) : AppColors.surface.opacity(0.25))
+                        : (isHovered ? Color.white : Color.white.opacity(0.9))
+                    )
+                    .shadow(
+                        color: colorScheme == .light ? Color.black.opacity(0.08) : Color.clear,
+                        radius: 8, x: 0, y: 2
+                    )
                 
                 RoundedRectangle(cornerRadius: AppRadius.lg)
                     .stroke(
-                        LinearGradient(
-                            colors: [
-                                project.domain?.type.accentColor.opacity(0.5) ?? Color.white.opacity(0.15),
-                                project.domain?.type.accentColor.opacity(0.2) ?? Color.white.opacity(0.08),
-                                Color.clear
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
+                        colorScheme == .dark
+                            ? LinearGradient(
+                                colors: [
+                                    project.domain?.type.accentColor.opacity(0.5) ?? Color.white.opacity(0.15),
+                                    project.domain?.type.accentColor.opacity(0.2) ?? Color.white.opacity(0.08),
+                                    Color.clear
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                              )
+                            : LinearGradient(
+                                colors: [
+                                    project.domain?.type.accentColor.opacity(0.3) ?? Color.black.opacity(0.08),
+                                    Color.black.opacity(0.05)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                              ),
                         lineWidth: 1.5
                     )
             }
@@ -142,8 +159,8 @@ struct EmptySlotCard: View {
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(isHovered ? AppColors.textSecondary : AppColors.textTertiary)
         }
-        .frame(width: 180)
-        .frame(minHeight: 110)
+        .frame(width: 160)
+        .frame(minHeight: 100)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .stroke(
@@ -164,17 +181,18 @@ struct EmptySlotCard: View {
 struct ActiveStackSection: View {
     @ObservedObject var stackManager: ActiveStackManager
     @State private var showAddProjectSheet = false
+    @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.md) {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
             // Header
             HStack {
                 Text("Active Stack")
-                    .font(AppTypography.headline)
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Text("(\(stackManager.activeProjects.count)/3)")
-                    .font(AppTypography.caption)
+                    .font(.system(size: 12))
                     .foregroundStyle(AppColors.textTertiary)
                 
                 Spacer()
@@ -184,7 +202,7 @@ struct ActiveStackSection: View {
                         showAddProjectSheet = true
                     } label: {
                         Image(systemName: "plus.circle.fill")
-                            .font(.body)
+                            .font(.system(size: 16))
                             .foregroundStyle(AppColors.careerAccent)
                     }
                     .buttonStyle(.plain)
@@ -198,15 +216,24 @@ struct ActiveStackSection: View {
                 activeStackGrid
             }
         }
-        .padding(AppSpacing.lg)
+        .padding(AppSpacing.md)
         .background(
-            ZStack {
-                RoundedRectangle(cornerRadius: AppRadius.lg)
-                    .fill(AppColors.surface.opacity(0.12))
-                
-                RoundedRectangle(cornerRadius: AppRadius.lg)
-                    .stroke(Color.white.opacity(0.08), lineWidth: 1)
-            }
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(colorScheme == .dark 
+                    ? AppColors.surface.opacity(0.15)
+                    : Color.white.opacity(0.95)
+                )
+                .shadow(
+                    color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear,
+                    radius: 8, x: 0, y: 2
+                )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .stroke(
+                    colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06),
+                    lineWidth: 1
+                )
         )
         .sheet(isPresented: $showAddProjectSheet) {
             ProjectPickerSheet { project in
@@ -254,9 +281,8 @@ struct ActiveStackSection: View {
     }
     
     private var activeStackGrid: some View {
-        // Responsive: Use HStack with flexible items, wrap in scroll for overflow
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: AppSpacing.md) {
+            HStack(spacing: AppSpacing.sm) {
                 ForEach(stackManager.activeProjects) { project in
                     ActiveProjectCard(project: project)
                         .contextMenu {
@@ -277,10 +303,8 @@ struct ActiveStackSection: View {
                         }
                 }
             }
-            .padding(.vertical, 4) // Prevent clipping during hover scale
-            .padding(.horizontal, 2)
+            .padding(.vertical, 4)
         }
-        .scrollClipDisabled() // Allow content to extend beyond scroll bounds during animation
     }
 }
 

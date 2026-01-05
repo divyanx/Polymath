@@ -170,6 +170,7 @@ struct DomainCard: View {
     let onDelete: () -> Void
     
     @State private var isHovered = false
+    @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
@@ -260,15 +261,23 @@ struct DomainCard: View {
                 }
             }
         }
-        .padding(AppSpacing.lg)
+        .padding(AppSpacing.md)
         .background(
-            ZStack {
-                RoundedRectangle(cornerRadius: AppRadius.lg)
-                    .fill(isHovered ? AppColors.surface.opacity(0.35) : AppColors.surface.opacity(0.2))
-                
-                RoundedRectangle(cornerRadius: AppRadius.lg)
-                    .stroke(
-                        LinearGradient(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(colorScheme == .dark 
+                    ? (isHovered ? AppColors.surface.opacity(0.35) : AppColors.surface.opacity(0.2))
+                    : (isHovered ? Color.white : Color.white)
+                )
+                .shadow(
+                    color: colorScheme == .light ? Color.black.opacity(0.08) : Color.clear,
+                    radius: 8, x: 0, y: 2
+                )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .stroke(
+                    colorScheme == .dark
+                        ? LinearGradient(
                             colors: [
                                 domain.type.accentColor.opacity(0.4),
                                 domain.type.accentColor.opacity(0.15),
@@ -276,10 +285,17 @@ struct DomainCard: View {
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
+                        )
+                        : LinearGradient(
+                            colors: [
+                                domain.type.accentColor.opacity(0.3),
+                                Color.black.opacity(0.08)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
                         ),
-                        lineWidth: 1
-                    )
-            }
+                    lineWidth: 1
+                )
         )
         .onHover { hovering in
             withAnimation(.easeOut(duration: 0.1)) {

@@ -5,6 +5,7 @@ struct CreativeDashboardView: View {
     let domain: Domain
     
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) private var colorScheme
     @Query(sort: \CreativeWork.updatedAt, order: .reverse) private var allWorks: [CreativeWork]
     
     @State private var showAddWork = false
@@ -27,9 +28,17 @@ struct CreativeDashboardView: View {
         Dictionary(grouping: activeWorks) { $0.phase }
     }
     
+    private var cardBackground: Color {
+        colorScheme == .dark ? AppColors.surface.opacity(0.15) : Color.white
+    }
+    
+    private var cardBorder: Color {
+        colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.08)
+    }
+    
     var body: some View {
         ScrollView {
-            VStack(spacing: AppSpacing.lg) {
+            VStack(spacing: AppSpacing.md) {
                 // Creative Overview
                 overviewCard
                 
@@ -44,9 +53,9 @@ struct CreativeDashboardView: View {
                     portfolioSection
                 }
             }
-            .padding(AppSpacing.lg)
+            .padding(.horizontal, AppSpacing.md)
+            .padding(.vertical, AppSpacing.sm)
         }
-        .background(AppColors.background)
         .sheet(isPresented: $showAddWork) {
             AddCreativeWorkSheet(domain: domain)
         }
@@ -58,10 +67,10 @@ struct CreativeDashboardView: View {
     // MARK: - Overview Card
     
     private var overviewCard: some View {
-        VStack(spacing: AppSpacing.lg) {
+        VStack(spacing: AppSpacing.md) {
             HStack {
                 Text("Creative Studio")
-                    .font(.system(size: 18, weight: .bold))
+                    .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Spacer()
@@ -70,73 +79,51 @@ struct CreativeDashboardView: View {
                     showAddWork = true
                 } label: {
                     Image(systemName: "plus.circle.fill")
-                        .font(.title3)
+                        .font(.system(size: 18))
                         .foregroundStyle(AppColors.creativeAccent)
                 }
                 .buttonStyle(.plain)
             }
             
-            // Stats grid
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: AppSpacing.md) {
-                statCard(
-                    value: "\(activeWorks.count)",
-                    label: "In Progress",
-                    icon: "paintbrush.fill",
-                    color: .blue
-                )
-                
-                statCard(
-                    value: "\(completedWorks.count)",
-                    label: "Completed",
-                    icon: "checkmark.circle.fill",
-                    color: .green
-                )
-                
-                statCard(
-                    value: "\(works.filter { $0.isPublished }.count)",
-                    label: "Published",
-                    icon: "globe",
-                    color: .cyan
-                )
-                
-                statCard(
-                    value: creativityScore,
-                    label: "Creativity",
-                    icon: "sparkles",
-                    color: .purple
-                )
+            // Stats grid - consistent styling
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: AppSpacing.sm), count: 4), spacing: AppSpacing.sm) {
+                statCard(value: "\(activeWorks.count)", label: "In Progress", icon: "paintbrush.fill")
+                statCard(value: "\(completedWorks.count)", label: "Completed", icon: "checkmark.circle.fill")
+                statCard(value: "\(works.filter { $0.isPublished }.count)", label: "Published", icon: "globe")
+                statCard(value: creativityScore, label: "Creativity", icon: "sparkles")
             }
         }
-        .padding(AppSpacing.lg)
+        .padding(AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(AppColors.creativeAccent.opacity(0.08))
-                .overlay(
-                    RoundedRectangle(cornerRadius: AppRadius.lg)
-                        .stroke(AppColors.creativeAccent.opacity(0.2), lineWidth: 1)
-                )
+                .fill(cardBackground)
+                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .stroke(cardBorder, lineWidth: 1)
         )
     }
     
-    private func statCard(value: String, label: String, icon: String, color: Color) -> some View {
+    private func statCard(value: String, label: String, icon: String) -> some View {
         VStack(spacing: 4) {
             Image(systemName: icon)
-                .font(.system(size: 16))
-                .foregroundStyle(color)
+                .font(.system(size: 14))
+                .foregroundStyle(AppColors.creativeAccent)
             
             Text(value)
-                .font(.system(size: 18, weight: .bold))
+                .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(AppColors.textPrimary)
             
             Text(label)
-                .font(.system(size: 10))
+                .font(.system(size: 9))
                 .foregroundStyle(AppColors.textTertiary)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, AppSpacing.sm)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.sm)
-                .fill(color.opacity(0.1))
+                .fill(AppColors.creativeAccent.opacity(colorScheme == .dark ? 0.1 : 0.08))
         )
     }
     
@@ -162,35 +149,35 @@ struct CreativeDashboardView: View {
                     ForEach(CreativeWorkPhase.allCases.filter { $0 != .published }, id: \.self) { phase in
                         let count = worksByPhase[phase]?.count ?? 0
                         
-                        VStack(spacing: 6) {
+                        VStack(spacing: 4) {
                             ZStack {
                                 Circle()
-                                    .fill(phase.color.opacity(count > 0 ? 0.2 : 0.08))
-                                    .frame(width: 44, height: 44)
+                                    .fill(AppColors.creativeAccent.opacity(count > 0 ? (colorScheme == .dark ? 0.2 : 0.15) : (colorScheme == .dark ? 0.08 : 0.06)))
+                                    .frame(width: 36, height: 36)
                                 
                                 Image(systemName: phase.icon)
-                                    .font(.system(size: 16))
-                                    .foregroundStyle(count > 0 ? phase.color : AppColors.textTertiary)
+                                    .font(.system(size: 14))
+                                    .foregroundStyle(count > 0 ? AppColors.creativeAccent : AppColors.textTertiary)
                             }
                             
                             Text("\(count)")
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(count > 0 ? AppColors.textPrimary : AppColors.textTertiary)
                             
                             Text(phase.rawValue)
-                                .font(.system(size: 9))
+                                .font(.system(size: 8))
                                 .foregroundStyle(AppColors.textTertiary)
                                 .lineLimit(1)
                         }
-                        .frame(width: 70)
-                        .padding(.vertical, AppSpacing.sm)
+                        .frame(width: 60)
+                        .padding(.vertical, AppSpacing.xs)
                         .background(
                             RoundedRectangle(cornerRadius: AppRadius.sm)
-                                .fill(filterPhase == phase ? phase.color.opacity(0.15) : Color.clear)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: AppRadius.sm)
-                                        .stroke(filterPhase == phase ? phase.color.opacity(0.3) : Color.clear, lineWidth: 1)
-                                )
+                                .fill(filterPhase == phase ? AppColors.creativeAccent.opacity(colorScheme == .dark ? 0.15 : 0.1) : Color.clear)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: AppRadius.sm)
+                                .stroke(filterPhase == phase ? AppColors.creativeAccent.opacity(0.3) : Color.clear, lineWidth: 1)
                         )
                         .onTapGesture {
                             withAnimation(.spring()) {
@@ -208,8 +195,13 @@ struct CreativeDashboardView: View {
         }
         .padding(AppSpacing.md)
         .background(
-            RoundedRectangle(cornerRadius: AppRadius.md)
-                .fill(AppColors.surface.opacity(0.15))
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(cardBackground)
+                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .stroke(cardBorder, lineWidth: 1)
         )
     }
     
@@ -223,7 +215,7 @@ struct CreativeDashboardView: View {
         return VStack(alignment: .leading, spacing: AppSpacing.md) {
             HStack {
                 Text(filterPhase != nil ? "\(filterPhase!.rawValue) Works" : "Active Works")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(AppColors.textPrimary)
                 
                 if filterPhase != nil {
@@ -231,7 +223,7 @@ struct CreativeDashboardView: View {
                         withAnimation { filterPhase = nil }
                     } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 14))
+                            .font(.system(size: 12))
                             .foregroundStyle(AppColors.textTertiary)
                     }
                     .buttonStyle(.plain)
@@ -245,39 +237,49 @@ struct CreativeDashboardView: View {
             } else {
                 LazyVStack(spacing: AppSpacing.sm) {
                     ForEach(displayWorks) { work in
-                        CreativeWorkCard(work: work) {
+                        CreativeWorkCard(work: work, colorScheme: colorScheme) {
                             selectedWork = work
                         }
                     }
                 }
             }
         }
+        .padding(AppSpacing.md)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(cardBackground)
+                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .stroke(cardBorder, lineWidth: 1)
+        )
     }
     
     private var emptyWorksView: some View {
         VStack(spacing: AppSpacing.md) {
             Image(systemName: "paintpalette")
-                .font(.system(size: 36))
+                .font(.system(size: 28))
                 .foregroundStyle(AppColors.textTertiary)
             
             Text(filterPhase != nil ? "No works in \(filterPhase!.rawValue)" : "No active creative works")
-                .font(.system(size: 14))
+                .font(.system(size: 12))
                 .foregroundStyle(AppColors.textSecondary)
             
             Button {
                 showAddWork = true
             } label: {
                 Text("Start Creating")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, 14)
                     .padding(.vertical, 8)
                     .background(Capsule().fill(AppColors.creativeAccent))
             }
             .buttonStyle(.plain)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, AppSpacing.xl)
+        .padding(.vertical, AppSpacing.lg)
     }
     
     // MARK: - Portfolio Section
@@ -286,27 +288,37 @@ struct CreativeDashboardView: View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             HStack {
                 Text("Portfolio")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Spacer()
                 
                 Text("\(completedWorks.count) works")
-                    .font(.system(size: 12))
+                    .font(.system(size: 11))
                     .foregroundStyle(AppColors.textTertiary)
             }
             
             // Grid of completed works
             LazyVGrid(columns: [
-                GridItem(.adaptive(minimum: 140, maximum: 180), spacing: AppSpacing.md)
-            ], spacing: AppSpacing.md) {
+                GridItem(.adaptive(minimum: 130, maximum: 160), spacing: AppSpacing.sm)
+            ], spacing: AppSpacing.sm) {
                 ForEach(completedWorks) { work in
-                    PortfolioCard(work: work) {
+                    PortfolioCard(work: work, colorScheme: colorScheme) {
                         selectedWork = work
                     }
                 }
             }
         }
+        .padding(AppSpacing.md)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(cardBackground)
+                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .stroke(cardBorder, lineWidth: 1)
+        )
     }
 }
 
@@ -314,48 +326,49 @@ struct CreativeDashboardView: View {
 
 struct CreativeWorkCard: View {
     let work: CreativeWork
+    let colorScheme: ColorScheme
     let onTap: () -> Void
     @Environment(\.modelContext) private var modelContext
     
     var body: some View {
         Button(action: onTap) {
-            HStack(spacing: AppSpacing.md) {
+            HStack(spacing: AppSpacing.sm) {
                 // Medium icon
                 ZStack {
                     RoundedRectangle(cornerRadius: 8)
-                        .fill(work.medium.color.opacity(0.15))
-                        .frame(width: 44, height: 44)
+                        .fill(AppColors.creativeAccent.opacity(colorScheme == .dark ? 0.15 : 0.1))
+                        .frame(width: 36, height: 36)
                     
                     Image(systemName: work.medium.icon)
-                        .font(.system(size: 18))
-                        .foregroundStyle(work.medium.color)
+                        .font(.system(size: 14))
+                        .foregroundStyle(AppColors.creativeAccent)
                 }
                 
                 // Info
                 VStack(alignment: .leading, spacing: 4) {
                     Text(work.title)
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(AppColors.textPrimary)
                         .lineLimit(1)
                     
-                    HStack(spacing: 8) {
+                    HStack(spacing: 6) {
                         // Phase badge
-                        HStack(spacing: 3) {
+                        HStack(spacing: 2) {
                             Image(systemName: work.phase.icon)
-                                .font(.system(size: 9))
+                                .font(.system(size: 8))
                             Text(work.phase.rawValue)
-                                .font(.system(size: 10, weight: .medium))
+                                .font(.system(size: 9, weight: .medium))
                         }
-                        .foregroundStyle(work.phase.color)
-                        .padding(.horizontal, 6)
+                        .foregroundStyle(AppColors.creativeAccent)
+                        .padding(.horizontal, 5)
                         .padding(.vertical, 2)
                         .background(
                             Capsule()
-                                .fill(work.phase.color.opacity(0.15))
+                                .fill(AppColors.creativeAccent.opacity(colorScheme == .dark ? 0.15 : 0.1))
                         )
                         
                         Text("\(work.daysInProgress)d")
-                            .font(.system(size: 10))
+                            .font(.system(size: 9))
                             .foregroundStyle(AppColors.textTertiary)
                     }
                 }
@@ -365,17 +378,17 @@ struct CreativeWorkCard: View {
                 // Progress arc
                 ZStack {
                     Circle()
-                        .stroke(AppColors.surface.opacity(0.3), lineWidth: 3)
-                        .frame(width: 32, height: 32)
+                        .stroke(colorScheme == .dark ? AppColors.surface.opacity(0.3) : Color.gray.opacity(0.15), lineWidth: 2)
+                        .frame(width: 28, height: 28)
                     
                     Circle()
                         .trim(from: 0, to: work.progress)
-                        .stroke(work.phase.color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                        .frame(width: 32, height: 32)
+                        .stroke(AppColors.creativeAccent, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                        .frame(width: 28, height: 28)
                         .rotationEffect(.degrees(-90))
                     
                     Text("\(Int(work.progress * 100))")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.system(size: 8, weight: .bold))
                         .foregroundStyle(AppColors.textSecondary)
                 }
                 
@@ -385,21 +398,21 @@ struct CreativeWorkCard: View {
                         advancePhase(work, to: nextPhase)
                     } label: {
                         Image(systemName: "arrow.right.circle.fill")
-                            .font(.system(size: 20))
-                            .foregroundStyle(nextPhase.color)
+                            .font(.system(size: 16))
+                            .foregroundStyle(AppColors.creativeAccent)
                     }
                     .buttonStyle(.plain)
                     .help("Advance to \(nextPhase.rawValue)")
                 }
             }
-            .padding(AppSpacing.md)
+            .padding(AppSpacing.sm)
             .background(
                 RoundedRectangle(cornerRadius: AppRadius.md)
-                    .fill(AppColors.surface.opacity(0.15))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: AppRadius.md)
-                            .stroke(work.phase.color.opacity(0.2), lineWidth: 1)
-                    )
+                    .fill(colorScheme == .dark ? AppColors.surface.opacity(0.2) : Color.gray.opacity(0.06))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: AppRadius.md)
+                    .stroke(colorScheme == .dark ? Color.white.opacity(0.05) : Color.black.opacity(0.04), lineWidth: 1)
             )
         }
         .buttonStyle(.plain)
@@ -419,31 +432,32 @@ struct CreativeWorkCard: View {
 
 struct PortfolioCard: View {
     let work: CreativeWork
+    let colorScheme: ColorScheme
     let onTap: () -> Void
     
     var body: some View {
         Button(action: onTap) {
-            VStack(alignment: .leading, spacing: AppSpacing.sm) {
+            VStack(alignment: .leading, spacing: AppSpacing.xs) {
                 // Thumbnail or placeholder
                 ZStack {
                     RoundedRectangle(cornerRadius: AppRadius.sm)
                         .fill(
                             LinearGradient(
-                                colors: [work.medium.color.opacity(0.3), work.medium.color.opacity(0.1)],
+                                colors: [AppColors.creativeAccent.opacity(colorScheme == .dark ? 0.3 : 0.2), AppColors.creativeAccent.opacity(colorScheme == .dark ? 0.1 : 0.05)],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             )
                         )
-                        .frame(height: 80)
+                        .frame(height: 70)
                     
                     Image(systemName: work.medium.icon)
-                        .font(.system(size: 24))
-                        .foregroundStyle(work.medium.color.opacity(0.6))
+                        .font(.system(size: 20))
+                        .foregroundStyle(AppColors.creativeAccent.opacity(0.6))
                 }
                 
                 // Title
                 Text(work.title)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(AppColors.textPrimary)
                     .lineLimit(2)
                 
@@ -451,12 +465,12 @@ struct PortfolioCard: View {
                 HStack(spacing: 4) {
                     if work.isPublished {
                         Image(systemName: "globe")
-                            .font(.system(size: 9))
+                            .font(.system(size: 8))
                             .foregroundStyle(.cyan)
                     }
                     
                     Text(work.medium.rawValue)
-                        .font(.system(size: 10))
+                        .font(.system(size: 9))
                         .foregroundStyle(AppColors.textTertiary)
                     
                     Spacer()
@@ -464,18 +478,23 @@ struct PortfolioCard: View {
                     if work.rating > 0 {
                         HStack(spacing: 1) {
                             Image(systemName: "star.fill")
-                                .font(.system(size: 8))
+                                .font(.system(size: 7))
                             Text("\(work.rating)")
-                                .font(.system(size: 10, weight: .medium))
+                                .font(.system(size: 9, weight: .medium))
                         }
                         .foregroundStyle(.yellow)
                     }
                 }
             }
-            .padding(AppSpacing.sm)
+            .padding(AppSpacing.xs)
             .background(
                 RoundedRectangle(cornerRadius: AppRadius.md)
-                    .fill(AppColors.surface.opacity(0.15))
+                    .fill(colorScheme == .dark ? AppColors.surface.opacity(0.2) : Color.white)
+                    .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 4, x: 0, y: 2)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: AppRadius.md)
+                    .stroke(colorScheme == .dark ? Color.white.opacity(0.05) : Color.black.opacity(0.06), lineWidth: 1)
             )
         }
         .buttonStyle(.plain)

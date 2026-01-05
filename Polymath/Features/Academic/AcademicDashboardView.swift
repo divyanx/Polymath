@@ -5,6 +5,7 @@ struct AcademicDashboardView: View {
     let domain: Domain
     
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) private var colorScheme
     @Query private var allCourses: [Course]
     @State private var showAddCourse = false
     @State private var selectedCourse: Course?
@@ -21,9 +22,17 @@ struct AcademicDashboardView: View {
         courses.filter { $0.isCompleted }
     }
     
+    private var cardBackground: Color {
+        colorScheme == .dark ? AppColors.surface.opacity(0.15) : Color.white
+    }
+    
+    private var cardBorder: Color {
+        colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.08)
+    }
+    
     var body: some View {
         ScrollView {
-            VStack(spacing: AppSpacing.lg) {
+            VStack(spacing: AppSpacing.md) {
                 // GPA Overview
                 gpaOverviewCard
                 
@@ -38,9 +47,9 @@ struct AcademicDashboardView: View {
                     completedCoursesSection
                 }
             }
-            .padding(AppSpacing.lg)
+            .padding(.horizontal, AppSpacing.md)
+            .padding(.vertical, AppSpacing.sm)
         }
-        .background(AppColors.background)
         .sheet(isPresented: $showAddCourse) {
             AddCourseSheet(domain: domain)
         }
@@ -52,63 +61,45 @@ struct AcademicDashboardView: View {
     // MARK: - GPA Overview
     
     private var gpaOverviewCard: some View {
-        VStack(spacing: AppSpacing.lg) {
+        VStack(spacing: AppSpacing.md) {
             HStack {
                 Text("GPA Overview")
-                    .font(.system(size: 18, weight: .bold))
+                    .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Spacer()
                 
                 Text(currentSemester)
-                    .font(.system(size: 12))
+                    .font(.system(size: 11))
                     .foregroundStyle(AppColors.textTertiary)
             }
             
-            HStack(spacing: AppSpacing.xl) {
+            HStack(spacing: AppSpacing.lg) {
                 // Current GPA
                 VStack(spacing: 4) {
                     Text(String(format: "%.2f", calculateGPA()))
-                        .font(.system(size: 42, weight: .bold))
+                        .font(.system(size: 36, weight: .bold))
                         .foregroundStyle(gpaColor)
                     
                     Text("Current GPA")
-                        .font(.system(size: 12))
+                        .font(.system(size: 11))
                         .foregroundStyle(AppColors.textSecondary)
                 }
                 
                 Spacer()
                 
                 // Stats
-                VStack(alignment: .trailing, spacing: AppSpacing.sm) {
+                VStack(alignment: .trailing, spacing: AppSpacing.xs) {
                     statRow(label: "Courses", value: "\(currentCourses.count)")
                     statRow(label: "Credits", value: "\(totalCredits)")
                     statRow(label: "Quality Pts", value: String(format: "%.1f", totalQualityPoints))
                 }
             }
             
-            // GPA Progress Bar
+            // GPA Progress Bar - use ProgressView
             VStack(alignment: .leading, spacing: 4) {
-                GeometryReader { geometry in
-                    ZStack(alignment: .leading) {
-                        // Background with grade markers
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(AppColors.surface.opacity(0.3))
-                            .frame(height: 8)
-                        
-                        // Current GPA indicator
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(
-                                LinearGradient(
-                                    colors: [AppColors.academicAccent, gpaColor],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                            .frame(width: geometry.size.width * (calculateGPA() / 4.0), height: 8)
-                    }
-                }
-                .frame(height: 8)
+                ProgressView(value: min(calculateGPA() / 4.0, 1.0))
+                    .tint(gpaColor)
                 
                 // Scale labels
                 HStack {
@@ -124,25 +115,26 @@ struct AcademicDashboardView: View {
                 .foregroundStyle(AppColors.textTertiary)
             }
         }
-        .padding(AppSpacing.lg)
+        .padding(AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(AppColors.academicAccent.opacity(0.08))
-                .overlay(
-                    RoundedRectangle(cornerRadius: AppRadius.lg)
-                        .stroke(AppColors.academicAccent.opacity(0.2), lineWidth: 1)
-                )
+                .fill(cardBackground)
+                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .stroke(cardBorder, lineWidth: 1)
         )
     }
     
     private func statRow(label: String, value: String) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             Text(label)
-                .font(.system(size: 12))
+                .font(.system(size: 11))
                 .foregroundStyle(AppColors.textTertiary)
             
             Text(value)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(AppColors.textPrimary)
         }
     }
@@ -153,7 +145,7 @@ struct AcademicDashboardView: View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             HStack {
                 Text("Current Courses")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Spacer()
@@ -162,7 +154,7 @@ struct AcademicDashboardView: View {
                     showAddCourse = true
                 } label: {
                     Image(systemName: "plus.circle.fill")
-                        .font(.title3)
+                        .font(.system(size: 18))
                         .foregroundStyle(AppColors.academicAccent)
                 }
                 .buttonStyle(.plain)
@@ -173,42 +165,49 @@ struct AcademicDashboardView: View {
             } else {
                 LazyVStack(spacing: AppSpacing.sm) {
                     ForEach(currentCourses) { course in
-                        CourseRow(course: course) {
+                        CourseRow(course: course, colorScheme: colorScheme) {
                             selectedCourse = course
                         }
                     }
                 }
             }
         }
+        .padding(AppSpacing.md)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(cardBackground)
+                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .stroke(cardBorder, lineWidth: 1)
+        )
     }
     
     private var emptyCoursesView: some View {
         VStack(spacing: AppSpacing.md) {
             Image(systemName: "books.vertical")
-                .font(.system(size: 36))
+                .font(.system(size: 28))
                 .foregroundStyle(AppColors.textTertiary)
             
             Text("No courses yet")
-                .font(.system(size: 14))
+                .font(.system(size: 12))
                 .foregroundStyle(AppColors.textSecondary)
             
             Button {
                 showAddCourse = true
             } label: {
                 Text("Add First Course")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, 14)
                     .padding(.vertical, 8)
-                    .background(
-                        Capsule()
-                            .fill(AppColors.academicAccent)
-                    )
+                    .background(Capsule().fill(AppColors.academicAccent))
             }
             .buttonStyle(.plain)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, AppSpacing.xl)
+        .padding(.vertical, AppSpacing.lg)
     }
     
     // MARK: - Upcoming Assignments
@@ -221,23 +220,33 @@ struct AcademicDashboardView: View {
         
         return VStack(alignment: .leading, spacing: AppSpacing.md) {
             Text("Upcoming Assignments")
-                .font(.system(size: 16, weight: .semibold))
+                .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(AppColors.textPrimary)
             
             if upcomingAssignments.isEmpty {
                 Text("No upcoming assignments")
-                    .font(.system(size: 13))
+                    .font(.system(size: 12))
                     .foregroundStyle(AppColors.textTertiary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, AppSpacing.md)
             } else {
                 LazyVStack(spacing: AppSpacing.xs) {
                     ForEach(Array(upcomingAssignments)) { assignment in
-                        AssignmentRow(assignment: assignment)
+                        AssignmentRow(assignment: assignment, colorScheme: colorScheme)
                     }
                 }
             }
         }
+        .padding(AppSpacing.md)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(cardBackground)
+                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .stroke(cardBorder, lineWidth: 1)
+        )
     }
     
     // MARK: - Completed Courses
@@ -245,17 +254,27 @@ struct AcademicDashboardView: View {
     private var completedCoursesSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             Text("Completed Courses")
-                .font(.system(size: 16, weight: .semibold))
+                .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(AppColors.textPrimary)
             
             LazyVStack(spacing: AppSpacing.sm) {
                 ForEach(completedCourses) { course in
-                    CourseRow(course: course) {
+                    CourseRow(course: course, colorScheme: colorScheme) {
                         selectedCourse = course
                     }
                 }
             }
         }
+        .padding(AppSpacing.md)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(cardBackground)
+                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .stroke(cardBorder, lineWidth: 1)
+        )
     }
     
     // MARK: - Calculations
@@ -301,37 +320,43 @@ struct AcademicDashboardView: View {
 
 struct CourseRow: View {
     let course: Course
+    let colorScheme: ColorScheme
     let onTap: () -> Void
     
     var body: some View {
         Button(action: onTap) {
-            HStack(spacing: AppSpacing.md) {
+            HStack(spacing: AppSpacing.sm) {
                 // Grade badge
                 ZStack {
                     RoundedRectangle(cornerRadius: 6)
-                        .fill(course.grade.color.opacity(0.15))
-                        .frame(width: 44, height: 44)
+                        .fill(AppColors.academicAccent.opacity(colorScheme == .dark ? 0.15 : 0.1))
+                        .frame(width: 40, height: 40)
                     
                     Text(course.grade.rawValue)
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(course.grade.color)
                 }
                 
                 // Course info
                 VStack(alignment: .leading, spacing: 2) {
                     Text(course.name)
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(AppColors.textPrimary)
+                        .lineLimit(1)
                     
-                    HStack(spacing: 8) {
+                    HStack(spacing: 6) {
                         if !course.code.isEmpty {
                             Text(course.code)
-                                .font(.system(size: 11))
+                                .font(.system(size: 10))
                                 .foregroundStyle(AppColors.textTertiary)
                         }
                         
+                        Text("•")
+                            .font(.system(size: 10))
+                            .foregroundStyle(AppColors.textTertiary)
+                        
                         Text("\(course.credits) credits")
-                            .font(.system(size: 11))
+                            .font(.system(size: 10))
                             .foregroundStyle(AppColors.textTertiary)
                     }
                 }
@@ -343,32 +368,32 @@ struct CourseRow: View {
                     if course.overdueAssignments > 0 {
                         HStack(spacing: 2) {
                             Image(systemName: "exclamationmark.triangle.fill")
-                                .font(.system(size: 10))
+                                .font(.system(size: 9))
                             Text("\(course.overdueAssignments)")
-                                .font(.system(size: 11, weight: .medium))
+                                .font(.system(size: 10, weight: .medium))
                         }
                         .foregroundStyle(AppColors.error)
                     }
                     
                     if course.pendingAssignments > 0 {
                         Text("\(course.pendingAssignments) pending")
-                            .font(.system(size: 10))
+                            .font(.system(size: 9))
                             .foregroundStyle(AppColors.textTertiary)
                     }
                 }
                 
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 12))
+                    .font(.system(size: 10))
                     .foregroundStyle(AppColors.textTertiary)
             }
-            .padding(AppSpacing.md)
+            .padding(AppSpacing.sm)
             .background(
                 RoundedRectangle(cornerRadius: AppRadius.md)
-                    .fill(AppColors.surface.opacity(0.15))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: AppRadius.md)
-                            .stroke(Color.white.opacity(0.05), lineWidth: 1)
-                    )
+                    .fill(colorScheme == .dark ? AppColors.surface.opacity(0.2) : Color.gray.opacity(0.06))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: AppRadius.md)
+                    .stroke(colorScheme == .dark ? Color.white.opacity(0.05) : Color.black.opacity(0.04), lineWidth: 1)
             )
         }
         .buttonStyle(.plain)
@@ -379,17 +404,18 @@ struct CourseRow: View {
 
 struct AssignmentRow: View {
     let assignment: Assignment
+    let colorScheme: ColorScheme
     
     var body: some View {
         HStack(spacing: AppSpacing.sm) {
             Image(systemName: assignment.type.icon)
-                .font(.system(size: 14))
+                .font(.system(size: 12))
                 .foregroundStyle(assignment.isOverdue ? AppColors.error : AppColors.academicAccent)
-                .frame(width: 24)
+                .frame(width: 20)
             
             VStack(alignment: .leading, spacing: 2) {
                 Text(assignment.title)
-                    .font(.system(size: 13))
+                    .font(.system(size: 12))
                     .foregroundStyle(AppColors.textPrimary)
                     .lineLimit(1)
                 
@@ -405,12 +431,12 @@ struct AssignmentRow: View {
             if let dueDate = assignment.dueDate {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(dueDate, style: .date)
-                        .font(.system(size: 11))
+                        .font(.system(size: 10))
                         .foregroundStyle(assignment.isOverdue ? AppColors.error : AppColors.textSecondary)
                     
                     if let days = assignment.daysUntilDue {
                         Text(days == 0 ? "Today" : days == 1 ? "Tomorrow" : "\(days) days")
-                            .font(.system(size: 10))
+                            .font(.system(size: 9))
                             .foregroundStyle(assignment.isOverdue ? AppColors.error : AppColors.textTertiary)
                     }
                 }
@@ -418,6 +444,10 @@ struct AssignmentRow: View {
         }
         .padding(.vertical, 6)
         .padding(.horizontal, AppSpacing.sm)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.sm)
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.1) : Color.gray.opacity(0.04))
+        )
     }
 }
 
