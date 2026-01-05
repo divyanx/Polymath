@@ -1,19 +1,30 @@
 import SwiftUI
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
 
-// MARK: - Color Tokens (Refined for elegance)
+// MARK: - Color Tokens (Adaptive for Light & Dark modes)
 struct AppColors {
-    // Backgrounds - More sophisticated dark theme
-    static let background = Color(hex: "0B0B11")
-    static let surface = Color(hex: "13131B")
-    static let surfaceElevated = Color(hex: "1A1A24")
-    static let surfaceOverlay = Color(hex: "21212D")
+    // Backgrounds - Adaptive colors
+    static let background = Color("Background", bundle: nil)
+    static let surface = Color("Surface", bundle: nil)
+    static let surfaceElevated = Color("SurfaceElevated", bundle: nil)
+    static let surfaceOverlay = Color("SurfaceOverlay", bundle: nil)
     
-    // Text - Better contrast and hierarchy
-    static let textPrimary = Color.white.opacity(0.98)
-    static let textSecondary = Color.white.opacity(0.7)
-    static let textTertiary = Color.white.opacity(0.5)
-    static let textQuaternary = Color.white.opacity(0.3)
-    static let textInverse = Color(hex: "0B0B11")
+    // Fallback backgrounds for when asset catalog colors aren't available
+    static let backgroundDark = Color(hex: "0B0B11")
+    static let backgroundLight = Color(hex: "F8F9FA")
+    static let surfaceDark = Color(hex: "13131B")
+    static let surfaceLight = Color(hex: "FFFFFF")
+    
+    // Text - Adaptive colors
+    static let textPrimary = Color.primary
+    static let textSecondary = Color.secondary
+    static let textTertiary = Color("TextTertiary", bundle: nil)
+    static let textQuaternary = Color("TextQuaternary", bundle: nil)
+    static let textInverse = Color("TextInverse", bundle: nil)
     
     // Refined Domain Colors - More professional palette
     static let careerGradient = LinearGradient(
@@ -55,15 +66,30 @@ struct AppColors {
     static let error = Color(hex: "DC2626")
     static let info = Color(hex: "2563EB")
     
-    // Borders & Dividers - More refined
-    static let border = Color.white.opacity(0.12)
-    static let borderSubtle = Color.white.opacity(0.08)
-    static let divider = Color.white.opacity(0.05)
+    // Borders & Dividers - Adaptive
+    static let border = Color("Border", bundle: nil)
+    static let borderSubtle = Color("BorderSubtle", bundle: nil)
+    static let divider = Color("Divider", bundle: nil)
     
     // Glass effect colors
     static let glassWhite = Color.white.opacity(0.1)
     static let glassBlue = Color(hex: "3B82F6").opacity(0.15)
     static let glassPurple = Color(hex: "8B5CF6").opacity(0.15)
+    
+    // MARK: - Adaptive helpers
+    #if os(iOS)
+    static func adaptive(light: Color, dark: Color) -> Color {
+        Color(UIColor { traitCollection in
+            traitCollection.userInterfaceStyle == .dark ? UIColor(dark) : UIColor(light)
+        })
+    }
+    #else
+    static func adaptive(light: Color, dark: Color) -> Color {
+        Color(NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(dark) : NSColor(light)
+        })
+    }
+    #endif
 }
 
 // MARK: - Typography

@@ -468,14 +468,15 @@ struct TodayView: View {
 struct ScheduleTaskRow: View {
     let task: ProjectTask
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
-        HStack(spacing: AppSpacing.md) {
-            // Time column
+        HStack(alignment: .top, spacing: AppSpacing.md) {
+            // Time column - fixed width, right aligned
             VStack(alignment: .trailing, spacing: 2) {
                 if let start = task.scheduledStartTime {
                     Text(start, style: .time)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(AppColors.textSecondary)
                 }
                 
@@ -486,21 +487,16 @@ struct ScheduleTaskRow: View {
                         .foregroundStyle(AppColors.textTertiary)
                 }
             }
-            .frame(width: 55, alignment: .trailing)
+            .frame(width: 65, alignment: .trailing)
+            .padding(.top, 4)
             
-            // Timeline indicator
-            VStack(spacing: 0) {
-                Circle()
-                    .fill(task.isCompleted ? AppColors.success : priorityColor)
-                    .frame(width: 10, height: 10)
-                
-                Rectangle()
-                    .fill(AppColors.surface.opacity(0.3))
-                    .frame(width: 2)
-                    .frame(maxHeight: .infinity)
-            }
+            // Timeline dot - vertically centered with time
+            Circle()
+                .fill(task.isCompleted ? AppColors.success : priorityColor)
+                .frame(width: 10, height: 10)
+                .padding(.top, 6)
             
-            // Task content
+            // Task content card
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(task.title)
@@ -527,13 +523,20 @@ struct ScheduleTaskRow: View {
                 }
                 .buttonStyle(.plain)
             }
-            .padding(AppSpacing.sm)
+            .padding(AppSpacing.md)
             .background(
-                RoundedRectangle(cornerRadius: AppRadius.sm)
-                    .fill(task.isCompleted ? AppColors.success.opacity(0.08) : AppColors.surface.opacity(0.15))
+                RoundedRectangle(cornerRadius: AppRadius.md)
+                    .fill(colorScheme == .dark 
+                        ? (task.isCompleted ? AppColors.success.opacity(0.12) : AppColors.surface.opacity(0.25))
+                        : (task.isCompleted ? AppColors.success.opacity(0.1) : Color.white.opacity(0.8))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AppRadius.md)
+                            .stroke(colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.05), lineWidth: 1)
+                    )
             )
         }
-        .frame(minHeight: 50)
+        .padding(.bottom, 4)
     }
     
     private var priorityColor: Color {

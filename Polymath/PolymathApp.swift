@@ -50,7 +50,7 @@ struct PolymathApp: App {
     
     var body: some Scene {
         WindowGroup {
-            RootView()
+            ThemedRootView()
         }
         .modelContainer(modelContainer)
         #if os(macOS)
@@ -86,6 +86,25 @@ struct PolymathApp: App {
             print("✅ Sample data created successfully!")
         } catch {
             print("❌ Failed to create sample data: \(error)")
+        }
+    }
+}
+
+// MARK: - Themed Root View
+
+struct ThemedRootView: View {
+    @AppStorage("appTheme") private var appTheme = 0 // 0: System, 1: Light, 2: Dark
+    
+    var body: some View {
+        RootView()
+            .preferredColorScheme(colorScheme)
+    }
+    
+    private var colorScheme: ColorScheme? {
+        switch appTheme {
+        case 1: return .light
+        case 2: return .dark
+        default: return nil // System
         }
     }
 }

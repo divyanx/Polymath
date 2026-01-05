@@ -10,6 +10,7 @@ struct SettingsView: View {
     @AppStorage("defaultFocusDuration") private var defaultFocusDuration = 25
     @AppStorage("soundEffectsEnabled") private var soundEffectsEnabled = true
     @AppStorage("hapticsEnabled") private var hapticsEnabled = true
+    @AppStorage("appTheme") private var appTheme = 0 // 0: System, 1: Light, 2: Dark
     
     var body: some View {
         NavigationStack {
@@ -93,21 +94,19 @@ struct SettingsView: View {
     
     private var displaySection: some View {
         Section("Display") {
-            // Placeholder for future theme options
-            HStack {
-                Text("Theme")
-                Spacer()
-                Text("System")
-                    .foregroundStyle(AppColors.textSecondary)
+            // Theme picker
+            Picker("Appearance", selection: $appTheme) {
+                Label("System", systemImage: "circle.lefthalf.filled")
+                    .tag(0)
+                Label("Light", systemImage: "sun.max.fill")
+                    .tag(1)
+                Label("Dark", systemImage: "moon.fill")
+                    .tag(2)
             }
+            .pickerStyle(.menu)
             
-            HStack {
-                Text("Accent Color")
-                Spacer()
-                Circle()
-                    .fill(AppColors.careerAccent)
-                    .frame(width: 20, height: 20)
-            }
+            Toggle("Sound Effects", isOn: $soundEffectsEnabled)
+            Toggle("Haptic Feedback", isOn: $hapticsEnabled)
         }
     }
     
@@ -122,8 +121,7 @@ struct SettingsView: View {
             }
             
             NavigationLink {
-                Text("iCloud Sync settings coming soon")
-                    .foregroundStyle(AppColors.textTertiary)
+                iCloudSyncPlaceholder
             } label: {
                 Label("iCloud Sync", systemImage: "icloud")
             }
@@ -158,6 +156,32 @@ struct SettingsView: View {
                 }
             }
         }
+    }
+    
+    // MARK: - iCloud Sync Placeholder
+    
+    private var iCloudSyncPlaceholder: some View {
+        VStack(spacing: AppSpacing.xl) {
+            Spacer()
+            
+            Image(systemName: "icloud")
+                .font(.system(size: 48))
+                .foregroundStyle(AppColors.textTertiary)
+            
+            Text("iCloud Sync")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(AppColors.textPrimary)
+            
+            Text("Sync your data across all your devices.\nComing in a future update.")
+                .font(.system(size: 14))
+                .foregroundStyle(AppColors.textSecondary)
+                .multilineTextAlignment(.center)
+            
+            Spacer()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(AppColors.background)
+        .navigationTitle("iCloud Sync")
     }
     
     // MARK: - Helpers
