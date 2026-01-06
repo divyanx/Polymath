@@ -134,14 +134,14 @@ struct AnalyticsView: View {
     private var activityChartSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             HStack {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text("Activity")
-                        .font(AppTypography.callout).fontWeight(.semibold)
+                        .font(AppTypography.headline)
                         .foregroundStyle(AppColors.textPrimary)
                     
                     Text(metricDescription)
-                        .font(AppTypography.caption2)
-                        .foregroundStyle(AppColors.textTertiary)
+                        .font(AppTypography.subheadline)
+                        .foregroundStyle(AppColors.textSecondary)
                 }
                 
                 Spacer()
@@ -221,14 +221,14 @@ struct AnalyticsView: View {
     
     private var domainBreakdownSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text("Domain Distribution")
-                    .font(AppTypography.callout).fontWeight(.semibold)
+                    .font(AppTypography.headline)
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Text("Activity score based on projects, habits & skills")
-                    .font(AppTypography.caption2)
-                    .foregroundStyle(AppColors.textTertiary)
+                    .font(AppTypography.subheadline)
+                    .foregroundStyle(AppColors.textSecondary)
             }
             
             if domains.isEmpty {
@@ -272,7 +272,7 @@ struct AnalyticsView: View {
     private var insightsSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             Text("Insights")
-                .font(AppTypography.callout).fontWeight(.semibold)
+                .font(AppTypography.headline)
                 .foregroundStyle(AppColors.textPrimary)
             
             VStack(spacing: AppSpacing.sm) {
@@ -293,7 +293,7 @@ struct AnalyticsView: View {
     private var streaksSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             Text("Records & Streaks")
-                .font(AppTypography.callout).fontWeight(.semibold)
+                .font(AppTypography.headline)
                 .foregroundStyle(AppColors.textPrimary)
             
             LazyVGrid(columns: [
@@ -608,10 +608,10 @@ struct MetricCard: View {
     let color: Color
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Image(systemName: icon)
-                    .font(AppTypography.subheadline)
+                    .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(color)
                 
                 Spacer()
@@ -619,29 +619,29 @@ struct MetricCard: View {
                 if let change = change {
                     HStack(spacing: 2) {
                         Image(systemName: change >= 0 ? "arrow.up.right" : "arrow.down.right")
-                            .font(AppTypography.caption2)
+                            .font(.system(size: 11, weight: .medium))
                         Text("\(Int(abs(change)))%")
-                            .font(.system(size: 10, weight: .medium))
+                            .font(.system(size: 12, weight: .medium))
                     }
                     .foregroundStyle(change >= 0 ? .green : .red)
                 }
             }
             
             Text(value)
-                .font(.system(size: 24, weight: .bold))
+                .font(.system(size: 28, weight: .bold))
                 .foregroundStyle(AppColors.textPrimary)
             
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(AppColors.textSecondary)
                 
                 Text(subtitle)
-                    .font(AppTypography.caption2)
+                    .font(.system(size: 12))
                     .foregroundStyle(AppColors.textTertiary)
             }
         }
-        .padding(AppSpacing.md)
+        .padding(AppSpacing.lg)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
                 .fill(color.opacity(0.1))
@@ -741,34 +741,34 @@ struct DomainActivityBar: View {
         HStack(spacing: AppSpacing.md) {
             // Domain icon
             Image(systemName: domain.icon)
-                .font(AppTypography.caption)
+                .font(.system(size: 16, weight: .medium))
                 .foregroundStyle(domain.type.accentColor)
-                .frame(width: 20)
+                .frame(width: 24)
             
             // Name
             Text(domain.name)
-                .font(AppTypography.caption)
+                .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(AppColors.textPrimary)
-                .frame(width: 80, alignment: .leading)
+                .frame(width: 100, alignment: .leading)
                 .lineLimit(1)
             
             // Bar
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 3)
+                    RoundedRectangle(cornerRadius: 4)
                         .fill(AppColors.surface.opacity(0.3))
                     
-                    RoundedRectangle(cornerRadius: 3)
+                    RoundedRectangle(cornerRadius: 4)
                         .fill(domain.type.accentColor)
                         .frame(width: max(0, min(geometry.size.width, geometry.size.width * (value / maxValue))))
                 }
             }
-            .frame(height: 8)
+            .frame(height: 10)
             .help("\(projects) projects • \(habits) habits • \(skills) skills")
             
             // Value
             Text("\(Int(value))")
-                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                .font(.system(size: 14, weight: .semibold, design: .monospaced))
                 .foregroundStyle(AppColors.textSecondary)
                 .frame(width: 30, alignment: .trailing)
         }
@@ -782,13 +782,13 @@ struct LegendItem: View {
     let color: Color
     
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 6) {
             Circle()
                 .fill(color)
-                .frame(width: 6, height: 6)
+                .frame(width: 8, height: 8)
             Text(label)
-                .font(AppTypography.caption2)
-                .foregroundStyle(AppColors.textTertiary)
+                .font(.system(size: 13))
+                .foregroundStyle(AppColors.textSecondary)
         }
     }
 }
@@ -807,19 +807,19 @@ struct InsightCard: View {
     var body: some View {
         HStack(spacing: AppSpacing.md) {
             Image(systemName: insight.icon)
-                .font(.system(size: 16))
+                .font(.system(size: 20, weight: .medium))
                 .foregroundStyle(insight.color)
-                .frame(width: 24)
+                .frame(width: 32)
             
             Text(insight.text)
-                .font(AppTypography.footnote)
+                .font(.system(size: 15))
                 .foregroundStyle(AppColors.textPrimary)
             
             Spacer()
         }
-        .padding(AppSpacing.sm)
+        .padding(AppSpacing.md)
         .background(
-            RoundedRectangle(cornerRadius: AppRadius.sm)
+            RoundedRectangle(cornerRadius: AppRadius.md)
                 .fill(insight.color.opacity(0.08))
         )
     }
@@ -835,31 +835,31 @@ struct RecordCard: View {
     let color: Color
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Image(systemName: icon)
-                    .font(.system(size: 16))
+                    .font(.system(size: 20, weight: .medium))
                     .foregroundStyle(color)
                 
                 Spacer()
             }
             
             Text(value)
-                .font(.system(size: 22, weight: .bold))
+                .font(.system(size: 26, weight: .bold))
                 .foregroundStyle(AppColors.textPrimary)
             
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(AppTypography.caption2)
+                    .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(AppColors.textSecondary)
                 
                 Text(subtitle)
-                    .font(AppTypography.caption2)
+                    .font(.system(size: 12))
                     .foregroundStyle(AppColors.textTertiary)
                     .lineLimit(1)
             }
         }
-        .padding(AppSpacing.md)
+        .padding(AppSpacing.lg)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
                 .fill(AppColors.surface.opacity(0.15))

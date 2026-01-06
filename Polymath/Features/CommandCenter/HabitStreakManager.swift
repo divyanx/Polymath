@@ -35,13 +35,15 @@ final class HabitStreakManager: ObservableObject {
     
     func logHabitCompletion(_ habit: Habit) {
         // Check if already completed today
-        let today = Calendar.current.startOfDay(for: Date())
         let todayCompletions = recentCompletions.filter { completion in
             completion.habit?.id == habit.id &&
             Calendar.current.isDate(completion.completedAt, inSameDayAs: Date())
         }
         
         guard todayCompletions.count < habit.targetCount else { return }
+        
+        // Play haptic/sound feedback IMMEDIATELY (before any database work)
+        FeedbackManager.shared.habitCompleted(streak: habit.currentStreak)
         
         // Create completion
         let completion = HabitCompletion(
@@ -57,10 +59,7 @@ final class HabitStreakManager: ObservableObject {
         
         try? modelContext.save()
         
-        // Play haptic/sound feedback
-        FeedbackManager.shared.habitCompleted(streak: habit.currentStreak)
-        
-        // Award XP for habit completion
+        // Award XP for habit completion (this has its own feedback)
         XPManager.shared.awardXPForHabit(habit)
         
         // Reload data

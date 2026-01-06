@@ -235,20 +235,20 @@ struct DomainDetailView: View {
     }
     
     private func statItem(value: String, label: String, icon: String) -> some View {
-        VStack(spacing: 4) {
-            HStack(spacing: 4) {
+        VStack(spacing: 6) {
+            HStack(spacing: 6) {
                 Image(systemName: icon)
-                    .font(AppTypography.caption2)
+                    .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(domain.type.accentColor)
                 
                 Text(value)
-                    .font(.system(size: 18, weight: .bold))
+                    .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(AppColors.textPrimary)
             }
             
             Text(label)
-                .font(AppTypography.caption2)
-                .foregroundStyle(AppColors.textTertiary)
+                .font(AppTypography.footnote)
+                .foregroundStyle(AppColors.textSecondary)
         }
         .frame(maxWidth: .infinity)
     }

@@ -18,6 +18,8 @@ final class CalendarManager: ObservableObject {
     @Published var syncEnabled = false
     @Published var isLoading = false
     @Published var error: CalendarError?
+    @Published var lastSyncDate: Date?
+    @Published var lastSyncCount: Int = 0
     
     // Persisted settings
     @AppStorage("calendarSyncEnabled") private var calendarSyncEnabledStorage = false
@@ -201,11 +203,82 @@ final class CalendarManager: ObservableObject {
         defer { isLoading = false }
         
         do {
-            try await exportTasks(tasks)
+            let scheduledTasks = tasks.filter { $0.scheduledStartTime != nil }
+            try await exportTasks(scheduledTasks)
+            lastSyncDate = Date()
+            lastSyncCount = scheduledTasks.count
             FeedbackManager.shared.success()
+            print("✅ Calendar sync completed: \(scheduledTasks.count) tasks exported")
         } catch {
             self.error = .syncFailed
             FeedbackManager.shared.error()
+            print("❌ Calendar sync failed: \(error)")
+        }
+    }
+    
+    /// Sync provided tasks to calendar (called from UI with actual tasks)
+    func syncTasksToCalendar(_ tasks: [ProjectTask]) async {
+        guard authorizationStatus == .authorized else {
+            error = .notAuthorized
+            print("❌ Calendar not authorized")
+            return
+        }
+        
+        guard selectedCalendar != nil else {
+            error = .noCalendarSelected
+            print("❌ No calendar selected")
+            return
+        }
+        
+        isLoading = true
+        defer { isLoading = false }
+        
+        let tasksToSync = tasks.filter { $0.scheduledStartTime != nil && !$0.isCompleted }
+        
+        if tasksToSync.isEmpty {
+            print("⚠️ No scheduled tasks to sync")
+            lastSyncDate = Date()
+            lastSyncCount = 0
+            return
+        }
+        
+        print("📅 Syncing \(tasksToSync.count) tasks to calendar...")
+        
+        var successCount = 0
+        var failCount = 0
+        
+        for task in tasksToSync {
+            do {
+                try await exportTask(task)
+                successCount += 1
+                print("  ✅ Exported: \(task.title)")
+            } catch {
+                failCount += 1
+                print("  ❌ Failed: \(task.title) - \(error.localizedDescription)")
+            }
+        }
+        
+        lastSyncDate = Date()
+        lastSyncCount = successCount
+        
+        if failCount == 0 {
+            FeedbackManager.shared.success()
+            print("✅ Calendar sync complete: \(successCount) tasks exported")
+        } else {
+            FeedbackManager.shared.warning()
+            print("⚠️ Calendar sync partial: \(successCount) exported, \(failCount) failed")
+        }
+    }
+    
+    /// Export a single task to calendar (call this when creating/updating tasks with scheduled times)
+    func syncSingleTask(_ task: ProjectTask) async {
+        guard syncEnabled, authorizationStatus == .authorized, selectedCalendar != nil else { return }
+        
+        do {
+            try await exportTask(task)
+            print("✅ Task '\(task.title)' exported to calendar")
+        } catch {
+            print("❌ Failed to export task: \(error)")
         }
     }
 }
@@ -238,8 +311,12 @@ enum CalendarError: LocalizedError {
 // MARK: - Calendar Settings View
 
 struct CalendarSettingsView: View {
-    @StateObject private var calendarManager = CalendarManager.shared
+    @ObservedObject private var calendarManager = CalendarManager.shared
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.modelContext) private var modelContext
+    
+    // Fetch tasks only when needed (for sync count display)
+    @State private var scheduledTaskCount: Int = 0
     
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.lg) {
@@ -388,20 +465,87 @@ struct CalendarSettingsView: View {
     }
     
     private var syncToggleSection: some View {
-        Toggle(isOn: Binding(
-            get: { calendarManager.syncEnabled },
-            set: { calendarManager.enableSync($0) }
-        )) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Auto-sync Tasks")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(AppColors.textPrimary)
-                Text("Export scheduled tasks to calendar")
-                    .font(.system(size: 12))
-                    .foregroundStyle(AppColors.textTertiary)
+        VStack(alignment: .leading, spacing: 12) {
+            Toggle(isOn: Binding(
+                get: { calendarManager.syncEnabled },
+                set: { calendarManager.enableSync($0) }
+            )) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Auto-sync Tasks")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(AppColors.textPrimary)
+                    Text("Export scheduled tasks to calendar")
+                        .font(.system(size: 12))
+                        .foregroundStyle(AppColors.textTertiary)
+                }
+            }
+            .tint(AppColors.careerAccent)
+            
+            // Manual sync button
+            Button {
+                Task {
+                    // Fetch tasks on-demand when sync is pressed
+                    let descriptor = FetchDescriptor<ProjectTask>(
+                        predicate: #Predicate { $0.scheduledStartTime != nil }
+                    )
+                    let tasks = (try? modelContext.fetch(descriptor)) ?? []
+                    await calendarManager.syncTasksToCalendar(tasks)
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    ZStack {
+                        // Fixed-size container to prevent layout shift
+                        if calendarManager.isLoading {
+                            ProgressView()
+                                .scaleEffect(0.7)
+                                #if os(iOS)
+                                .tint(.white)
+                                #endif
+                        } else {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                        }
+                    }
+                    .frame(width: 18, height: 18)
+                    
+                    Text("Sync Now")
+                }
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 40)
+                .background(AppColors.careerAccent.opacity(calendarManager.isLoading ? 0.7 : 1.0))
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+            .buttonStyle(.plain)
+            .disabled(calendarManager.selectedCalendar == nil || calendarManager.isLoading)
+            .animation(.easeInOut(duration: 0.15), value: calendarManager.isLoading)
+            
+            if calendarManager.selectedCalendar == nil {
+                Text("⚠️ Select a calendar above first")
+                    .font(.system(size: 11))
+                    .foregroundStyle(AppColors.warning)
+            }
+            
+            // Status info
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\(scheduledTaskCount) tasks ready to sync")
+                    .font(.system(size: 11))
+                    .foregroundStyle(AppColors.textSecondary)
+                
+                if let lastSync = calendarManager.lastSyncDate {
+                    Text("Last synced: \(lastSync.formatted(date: .abbreviated, time: .shortened)) (\(calendarManager.lastSyncCount) tasks)")
+                        .font(.system(size: 11))
+                        .foregroundStyle(AppColors.textTertiary)
+                }
+            }
+            .onAppear {
+                // Fetch count only when this section appears
+                let descriptor = FetchDescriptor<ProjectTask>(
+                    predicate: #Predicate { $0.scheduledStartTime != nil && $0.isCompleted == false }
+                )
+                scheduledTaskCount = (try? modelContext.fetchCount(descriptor)) ?? 0
             }
         }
-        .tint(AppColors.careerAccent)
     }
 }
 

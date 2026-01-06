@@ -91,9 +91,7 @@ struct HabitStreakSection: View {
                         .frame(minWidth: 130, maxWidth: 160)
                 }
             }
-            .padding(.horizontal, 2)
         }
-        .clipped()
     }
 }
 
@@ -111,15 +109,20 @@ struct HabitStreakCard: View {
         Button {
             guard !isCompleted else { return }
             
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+            // Start animation immediately
+            withAnimation(.spring(response: 0.25, dampingFraction: 0.6)) {
                 isPressed = true
                 showCompletionAnimation = true
             }
             
-            streakManager.logHabitCompletion(habit)
+            // Log completion asynchronously to avoid blocking UI
+            Task { @MainActor in
+                streakManager.logHabitCompletion(habit)
+            }
             
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                withAnimation {
+            // Reset animation state
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                withAnimation(.easeOut(duration: 0.2)) {
                     showCompletionAnimation = false
                     isPressed = false
                 }
@@ -177,13 +180,16 @@ struct HabitStreakCard: View {
                     .fill(
                         isCompleted 
                             ? AppColors.success.opacity(colorScheme == .dark ? 0.15 : 0.12)
-                            : (colorScheme == .dark ? AppColors.surface.opacity(0.25) : Color.white.opacity(0.95))
+                            : (colorScheme == .dark ? AppColors.surface.opacity(0.25) : AppColors.success.opacity(0.08))
                     )
-                    .shadow(
-                        color: colorScheme == .dark 
-                            ? Color.black.opacity(0.3)
-                            : Color.black.opacity(0.04),
-                        radius: 8, x: 0, y: 3
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AppRadius.md)
+                            .stroke(
+                                colorScheme == .dark 
+                                    ? Color.white.opacity(0.08) 
+                                    : AppColors.success.opacity(0.15),
+                                lineWidth: 1
+                            )
                     )
                 
                 if showCompletionAnimation {

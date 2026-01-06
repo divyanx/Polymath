@@ -70,7 +70,7 @@ struct FitnessDashboardView: View {
         VStack(spacing: AppSpacing.md) {
             HStack {
                 Text("Fitness Overview")
-                    .font(AppTypography.callout).fontWeight(.semibold)
+                    .font(AppTypography.headline)
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Spacer()
@@ -119,21 +119,21 @@ struct FitnessDashboardView: View {
     }
     
     private func statCard(value: String, label: String, icon: String) -> some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 6) {
             Image(systemName: icon)
-                .font(AppTypography.subheadline)
+                .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(AppColors.healthAccent)
             
             Text(value)
-                .font(AppTypography.callout).fontWeight(.bold)
+                .font(AppTypography.title3).fontWeight(.bold)
                 .foregroundStyle(AppColors.textPrimary)
             
             Text(label)
-                .font(AppTypography.caption2)
-                .foregroundStyle(AppColors.textTertiary)
+                .font(AppTypography.footnote)
+                .foregroundStyle(AppColors.textSecondary)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, AppSpacing.sm)
+        .padding(.vertical, AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.sm)
                 .fill(AppColors.healthAccent.opacity(colorScheme == .dark ? 0.1 : 0.08))

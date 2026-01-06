@@ -460,21 +460,20 @@ struct QuickActionButton: View {
     
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 6) {
+            VStack(spacing: 8) {
                 // Icon container - more prominent
                 ZStack {
                     Circle()
                         .fill(color.opacity(isHovered ? 0.35 : 0.2))
-                        .frame(width: 40, height: 40)
+                        .frame(width: 48, height: 48)
                     
                     Image(systemName: icon)
-                        .font(AppTypography.callout)
-                        .fontWeight(.semibold)
+                        .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(color)
                 }
                 
                 Text(title)
-                    .font(AppTypography.caption2)
+                    .font(AppTypography.footnote)
                     .fontWeight(.medium)
                     .foregroundStyle(AppColors.textPrimary)
                     .lineLimit(1)
@@ -524,12 +523,11 @@ struct DomainMetricCard: View {
             // Header
             HStack {
                 Image(systemName: domain.icon)
-                    .font(AppTypography.subheadline)
-                    .fontWeight(.medium)
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(domain.type.accentColor)
                 
                 Text(domain.name)
-                    .font(AppTypography.footnote)
+                    .font(AppTypography.subheadline)
                     .fontWeight(.medium)
                     .foregroundStyle(AppColors.textPrimary)
                     .lineLimit(1)
@@ -537,7 +535,7 @@ struct DomainMetricCard: View {
                 Spacer()
                 
                 Text("\(Int(domain.progress * 100))%")
-                    .font(AppTypography.caption2)
+                    .font(AppTypography.footnote)
                     .fontWeight(.semibold)
                     .foregroundStyle(AppColors.textSecondary)
             }
@@ -546,7 +544,7 @@ struct DomainMetricCard: View {
             ProgressView(value: max(0, min(domain.progress, 1.0)))
                 .tint(domain.type.accentColor)
         }
-        .padding(AppSpacing.sm)
+        .padding(AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
                 .fill(colorScheme == .dark 
@@ -574,12 +572,11 @@ struct SampleDomainCard: View {
             // Header
             HStack {
                 Image(systemName: type.icon)
-                    .font(AppTypography.subheadline)
-                    .fontWeight(.medium)
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(type.accentColor)
                 
                 Text(type.rawValue)
-                    .font(AppTypography.footnote)
+                    .font(AppTypography.subheadline)
                     .fontWeight(.medium)
                     .foregroundStyle(AppColors.textPrimary)
                     .lineLimit(1)
@@ -587,7 +584,7 @@ struct SampleDomainCard: View {
                 Spacer()
                 
                 Text("75%")
-                    .font(AppTypography.caption2)
+                    .font(AppTypography.footnote)
                     .fontWeight(.semibold)
                     .foregroundStyle(AppColors.textSecondary)
             }
@@ -596,7 +593,7 @@ struct SampleDomainCard: View {
             ProgressView(value: 0.75)
                 .tint(type.accentColor)
         }
-        .padding(AppSpacing.sm)
+        .padding(AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
                 .fill(colorScheme == .dark 
