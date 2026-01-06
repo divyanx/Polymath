@@ -255,20 +255,13 @@ struct CommandCenterView: View {
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(colorScheme == .dark 
                     ? AppColors.surface.opacity(0.15)
-                    : Color.white.opacity(0.95)
+                    : Color.white  // Fully opaque
                 )
                 .shadow(
-                    color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear,
-                    radius: 8, x: 0, y: 2
-                )
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .stroke(
-                    colorScheme == .dark
-                        ? Color.white.opacity(0.08)
+                    color: colorScheme == .dark 
+                        ? Color.black.opacity(0.4) 
                         : Color.black.opacity(0.06),
-                    lineWidth: 1
+                    radius: 12, x: 0, y: 4
                 )
         )
         .frame(maxWidth: .infinity)
@@ -341,15 +334,10 @@ struct CommandCenterView: View {
                     : Color.white.opacity(0.95)
                 )
                 .shadow(
-                    color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear,
-                    radius: 8, x: 0, y: 2
-                )
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .stroke(
-                    colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06),
-                    lineWidth: 1
+                    color: colorScheme == .dark 
+                        ? Color.black.opacity(0.4) 
+                        : Color.black.opacity(0.06),
+                    radius: 12, x: 0, y: 4
                 )
         )
     }
@@ -392,15 +380,10 @@ struct CommandCenterView: View {
                     : Color.white.opacity(0.95)
                 )
                 .shadow(
-                    color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear,
-                    radius: 8, x: 0, y: 2
-                )
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .stroke(
-                    colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06),
-                    lineWidth: 1
+                    color: colorScheme == .dark 
+                        ? Color.black.opacity(0.4)
+                        : Color.black.opacity(0.06),
+                    radius: 12, x: 0, y: 4
                 )
         )
     }
@@ -508,17 +491,14 @@ struct QuickActionButton: View {
             .background(
                 RoundedRectangle(cornerRadius: AppRadius.md)
                     .fill(colorScheme == .dark
-                        ? AppColors.surface.opacity(isHovered ? 0.4 : 0.25)
+                        ? AppColors.surface.opacity(isHovered ? 0.4 : 0.2)
                         : (isHovered ? Color.gray.opacity(0.12) : Color.gray.opacity(0.06))
                     )
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: AppRadius.md)
-                    .stroke(
-                        colorScheme == .dark
-                            ? Color.white.opacity(0.08)
-                            : Color.black.opacity(0.06),
-                        lineWidth: 1
+                    .shadow(
+                        color: colorScheme == .dark
+                            ? Color.black.opacity(0.3)
+                            : Color.black.opacity(0.04),
+                        radius: 6, x: 0, y: 2
                     )
             )
         }
@@ -570,17 +550,14 @@ struct DomainMetricCard: View {
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
                 .fill(colorScheme == .dark 
-                    ? AppColors.surface.opacity(0.25)
+                    ? AppColors.surface.opacity(0.2)
                     : Color.gray.opacity(0.08)
                 )
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.md)
-                .stroke(
-                    colorScheme == .dark 
-                        ? Color.white.opacity(0.08)
-                        : Color.black.opacity(0.06),
-                    lineWidth: 1
+                .shadow(
+                    color: colorScheme == .dark
+                        ? Color.black.opacity(0.3)
+                        : Color.black.opacity(0.04),
+                    radius: 6, x: 0, y: 2
                 )
         )
     }
@@ -623,17 +600,14 @@ struct SampleDomainCard: View {
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
                 .fill(colorScheme == .dark 
-                    ? AppColors.surface.opacity(0.25)
+                    ? AppColors.surface.opacity(0.2)
                     : Color.gray.opacity(0.08)
                 )
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.md)
-                .stroke(
-                    colorScheme == .dark 
-                        ? Color.white.opacity(0.08)
-                        : Color.black.opacity(0.06),
-                    lineWidth: 1
+                .shadow(
+                    color: colorScheme == .dark
+                        ? Color.black.opacity(0.3)
+                        : Color.black.opacity(0.04),
+                    radius: 6, x: 0, y: 2
                 )
         )
     }

@@ -47,7 +47,7 @@ struct PolymathApp: App {
             fatalError("Could not initialize ModelContainer: \(error)")
         }
     }
-    
+
     var body: some Scene {
         WindowGroup {
             ThemedRootView()

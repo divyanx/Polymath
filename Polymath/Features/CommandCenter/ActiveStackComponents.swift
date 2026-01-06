@@ -78,40 +78,25 @@ struct ActiveProjectCard: View {
         .frame(width: 160)
         .frame(minHeight: 100)
         .background(
-            ZStack {
-                RoundedRectangle(cornerRadius: AppRadius.lg)
-                    .fill(colorScheme == .dark
-                        ? (isHovered ? AppColors.surface.opacity(0.4) : AppColors.surface.opacity(0.25))
-                        : (isHovered ? Color.white : Color.white.opacity(0.9))
-                    )
-                    .shadow(
-                        color: colorScheme == .light ? Color.black.opacity(0.08) : Color.clear,
-                        radius: 8, x: 0, y: 2
-                    )
-                
-                RoundedRectangle(cornerRadius: AppRadius.lg)
-                    .stroke(
-                        colorScheme == .dark
-                            ? LinearGradient(
-                                colors: [
-                                    project.domain?.type.accentColor.opacity(0.5) ?? Color.white.opacity(0.15),
-                                    project.domain?.type.accentColor.opacity(0.2) ?? Color.white.opacity(0.08),
-                                    Color.clear
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                              )
-                            : LinearGradient(
-                                colors: [
-                                    project.domain?.type.accentColor.opacity(0.3) ?? Color.black.opacity(0.08),
-                                    Color.black.opacity(0.05)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                              ),
-                        lineWidth: 1.5
-                    )
-            }
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(colorScheme == .dark
+                    ? (isHovered ? AppColors.surface.opacity(0.4) : AppColors.surface.opacity(0.25))
+                    : Color.white
+                )
+                .shadow(
+                    color: colorScheme == .dark ? Color.black.opacity(0.4) : Color.clear,
+                    radius: 10, x: 0, y: 4
+                )
+                .overlay(
+                    // Light mode: subtle border instead of shadow (doesn't clip)
+                    RoundedRectangle(cornerRadius: AppRadius.lg)
+                        .stroke(
+                            colorScheme == .dark
+                                ? (project.domain?.type.accentColor.opacity(0.2) ?? Color.clear)
+                                : Color.black.opacity(0.08),
+                            lineWidth: colorScheme == .dark ? 0 : 1
+                        )
+                )
         )
         .scaleEffect(isHovered ? 1.01 : 1.0)
         .animation(.easeOut(duration: 0.1), value: isHovered)
@@ -224,25 +209,19 @@ struct ActiveStackSection: View {
             }
         }
         .padding(AppSpacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(colorScheme == .dark 
-                    ? AppColors.surface.opacity(0.15)
-                    : Color.white.opacity(0.95)
-                )
-                .shadow(
-                    color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear,
-                    radius: 8, x: 0, y: 2
-                )
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .stroke(
-                    colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06),
-                    lineWidth: 1
-                )
-        )
+        .background {
+            // Only apply background in dark mode - light mode has no container
+            if colorScheme == .dark {
+                RoundedRectangle(cornerRadius: AppRadius.lg)
+                    .fill(AppColors.surface.opacity(0.15))
+                    .shadow(
+                        color: Color.black.opacity(0.4),
+                        radius: 12, x: 0, y: 4
+                    )
+            }
+        }
         .frame(maxWidth: .infinity)
+        .contentShape(Rectangle()) // Keeps hit testing area intact
         .sheet(isPresented: $showAddProjectSheet) {
             ProjectPickerSheet { project in
                 _ = stackManager.addToStack(project)
@@ -312,9 +291,9 @@ struct ActiveStackSection: View {
                         }
                 }
             }
+            .padding(.horizontal, 2) // Minimal space for hover scale
             .padding(.vertical, 2)
         }
-        .clipped()
     }
 }
 

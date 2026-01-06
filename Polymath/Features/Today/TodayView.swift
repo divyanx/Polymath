@@ -143,10 +143,34 @@ struct TodayView: View {
             .help("Week View")
         }
         .padding(3)
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06))
-        )
+        .background(glassToggleBackground)
+    }
+    
+    @ViewBuilder
+    private var glassToggleBackground: some View {
+        if #available(iOS 26.0, macOS 26.0, *) {
+            // Native Liquid Glass
+            RoundedRectangle(cornerRadius: 10)
+                .glassEffect(
+                    .regular,
+                    in: .rect(cornerRadius: 10)
+                )
+        } else if #available(iOS 15.0, macOS 12.0, *) {
+            // Fallback: Material
+            RoundedRectangle(cornerRadius: 10)
+                .fill(.ultraThinMaterial)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10)
+                        .stroke(Color.white.opacity(0.2), lineWidth: 0.5)
+                )
+        } else {
+            // Older OS fallback
+            RoundedRectangle(cornerRadius: 10)
+                .fill(colorScheme == .dark 
+                    ? Color.white.opacity(0.1)
+                    : Color.black.opacity(0.05)
+                )
+        }
     }
     
     // MARK: - Daily Content
@@ -754,14 +778,13 @@ struct TodayView: View {
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(colorScheme == .dark 
                     ? AppColors.surface.opacity(0.15)
-                    : Color.white.opacity(0.95)
+                    : Color.white  // Fully opaque
                 )
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .stroke(
-                    colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06),
-                    lineWidth: 1
+                .shadow(
+                    color: colorScheme == .dark 
+                        ? Color.black.opacity(0.4)
+                        : Color.black.opacity(0.06),
+                    radius: 12, x: 0, y: 4
                 )
         )
         .onAppear {
@@ -945,14 +968,13 @@ struct TodayView: View {
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(colorScheme == .dark 
                     ? AppColors.surface.opacity(0.15)
-                    : Color.white.opacity(0.95)
+                    : Color.white  // Fully opaque
                 )
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .stroke(
-                    colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06),
-                    lineWidth: 1
+                .shadow(
+                    color: colorScheme == .dark 
+                        ? Color.black.opacity(0.4)
+                        : Color.black.opacity(0.06),
+                    radius: 12, x: 0, y: 4
                 )
         )
     }
@@ -1126,21 +1148,18 @@ struct ScheduleTaskRow: View {
                 .background(
                     RoundedRectangle(cornerRadius: AppRadius.md)
                         .fill(colorScheme == .dark 
-                            ? (task.isCompleted ? AppColors.success.opacity(0.12) : AppColors.surface.opacity(0.25))
-                            : (task.isCompleted ? AppColors.success.opacity(0.08) : Color.white)
+                            ? (task.isCompleted 
+                                ? AppColors.success.opacity(0.12) 
+                                : Color.white.opacity(0.06))
+                            : (task.isCompleted 
+                                ? AppColors.success.opacity(0.08) 
+                                : Color.white)
                         )
                         .shadow(
-                            color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear,
-                            radius: 4, x: 0, y: 2
-                        )
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: AppRadius.md)
-                        .stroke(
-                            colorScheme == .dark 
-                                ? Color.white.opacity(0.08) 
-                                : Color.black.opacity(0.08),
-                            lineWidth: 1
+                            color: colorScheme == .dark 
+                                ? Color.black.opacity(0.3) 
+                                : Color.black.opacity(0.06),
+                            radius: 6, x: 0, y: 2
                         )
                 )
             }

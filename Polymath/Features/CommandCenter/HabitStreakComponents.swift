@@ -50,15 +50,10 @@ struct HabitStreakSection: View {
                     : Color.white.opacity(0.95)
                 )
                 .shadow(
-                    color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear,
-                    radius: 8, x: 0, y: 2
-                )
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .stroke(
-                    colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06),
-                    lineWidth: 1
+                    color: colorScheme == .dark 
+                        ? Color.black.opacity(0.4)
+                        : Color.black.opacity(0.06),
+                    radius: 12, x: 0, y: 4
                 )
         )
         .frame(maxWidth: .infinity)
@@ -182,19 +177,13 @@ struct HabitStreakCard: View {
                     .fill(
                         isCompleted 
                             ? AppColors.success.opacity(colorScheme == .dark ? 0.15 : 0.12)
-                            : (colorScheme == .dark ? AppColors.surface.opacity(0.3) : Color.white.opacity(0.95))
+                            : (colorScheme == .dark ? AppColors.surface.opacity(0.25) : Color.white.opacity(0.95))
                     )
                     .shadow(
-                        color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear,
-                        radius: 6, x: 0, y: 2
-                    )
-                
-                RoundedRectangle(cornerRadius: AppRadius.md)
-                    .stroke(
-                        isCompleted 
-                            ? AppColors.success.opacity(0.3) 
-                            : (colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.08)),
-                        lineWidth: 1
+                        color: colorScheme == .dark 
+                            ? Color.black.opacity(0.3)
+                            : Color.black.opacity(0.04),
+                        radius: 8, x: 0, y: 3
                     )
                 
                 if showCompletionAnimation {

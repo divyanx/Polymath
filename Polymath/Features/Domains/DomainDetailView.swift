@@ -57,7 +57,30 @@ struct DomainDetailView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(AppColors.background)
+        .background(
+            ZStack {
+                // Base background
+                AppColors.background
+                
+                // Gradient that extends from top - darker/more prominent
+                VStack {
+                    LinearGradient(
+                        colors: [
+                            domain.type.accentColor.opacity(0.25),
+                            domain.type.accentColor.opacity(0.12),
+                            domain.type.accentColor.opacity(0.04),
+                            Color.clear
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: 350)
+                    
+                    Spacer()
+                }
+            }
+            .ignoresSafeArea()
+        )
         .navigationTitle(domain.name)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -199,16 +222,6 @@ struct DomainDetailView: View {
             )
         }
         .padding(AppSpacing.lg)
-        .background(
-            LinearGradient(
-                colors: [
-                    domain.type.accentColor.opacity(0.08),
-                    Color.clear
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        )
     }
     
     private func statItem(value: String, label: String, icon: String) -> some View {

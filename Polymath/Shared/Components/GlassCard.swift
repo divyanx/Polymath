@@ -36,10 +36,6 @@ struct GlassCard<Content: View>: View {
         if reduceTransparency {
             RoundedRectangle(cornerRadius: cornerRadius)
                 .fill(colorScheme == .dark ? Color(hex: "1C1C1E") : Color.white)
-                .overlay(
-                    RoundedRectangle(cornerRadius: cornerRadius)
-                        .stroke(colorScheme == .dark ? Color.white.opacity(0.2) : Color.black.opacity(0.1), lineWidth: 1)
-                )
         } else if #available(iOS 26.0, macOS 26.0, *) {
             // ✅ Native Liquid Glass - transparent with tint
             RoundedRectangle(cornerRadius: cornerRadius)
@@ -48,20 +44,41 @@ struct GlassCard<Content: View>: View {
                     in: .rect(cornerRadius: cornerRadius)
                 )
         } else if #available(iOS 15.0, macOS 12.0, *) {
-            // Fallback: ultraThinMaterial (closest to transparent glass)
+            // Fallback: subtle gradient fill - NO borders for cleaner look
             RoundedRectangle(cornerRadius: cornerRadius)
-                .fill(.ultraThinMaterial)
-                .overlay(
-                    RoundedRectangle(cornerRadius: cornerRadius)
-                        .stroke(tint.opacity(0.3), lineWidth: 1)
+                .fill(
+                    colorScheme == .dark
+                        ? LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.08),
+                                Color.white.opacity(0.04)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                        : LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.9),
+                                Color.white.opacity(0.7)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                )
+                .shadow(
+                    color: colorScheme == .dark 
+                        ? Color.black.opacity(0.3) 
+                        : Color.black.opacity(0.08),
+                    radius: 12,
+                    x: 0,
+                    y: 4
                 )
         } else {
-            // iOS 14 fallback
+            // iOS 14 fallback - subtle fill only
             RoundedRectangle(cornerRadius: cornerRadius)
-                .fill(tint.opacity(0.15))
-                .overlay(
-                    RoundedRectangle(cornerRadius: cornerRadius)
-                        .stroke(tint.opacity(0.2), lineWidth: 1)
+                .fill(colorScheme == .dark 
+                    ? Color.white.opacity(0.06) 
+                    : Color.white.opacity(0.8)
                 )
         }
     }
@@ -106,28 +123,22 @@ struct GlassCardElevated<Content: View>: View {
                     in: .rect(cornerRadius: cornerRadius)
                 )
         } else if #available(iOS 15.0, macOS 12.0, *) {
-            // Fallback
+            // Fallback - subtle tinted gradient, no harsh borders
             RoundedRectangle(cornerRadius: cornerRadius)
-                .fill(.ultraThinMaterial)
-                .overlay(
-                    RoundedRectangle(cornerRadius: cornerRadius)
-                        .stroke(
-                            LinearGradient(
-                                colors: [tint.opacity(0.6), tint.opacity(0.2)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 1.5
-                        )
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            tint.opacity(0.15),
+                            tint.opacity(0.08)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
                 )
         } else {
             // iOS 14 fallback
             RoundedRectangle(cornerRadius: cornerRadius)
-                .fill(tint.opacity(0.2))
-                .overlay(
-                    RoundedRectangle(cornerRadius: cornerRadius)
-                        .stroke(tint.opacity(0.4), lineWidth: 1.5)
-                )
+                .fill(tint.opacity(0.12))
         }
     }
 }
@@ -168,11 +179,12 @@ struct GlassCardSubtle<Content: View>: View {
                     in: .rect(cornerRadius: cornerRadius)
                 )
         } else if #available(iOS 15.0, macOS 12.0, *) {
+            // Very subtle fill - almost invisible
             RoundedRectangle(cornerRadius: cornerRadius)
-                .fill(.ultraThinMaterial.opacity(0.5))
+                .fill(tint.opacity(0.05))
         } else {
             RoundedRectangle(cornerRadius: cornerRadius)
-                .fill(tint.opacity(0.08))
+                .fill(tint.opacity(0.04))
         }
     }
 }
