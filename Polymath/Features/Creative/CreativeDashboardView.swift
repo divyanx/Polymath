@@ -70,7 +70,7 @@ struct CreativeDashboardView: View {
         VStack(spacing: AppSpacing.md) {
             HStack {
                 Text("Creative Studio")
-                    .font(AppTypography.callout).fontWeight(.semibold)
+                    .font(AppTypography.headline)
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Spacer()
@@ -106,21 +106,21 @@ struct CreativeDashboardView: View {
     }
     
     private func statCard(value: String, label: String, icon: String) -> some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 6) {
             Image(systemName: icon)
-                .font(AppTypography.subheadline)
+                .font(AppTypography.headline)
                 .foregroundStyle(AppColors.creativeAccent)
             
             Text(value)
-                .font(AppTypography.callout).fontWeight(.bold)
+                .font(AppTypography.title3).fontWeight(.bold)
                 .foregroundStyle(AppColors.textPrimary)
             
             Text(label)
-                .font(AppTypography.caption2)
-                .foregroundStyle(AppColors.textTertiary)
+                .font(AppTypography.footnote)
+                .foregroundStyle(AppColors.textSecondary)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, AppSpacing.sm)
+        .padding(.vertical, AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.sm)
                 .fill(AppColors.creativeAccent.opacity(colorScheme == .dark ? 0.1 : 0.08))
@@ -140,7 +140,7 @@ struct CreativeDashboardView: View {
     private var phasePipelineSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             Text("Creative Pipeline")
-                .font(AppTypography.callout).fontWeight(.semibold)
+                .font(AppTypography.headline)
                 .foregroundStyle(AppColors.textPrimary)
             
             // Phase cards in a horizontal scroll
@@ -149,27 +149,27 @@ struct CreativeDashboardView: View {
                     ForEach(CreativeWorkPhase.allCases.filter { $0 != .published }, id: \.self) { phase in
                         let count = worksByPhase[phase]?.count ?? 0
                         
-                        VStack(spacing: 4) {
+                        VStack(spacing: 6) {
                             ZStack {
                                 Circle()
                                     .fill(AppColors.creativeAccent.opacity(count > 0 ? (colorScheme == .dark ? 0.2 : 0.15) : (colorScheme == .dark ? 0.08 : 0.06)))
-                                    .frame(width: 36, height: 36)
+                                    .frame(width: 44, height: 44)
                                 
                                 Image(systemName: phase.icon)
-                                    .font(AppTypography.subheadline)
+                                    .font(AppTypography.headline)
                                     .foregroundStyle(count > 0 ? AppColors.creativeAccent : AppColors.textTertiary)
                             }
                             
                             Text("\(count)")
-                                .font(AppTypography.caption).fontWeight(.semibold)
+                                .font(AppTypography.callout).fontWeight(.bold)
                                 .foregroundStyle(count > 0 ? AppColors.textPrimary : AppColors.textTertiary)
                             
                             Text(phase.rawValue)
-                                .font(AppTypography.caption2)
-                                .foregroundStyle(AppColors.textTertiary)
+                                .font(AppTypography.footnote)
+                                .foregroundStyle(AppColors.textSecondary)
                                 .lineLimit(1)
                         }
-                        .frame(width: 60)
+                        .frame(width: 80)
                         .padding(.vertical, AppSpacing.xs)
                         .background(
                             RoundedRectangle(cornerRadius: AppRadius.sm)
@@ -215,7 +215,7 @@ struct CreativeDashboardView: View {
         return VStack(alignment: .leading, spacing: AppSpacing.md) {
             HStack {
                 Text(filterPhase != nil ? "\(filterPhase!.rawValue) Works" : "Active Works")
-                    .font(AppTypography.subheadline).fontWeight(.semibold)
+                    .font(AppTypography.headline)
                     .foregroundStyle(AppColors.textPrimary)
                 
                 if filterPhase != nil {

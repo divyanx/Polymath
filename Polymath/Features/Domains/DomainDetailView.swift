@@ -5,6 +5,7 @@ struct DomainDetailView: View {
     let domain: Domain
     
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) private var colorScheme
     @State private var selectedTab: DomainTab = .projects
     
     private var initialTab: DomainTab {
@@ -218,7 +219,16 @@ struct DomainDetailView: View {
             .padding(.vertical, AppSpacing.md)
             .background(
                 RoundedRectangle(cornerRadius: AppRadius.md)
-                    .fill(AppColors.surface.opacity(0.2))
+                    .fill(colorScheme == .dark 
+                        ? AppColors.surface.opacity(0.25)
+                        : Color.white.opacity(0.85)  // More opaque in light mode
+                    )
+                    .shadow(
+                        color: colorScheme == .dark 
+                            ? Color.clear 
+                            : Color.black.opacity(0.04),
+                        radius: 4, x: 0, y: 2
+                    )
             )
         }
         .padding(AppSpacing.lg)
