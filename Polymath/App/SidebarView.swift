@@ -41,7 +41,6 @@ struct SidebarView: View {
                 
                 NavigationLink(value: SidebarSelection.tab(.domains)) {
                     Label("Manage Domains", systemImage: "gear")
-                        .foregroundStyle(AppColors.textSecondary)
                 }
             }
             
@@ -103,6 +102,7 @@ struct SidebarView: View {
         }
     }
 }
+
 
 #Preview {
     NavigationSplitView {

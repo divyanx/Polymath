@@ -1,0 +1,298 @@
+import SwiftUI
+import AVFoundation
+
+// MARK: - Sound Manager
+/// Centralized audio feedback management
+/// Pairs with HapticsManager for multi-sensory experience
+
+@MainActor
+final class SoundManager {
+    static let shared = SoundManager()
+    
+    @AppStorage("soundEnabled") private var soundEnabled = true
+    @AppStorage("soundVolume") private var soundVolume: Double = 0.5
+    
+    private var audioPlayers: [SoundType: AVAudioPlayer] = [:]
+    
+    private init() {
+        configureAudioSession()
+    }
+    
+    // MARK: - Sound Types
+    
+    enum SoundType: String, CaseIterable {
+        // Task sounds
+        case taskComplete = "task_complete"
+        case taskDelete = "task_delete"
+        
+        // Habit sounds
+        case habitComplete = "habit_complete"
+        case habitStreak = "habit_streak"
+        
+        // Timer sounds
+        case timerStart = "timer_start"
+        case timerTick = "timer_tick"
+        case timerComplete = "timer_complete"
+        
+        // UI sounds
+        case buttonTap = "button_tap"
+        case toggle = "toggle"
+        case whoosh = "whoosh"
+        case pop = "pop"
+        
+        // Notifications
+        case success = "success"
+        case warning = "warning"
+        case error = "error"
+        
+        // Level up
+        case levelUp = "level_up"
+        case xpGain = "xp_gain"
+        
+        // Get system sound ID for fallback
+        var systemSoundID: SystemSoundID {
+            switch self {
+            case .taskComplete, .habitComplete, .success:
+                return 1057 // Tweet sent
+            case .taskDelete:
+                return 1155 // Key press delete
+            case .habitStreak, .levelUp:
+                return 1025 // New mail
+            case .timerStart:
+                return 1113 // Begin recording
+            case .timerTick:
+                return 1104 // Tock
+            case .timerComplete:
+                return 1007 // SMS received
+            case .buttonTap, .pop:
+                return 1104 // Tock
+            case .toggle:
+                return 1105 // Tick
+            case .whoosh:
+                return 1001 // Mail sent
+            case .warning:
+                return 1006 // SMS alert
+            case .error:
+                return 1053 // Anticipate
+            case .xpGain:
+                return 1054 // Bloom
+            }
+        }
+    }
+    
+    // MARK: - Audio Session Configuration
+    
+    private func configureAudioSession() {
+        #if os(iOS)
+        do {
+            try AVAudioSession.sharedInstance().setCategory(
+                .ambient,
+                mode: .default,
+                options: [.mixWithOthers]
+            )
+            try AVAudioSession.sharedInstance().setActive(true)
+        } catch {
+            print("Failed to configure audio session: \(error)")
+        }
+        #endif
+    }
+    
+    // MARK: - Play Sound
+    
+    func play(_ sound: SoundType) {
+        guard soundEnabled else { return }
+        
+        // Try to play custom sound, fall back to system sound
+        if let player = loadSound(sound) {
+            player.volume = Float(soundVolume)
+            player.play()
+        } else {
+            playSystemSound(sound)
+        }
+    }
+    
+    /// Play sound with haptic feedback combined
+    func playWithHaptic(_ sound: SoundType, haptic: HapticsManager.HapticType) {
+        play(sound)
+        HapticsManager.shared.play(haptic)
+    }
+    
+    // MARK: - Load Custom Sound
+    
+    private func loadSound(_ sound: SoundType) -> AVAudioPlayer? {
+        // Check cache
+        if let cached = audioPlayers[sound] {
+            cached.currentTime = 0
+            return cached
+        }
+        
+        // Try to load from bundle
+        guard let url = Bundle.main.url(forResource: sound.rawValue, withExtension: "wav") ??
+                        Bundle.main.url(forResource: sound.rawValue, withExtension: "mp3") ??
+                        Bundle.main.url(forResource: sound.rawValue, withExtension: "aiff") else {
+            return nil
+        }
+        
+        do {
+            let player = try AVAudioPlayer(contentsOf: url)
+            player.prepareToPlay()
+            audioPlayers[sound] = player
+            return player
+        } catch {
+            print("Failed to load sound \(sound.rawValue): \(error)")
+            return nil
+        }
+    }
+    
+    // MARK: - System Sound Fallback
+    
+    private func playSystemSound(_ sound: SoundType) {
+        #if os(iOS)
+        AudioServicesPlaySystemSound(sound.systemSoundID)
+        #elseif os(macOS)
+        NSSound.beep()
+        #endif
+    }
+    
+    // MARK: - Preload Sounds
+    
+    func preloadSounds() {
+        // Preload common sounds for reduced latency
+        let commonSounds: [SoundType] = [
+            .taskComplete, .habitComplete, .buttonTap, .success, .xpGain
+        ]
+        
+        for sound in commonSounds {
+            _ = loadSound(sound)
+        }
+    }
+}
+
+// MARK: - Combined Feedback Manager
+
+/// Convenience class that combines haptics and sound
+@MainActor
+final class FeedbackManager {
+    static let shared = FeedbackManager()
+    
+    private init() {}
+    
+    // MARK: - Feedback Presets
+    
+    /// Task completed - the satisfying reward
+    func taskCompleted() {
+        HapticsManager.shared.play(.taskComplete)
+        SoundManager.shared.play(.taskComplete)
+    }
+    
+    /// Habit completed with optional streak bonus
+    func habitCompleted(streak: Int = 0) {
+        if streak >= 7 {
+            HapticsManager.shared.play(.habitStreak)
+            SoundManager.shared.play(.habitStreak)
+        } else {
+            HapticsManager.shared.play(.habitComplete)
+            SoundManager.shared.play(.habitComplete)
+        }
+    }
+    
+    /// Level up celebration
+    func levelUp() {
+        HapticsManager.shared.play(.levelUp)
+        SoundManager.shared.play(.levelUp)
+    }
+    
+    /// XP gained
+    func xpGained() {
+        HapticsManager.shared.play(.xpGain)
+        SoundManager.shared.play(.xpGain)
+    }
+    
+    /// Focus timer started
+    func timerStarted() {
+        HapticsManager.shared.play(.timerStart)
+        SoundManager.shared.play(.timerStart)
+    }
+    
+    /// Focus timer completed
+    func timerCompleted() {
+        HapticsManager.shared.play(.timerComplete)
+        SoundManager.shared.play(.timerComplete)
+    }
+    
+    /// Button tap
+    func buttonTapped() {
+        HapticsManager.shared.play(.buttonTap)
+    }
+    
+    /// Toggle switched
+    func toggled() {
+        HapticsManager.shared.play(.toggle)
+        SoundManager.shared.play(.toggle)
+    }
+    
+    /// Selection changed (pickers, scrolling)
+    func selectionChanged() {
+        HapticsManager.shared.play(.selection)
+    }
+    
+    /// Drag started
+    func dragStarted() {
+        HapticsManager.shared.play(.dragStart)
+    }
+    
+    /// Item snapped to position
+    func snapped() {
+        HapticsManager.shared.play(.snap)
+    }
+    
+    /// Drag dropped
+    func dropped() {
+        HapticsManager.shared.play(.dragDrop)
+        SoundManager.shared.play(.pop)
+    }
+    
+    /// Success notification
+    func success() {
+        HapticsManager.shared.play(.success)
+        SoundManager.shared.play(.success)
+    }
+    
+    /// Warning notification
+    func warning() {
+        HapticsManager.shared.play(.warning)
+        SoundManager.shared.play(.warning)
+    }
+    
+    /// Error notification
+    func error() {
+        HapticsManager.shared.play(.error)
+        SoundManager.shared.play(.error)
+    }
+    
+    /// Delete action
+    func deleted() {
+        HapticsManager.shared.play(.taskDelete)
+        SoundManager.shared.play(.taskDelete)
+    }
+    
+    /// Whoosh - items moving off screen
+    func whoosh() {
+        SoundManager.shared.play(.whoosh)
+    }
+}
+
+// MARK: - SwiftUI View Extension
+
+extension View {
+    /// Add combined feedback on tap
+    func feedback(onTap: @escaping () -> Void = {}) -> some View {
+        self.simultaneousGesture(
+            TapGesture().onEnded { _ in
+                FeedbackManager.shared.buttonTapped()
+                onTap()
+            }
+        )
+    }
+}
+

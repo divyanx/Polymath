@@ -530,11 +530,17 @@ struct TimelineHourRow: View {
             .contentShape(Rectangle())
             .dropDestination(for: TaskTransferable.self) { items, _ in
                 guard let item = items.first else { return false }
+                // Play haptic on drop
+                HapticsManager.shared.play(.dragDrop)
                 onTaskDropped(item.taskID, hour)
                 return true
             } isTargeted: { targeted in
                 withAnimation(.easeInOut(duration: 0.15)) {
                     isDropTargeted = targeted
+                }
+                // Play snap haptic when entering drop zone
+                if targeted {
+                    HapticsManager.shared.play(.dragSnap)
                 }
             }
     }
@@ -648,7 +654,11 @@ struct CompactTaskBlock: View {
     var body: some View {
         taskContent
             .draggable(TaskTransferable(taskID: task.id)) {
-                dragPreview
+                // Play haptic when drag preview appears (drag started)
+                DispatchQueue.main.async {
+                    HapticsManager.shared.play(.dragStart)
+                }
+                return dragPreview
             }
     }
     
@@ -966,6 +976,13 @@ struct SimpleTaskEditSheet: View {
                 task.isCompleted = true
                 task.completedAt = Date()
                 try? modelContext.save()
+                
+                // Play feedback
+                FeedbackManager.shared.taskCompleted()
+                
+                // Award XP
+                XPManager.shared.awardXPForTask(task)
+                
                 dismiss()
             } label: {
                 Label("Mark Complete", systemImage: "checkmark.circle.fill")

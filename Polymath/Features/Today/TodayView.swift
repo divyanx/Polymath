@@ -14,31 +14,64 @@ struct TodayView: View {
     @State private var focusHours: Double = 0
     @State private var showTimelineView = false
     @State private var timeBlockManager: TimeBlockManager?
-    @State private var selectedTask: ProjectTask?
-    @State private var showTaskDetail = false
+    @State private var selectedTaskItem: SelectedTaskItem?
+    
+    // Filter state
+    @State private var selectedContextFilter: ContextTag? = nil
+    @State private var selectedPriorityFilter: Priority? = nil
+    @State private var showCompletedTasks = false
+    @AppStorage("todayViewFilter") private var savedFilter: String = ""
+    
+    // View mode (daily vs weekly)
+    @State private var showWeeklyView = false
     
     // Tasks scheduled for the selected date (with or without specific time)
     private var todaysTasks: [ProjectTask] {
         allTasks.filter { task in
             guard let scheduled = task.scheduledDate else { return false }
-            return Calendar.current.isDate(scheduled, inSameDayAs: selectedDate)
+            let isToday = Calendar.current.isDate(scheduled, inSameDayAs: selectedDate)
+            let passesCompletionFilter = showCompletedTasks || !task.isCompleted
+            return isToday && passesCompletionFilter
         }.sorted { 
             ($0.scheduledStartTime ?? Date.distantFuture) < ($1.scheduledStartTime ?? Date.distantFuture)
+        }
+    }
+    
+    // Filtered tasks based on context and priority
+    private var filteredTasks: [ProjectTask] {
+        todaysTasks.filter { task in
+            // Context filter
+            if let contextFilter = selectedContextFilter {
+                guard task.contextTag == contextFilter else { return false }
+            }
+            // Priority filter
+            if let priorityFilter = selectedPriorityFilter {
+                guard task.priority == priorityFilter else { return false }
+            }
+            return true
         }
     }
     
     // Tasks without any scheduled date (available to schedule)
     private var unscheduledTasks: [ProjectTask] {
         allTasks.filter { task in
-            !task.isCompleted && task.scheduledDate == nil
+            let passesCompletionFilter = !task.isCompleted
+            let passesContextFilter = selectedContextFilter == nil || task.contextTag == selectedContextFilter
+            let passesPriorityFilter = selectedPriorityFilter == nil || task.priority == selectedPriorityFilter
+            return passesCompletionFilter && task.scheduledDate == nil && passesContextFilter && passesPriorityFilter
         }
     }
     
-    // All tasks to show in timeline (today's + unscheduled)
+    // All tasks to show in timeline (today's filtered + unscheduled filtered)
     private var timelineTasks: [ProjectTask] {
-        var result = todaysTasks
+        var result = filteredTasks
         result.append(contentsOf: unscheduledTasks)
         return result
+    }
+    
+    // Check if any filter is active
+    private var hasActiveFilter: Bool {
+        selectedContextFilter != nil || selectedPriorityFilter != nil || showCompletedTasks
     }
     
     private var overdueTasks: [ProjectTask] {
@@ -57,6 +90,68 @@ struct TodayView: View {
     }
     
     var body: some View {
+        Group {
+            if showWeeklyView {
+                WeeklyView()
+            } else {
+                dailyContent
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                viewModeSelector
+            }
+        }
+    }
+    
+    // MARK: - View Mode Selector
+    
+    private var viewModeSelector: some View {
+        HStack(spacing: 4) {
+            Button {
+                withAnimation(.spring(response: 0.3)) {
+                    showWeeklyView = false
+                }
+            } label: {
+                Image(systemName: "calendar.day.timeline.left")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(!showWeeklyView ? Color.white : AppColors.textSecondary)
+                    .frame(width: 32, height: 28)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6)
+                            .fill(!showWeeklyView ? AppColors.careerAccent : Color.clear)
+                    )
+            }
+            .buttonStyle(.plain)
+            .help("Day View")
+            
+            Button {
+                withAnimation(.spring(response: 0.3)) {
+                    showWeeklyView = true
+                }
+            } label: {
+                Image(systemName: "calendar")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(showWeeklyView ? Color.white : AppColors.textSecondary)
+                    .frame(width: 32, height: 28)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6)
+                            .fill(showWeeklyView ? AppColors.careerAccent : Color.clear)
+                    )
+            }
+            .buttonStyle(.plain)
+            .help("Week View")
+        }
+        .padding(3)
+        .background(
+            RoundedRectangle(cornerRadius: 8)
+                .fill(colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06))
+        )
+    }
+    
+    // MARK: - Daily Content
+    
+    private var dailyContent: some View {
         ScrollView {
             VStack(spacing: AppSpacing.lg) {
                 // Header
@@ -85,7 +180,10 @@ struct TodayView: View {
                 endPoint: .bottom
             )
         )
-        .sheet(isPresented: $showAddTask) {
+        .sheet(isPresented: $showAddTask, onDismiss: {
+            // Refresh tasks after adding
+            timeBlockManager?.refreshTasks()
+        }) {
             AddScheduledTaskSheet(selectedDate: selectedDate)
         }
     }
@@ -231,21 +329,24 @@ struct TodayView: View {
     }
     
     private func quickStatCard(icon: String, value: String, label: String, color: Color) -> some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 4) {
             Image(systemName: icon)
-                .font(AppTypography.headline)
+                .font(.system(size: 20))
                 .foregroundStyle(color)
+                .frame(height: 24)
             
             Text(value)
-                .font(AppTypography.callout).fontWeight(.bold)
+                .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(AppColors.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
             
             Text(label)
-                .font(AppTypography.caption2)
+                .font(.system(size: 11))
                 .foregroundStyle(AppColors.textTertiary)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, AppSpacing.md)
+        .frame(height: 80)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
                 .fill(color.opacity(0.1))
@@ -253,28 +354,30 @@ struct TodayView: View {
     }
     
     private var energyCard: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 4) {
             HStack(spacing: 2) {
                 ForEach(1...5, id: \.self) { level in
                     Image(systemName: level <= energyLevel ? "bolt.fill" : "bolt")
-                        .font(AppTypography.caption2)
+                        .font(.system(size: 11))
                         .foregroundStyle(level <= energyLevel ? .yellow : AppColors.textTertiary)
                         .onTapGesture {
                             withAnimation { energyLevel = level }
+                            HapticsManager.shared.play(.selection)
                         }
                 }
             }
+            .frame(height: 24)
             
             Text(energyLabel)
-                .font(AppTypography.caption).fontWeight(.medium)
+                .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(AppColors.textPrimary)
             
             Text("Energy")
-                .font(AppTypography.caption2)
+                .font(.system(size: 11))
                 .foregroundStyle(AppColors.textTertiary)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, AppSpacing.md)
+        .frame(height: 80)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
                 .fill(Color.yellow.opacity(0.1))
@@ -284,23 +387,250 @@ struct TodayView: View {
     // MARK: - Schedule Section
     
     private var scheduleHeaderRow: some View {
-        HStack(spacing: AppSpacing.md) {
-            Text("Schedule")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(AppColors.textPrimary)
-            
-            // View toggle
-            viewModeToggle
+        HStack(spacing: 12) {
+            // Title with count
+            HStack(spacing: 8) {
+                Text("Schedule")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(AppColors.textPrimary)
+                
+                if !filteredTasks.isEmpty {
+                    Text("\(filteredTasks.count)")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(AppColors.textTertiary)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .background(
+                            Capsule()
+                                .fill(colorScheme == .dark ? Color.white.opacity(0.1) : Color.black.opacity(0.06))
+                        )
+                }
+            }
             
             Spacer()
             
-            // Add button
-            addTaskButton
+            // Controls - grouped together
+            HStack(spacing: 8) {
+                viewModeToggle
+                filterMenuButton
+                addTaskButtonCompact
+            }
         }
     }
     
-    private var viewModeToggle: some View {
+    private var addTaskButtonCompact: some View {
+        Button {
+            showAddTask = true
+            HapticsManager.shared.play(.buttonTap)
+        } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 28)
+                .background(
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(AppColors.careerAccent)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+    
+    // MARK: - Filter UI
+    
+    private var filterMenuButton: some View {
+        Menu {
+            // Context filters
+            Section("Context") {
+                ForEach(ContextTag.allCases, id: \.self) { tag in
+                    Button {
+                        withAnimation(.spring(response: 0.3)) {
+                            if selectedContextFilter == tag {
+                                selectedContextFilter = nil
+                            } else {
+                                selectedContextFilter = tag
+                            }
+                        }
+                    } label: {
+                        Label {
+                            Text(tag.rawValue)
+                        } icon: {
+                            Image(systemName: tag.icon)
+                        }
+                        if selectedContextFilter == tag {
+                            Image(systemName: "checkmark")
+                        }
+                    }
+                }
+            }
+            
+            // Priority filters
+            Section("Priority") {
+                ForEach(Priority.allCases, id: \.self) { priority in
+                    Button {
+                        withAnimation(.spring(response: 0.3)) {
+                            if selectedPriorityFilter == priority {
+                                selectedPriorityFilter = nil
+                            } else {
+                                selectedPriorityFilter = priority
+                            }
+                        }
+                    } label: {
+                        HStack {
+                            Circle()
+                                .fill(priority.color)
+                                .frame(width: 8, height: 8)
+                            Text(priority.rawValue)
+                        }
+                        if selectedPriorityFilter == priority {
+                            Image(systemName: "checkmark")
+                        }
+                    }
+                }
+            }
+            
+            Divider()
+            
+            // Show completed toggle
+            Button {
+                withAnimation(.spring(response: 0.3)) {
+                    showCompletedTasks.toggle()
+                }
+            } label: {
+                Label(showCompletedTasks ? "Hide Completed" : "Show Completed", 
+                      systemImage: showCompletedTasks ? "eye.slash" : "eye")
+            }
+            
+            // Clear filters
+            if hasActiveFilter {
+                Button(role: .destructive) {
+                    withAnimation(.spring(response: 0.3)) {
+                        selectedContextFilter = nil
+                        selectedPriorityFilter = nil
+                        showCompletedTasks = false
+                    }
+                } label: {
+                    Label("Clear Filters", systemImage: "xmark.circle")
+                }
+            }
+        } label: {
+            ZStack(alignment: .topTrailing) {
+                Image(systemName: "line.3.horizontal.decrease.circle")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(hasActiveFilter ? AppColors.careerAccent : AppColors.textSecondary)
+                    .frame(width: 32, height: 28)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6)
+                            .fill(hasActiveFilter 
+                                ? AppColors.careerAccent.opacity(0.15)
+                                : (colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06))
+                            )
+                    )
+                    .contentShape(Rectangle())
+                
+                if hasActiveFilter {
+                    Circle()
+                        .fill(AppColors.careerAccent)
+                        .frame(width: 6, height: 6)
+                        .offset(x: 2, y: -2)
+                }
+            }
+        }
+    }
+    
+    private var filterChipsRow: some View {
+        Group {
+            if hasActiveFilter {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        // Active context filter chip
+                        if let context = selectedContextFilter {
+                            filterChip(
+                                label: context.rawValue,
+                                icon: context.icon,
+                                color: context.color
+                            ) {
+                                withAnimation(.spring(response: 0.3)) {
+                                    selectedContextFilter = nil
+                                }
+                            }
+                        }
+                        
+                        // Active priority filter chip
+                        if let priority = selectedPriorityFilter {
+                            filterChip(
+                                label: priority.rawValue,
+                                icon: nil,
+                                color: priority.color
+                            ) {
+                                withAnimation(.spring(response: 0.3)) {
+                                    selectedPriorityFilter = nil
+                                }
+                            }
+                        }
+                        
+                        // Show completed chip
+                        if showCompletedTasks {
+                            filterChip(
+                                label: "Showing Completed",
+                                icon: "checkmark.circle",
+                                color: AppColors.success
+                            ) {
+                                withAnimation(.spring(response: 0.3)) {
+                                    showCompletedTasks = false
+                                }
+                            }
+                        }
+                        
+                        // Clear all button
+                        Button {
+                            withAnimation(.spring(response: 0.3)) {
+                                selectedContextFilter = nil
+                                selectedPriorityFilter = nil
+                                showCompletedTasks = false
+                            }
+                        } label: {
+                            Text("Clear all")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(AppColors.error)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+    }
+    
+    private func filterChip(label: String, icon: String?, color: Color, onRemove: @escaping () -> Void) -> some View {
         HStack(spacing: 4) {
+            if let icon = icon {
+                Image(systemName: icon)
+                    .font(.system(size: 11))
+            }
+            Text(label)
+                .font(.system(size: 12, weight: .medium))
+            
+            Button(action: onRemove) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 9, weight: .bold))
+            }
+            .buttonStyle(.plain)
+        }
+        .foregroundStyle(color)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(
+            Capsule()
+                .fill(color.opacity(0.15))
+        )
+        .overlay(
+            Capsule()
+                .stroke(color.opacity(0.3), lineWidth: 1)
+        )
+    }
+    
+    private var viewModeToggle: some View {
+        HStack(spacing: 0) {
             toggleButton(icon: "list.bullet", isActive: !showTimelineView) {
                 showTimelineView = false
             }
@@ -310,9 +640,10 @@ struct TodayView: View {
         }
         .padding(3)
         .background(
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: 10)
                 .fill(colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06))
         )
+        .fixedSize()
     }
     
     private func toggleButton(icon: String, isActive: Bool, action: @escaping () -> Void) -> some View {
@@ -320,15 +651,17 @@ struct TodayView: View {
             withAnimation(.spring(response: 0.3)) {
                 action()
             }
+            HapticsManager.shared.play(.selection)
         } label: {
             Image(systemName: icon)
-                .font(.system(size: 14, weight: .medium))
+                .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(isActive ? Color.white : AppColors.textSecondary)
                 .frame(width: 32, height: 28)
                 .background(
                     RoundedRectangle(cornerRadius: 6)
                         .fill(isActive ? AppColors.careerAccent : Color.clear)
                 )
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -365,20 +698,55 @@ struct TodayView: View {
     
     @ViewBuilder
     private var listContent: some View {
-        if todaysTasks.isEmpty {
-            emptyScheduleView
+        if filteredTasks.isEmpty {
+            if hasActiveFilter && !todaysTasks.isEmpty {
+                // No tasks match the filter
+                noFilterResultsView
+            } else {
+                emptyScheduleView
+            }
         } else {
-            VStack(spacing: 0) {
-                ForEach(todaysTasks) { task in
-                    ScheduleTaskRow(task: task)
+            VStack(spacing: 4) {
+                ForEach(filteredTasks) { task in
+                    ScheduleTaskRow(task: task) {
+                        selectedTaskItem = SelectedTaskItem(task: task)
+                    }
                 }
             }
         }
     }
     
+    private var noFilterResultsView: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "line.3.horizontal.decrease.circle")
+                .font(.system(size: 32))
+                .foregroundStyle(AppColors.textTertiary)
+            
+            Text("No tasks match filters")
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(AppColors.textSecondary)
+            
+            Button {
+                withAnimation(.spring(response: 0.3)) {
+                    selectedContextFilter = nil
+                    selectedPriorityFilter = nil
+                    showCompletedTasks = false
+                }
+            } label: {
+                Text("Clear Filters")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(AppColors.careerAccent)
+            }
+            .buttonStyle(.plain)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 40)
+    }
+    
     private var scheduleSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             scheduleHeaderRow
+            filterChipsRow
             scheduleContentView
         }
         .padding(AppSpacing.lg)
@@ -410,11 +778,18 @@ struct TodayView: View {
                 timeBlockManager?.refreshTasks()
             }
         }
-        .sheet(isPresented: $showTaskDetail) {
-            if let task = selectedTask {
-                SimpleTaskEditSheet(task: task, selectedDate: selectedDate)
-            }
+        .sheet(item: $selectedTaskItem, onDismiss: {
+            // Refresh tasks after editing
+            timeBlockManager?.refreshTasks()
+        }) { item in
+            SimpleTaskEditSheet(task: item.task, selectedDate: selectedDate)
         }
+    }
+    
+    // Helper struct for sheet item binding
+    struct SelectedTaskItem: Identifiable {
+        let id = UUID()
+        let task: ProjectTask
     }
     
     @ViewBuilder
@@ -425,8 +800,7 @@ struct TodayView: View {
                 tasks: timelineTasks,
                 selectedDate: selectedDate,
                 onTaskTap: { task in
-                    selectedTask = task
-                    showTaskDetail = true
+                    selectedTaskItem = SelectedTaskItem(task: task)
                 }
             )
             .frame(minHeight: 450)
@@ -465,8 +839,7 @@ struct TodayView: View {
                                 manager.quickSchedule(task)
                             },
                             onTap: {
-                                selectedTask = task
-                                showTaskDetail = true
+                                selectedTaskItem = SelectedTaskItem(task: task)
                             }
                         )
                         .frame(width: 200)
@@ -514,38 +887,53 @@ struct TodayView: View {
     
     private var habitsSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
-            HStack {
+            // Header with progress
+            HStack(alignment: .center, spacing: AppSpacing.sm) {
                 Text("Daily Habits")
-                    .font(AppTypography.callout).fontWeight(.semibold)
+                    .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Spacer()
                 
-                // Progress ring
-                ZStack {
-                    Circle()
-                        .stroke(AppColors.surface.opacity(0.3), lineWidth: 3)
-                        .frame(width: 28, height: 28)
+                // Progress indicator - cleaner design
+                HStack(spacing: 6) {
+                    Text("\(completedHabitsCount)/\(todaysHabits.count)")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(AppColors.success)
                     
-                    Circle()
-                        .trim(from: 0, to: todaysHabits.isEmpty ? 0 : Double(completedHabitsCount) / Double(todaysHabits.count))
-                        .stroke(AppColors.success, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                        .frame(width: 28, height: 28)
-                        .rotationEffect(.degrees(-90))
-                    
-                    Text("\(completedHabitsCount)")
-                        .font(AppTypography.caption2).fontWeight(.bold)
-                        .foregroundStyle(AppColors.textSecondary)
+                    // Circular progress
+                    ZStack {
+                        Circle()
+                            .stroke(
+                                colorScheme == .dark ? Color.white.opacity(0.1) : Color.black.opacity(0.08),
+                                lineWidth: 3
+                            )
+                        
+                        Circle()
+                            .trim(from: 0, to: todaysHabits.isEmpty ? 0 : Double(completedHabitsCount) / Double(todaysHabits.count))
+                            .stroke(AppColors.success, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                    }
+                    .frame(width: 24, height: 24)
                 }
             }
             
             if todaysHabits.isEmpty {
-                Text("No habits for today")
-                    .font(AppTypography.footnote)
-                    .foregroundStyle(AppColors.textTertiary)
-                    .padding(.vertical, AppSpacing.md)
+                HStack {
+                    Spacer()
+                    VStack(spacing: 8) {
+                        Image(systemName: "repeat.circle")
+                            .font(.system(size: 28))
+                            .foregroundStyle(AppColors.textTertiary)
+                        Text("No habits for today")
+                            .font(.system(size: 14))
+                            .foregroundStyle(AppColors.textTertiary)
+                    }
+                    .padding(.vertical, AppSpacing.lg)
+                    Spacer()
+                }
             } else {
-                LazyVStack(spacing: AppSpacing.xs) {
+                VStack(spacing: 2) {
                     ForEach(todaysHabits) { habit in
                         TodayHabitRow(habit: habit)
                     }
@@ -555,7 +943,17 @@ struct TodayView: View {
         .padding(AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(AppColors.surface.opacity(0.15))
+                .fill(colorScheme == .dark 
+                    ? AppColors.surface.opacity(0.15)
+                    : Color.white.opacity(0.95)
+                )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .stroke(
+                    colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06),
+                    lineWidth: 1
+                )
         )
     }
     
@@ -653,88 +1051,102 @@ struct TodayView: View {
 
 struct ScheduleTaskRow: View {
     let task: ProjectTask
+    var onTap: (() -> Void)? = nil
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
     
+    private var hasTime: Bool {
+        task.scheduledStartTime != nil
+    }
+    
     var body: some View {
-        HStack(alignment: .top, spacing: AppSpacing.md) {
-            // Time column - fixed width, right aligned
-            VStack(alignment: .trailing, spacing: 2) {
-                if let start = task.scheduledStartTime {
-                    Text(start, style: .time)
-                        .font(AppTypography.caption).fontWeight(.semibold)
-                        .foregroundStyle(AppColors.textSecondary)
-                }
-                
-                if let duration = task.scheduledDuration {
-                    let minutes = Int(duration / 60)
-                    Text("\(minutes)m")
-                        .font(AppTypography.caption2)
-                        .foregroundStyle(AppColors.textTertiary)
-                }
-            }
-            .frame(width: 65, alignment: .trailing)
-            .padding(.top, 4)
-            
-            // Timeline dot - vertically centered with time
-            Circle()
-                .fill(task.isCompleted ? AppColors.success : priorityColor)
-                .frame(width: 10, height: 10)
-                .padding(.top, 6)
-            
-            // Task content card
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(task.title)
-                        .font(AppTypography.subheadline).fontWeight(.medium)
-                        .foregroundStyle(task.isCompleted ? AppColors.textTertiary : AppColors.textPrimary)
-                        .strikethrough(task.isCompleted)
+        HStack(alignment: .center, spacing: AppSpacing.sm) {
+            // Time column - only show if task has scheduled time
+            if hasTime {
+                VStack(alignment: .trailing, spacing: 2) {
+                    if let start = task.scheduledStartTime {
+                        Text(start, style: .time)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(AppColors.textSecondary)
+                    }
                     
-                    if let project = task.project {
-                        Text(project.title)
-                            .font(AppTypography.caption2)
+                    if let duration = task.scheduledDuration {
+                        let minutes = Int(duration / 60)
+                        Text("\(minutes)m")
+                            .font(.system(size: 11))
                             .foregroundStyle(AppColors.textTertiary)
                     }
                 }
-                
-                Spacer()
-                
-                // Complete button - more visible in light mode
-                Button {
-                    toggleComplete()
-                } label: {
-                    Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
-                        .font(AppTypography.title2)
-                        .foregroundStyle(task.isCompleted 
-                            ? AppColors.success 
-                            : (colorScheme == .dark ? AppColors.textTertiary : Color.gray.opacity(0.4))
-                        )
-                }
-                .buttonStyle(.plain)
+                .frame(width: 55, alignment: .trailing)
             }
-            .padding(AppSpacing.md)
-            .background(
-                RoundedRectangle(cornerRadius: AppRadius.md)
-                    .fill(colorScheme == .dark 
-                        ? (task.isCompleted ? AppColors.success.opacity(0.12) : AppColors.surface.opacity(0.25))
-                        : (task.isCompleted ? AppColors.success.opacity(0.08) : Color.white)
-                    )
-                    .shadow(
-                        color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear,
-                        radius: 4, x: 0, y: 2
-                    )
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: AppRadius.md)
-                    .stroke(
-                        colorScheme == .dark 
-                            ? Color.white.opacity(0.08) 
-                            : Color.black.opacity(0.08),
-                        lineWidth: 1
-                    )
-            )
+            
+            // Timeline dot
+            Circle()
+                .fill(task.isCompleted ? AppColors.success : priorityColor)
+                .frame(width: 8, height: 8)
+            
+            // Task content card - tappable
+            Button {
+                onTap?()
+            } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(task.title)
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(task.isCompleted ? AppColors.textTertiary : AppColors.textPrimary)
+                            .strikethrough(task.isCompleted)
+                            .lineLimit(1)
+                        
+                        if let project = task.project {
+                            Text(project.title)
+                                .font(.system(size: 11))
+                                .foregroundStyle(AppColors.textTertiary)
+                                .lineLimit(1)
+                        }
+                    }
+                    
+                    Spacer(minLength: 8)
+                    
+                    // Complete button
+                    Button {
+                        toggleComplete()
+                    } label: {
+                        Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
+                            .font(.system(size: 22))
+                            .foregroundStyle(task.isCompleted 
+                                ? AppColors.success 
+                                : (colorScheme == .dark ? AppColors.textTertiary : Color.gray.opacity(0.4))
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, AppSpacing.md)
+                .padding(.vertical, AppSpacing.sm)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: AppRadius.md)
+                        .fill(colorScheme == .dark 
+                            ? (task.isCompleted ? AppColors.success.opacity(0.12) : AppColors.surface.opacity(0.25))
+                            : (task.isCompleted ? AppColors.success.opacity(0.08) : Color.white)
+                        )
+                        .shadow(
+                            color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear,
+                            radius: 4, x: 0, y: 2
+                        )
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppRadius.md)
+                        .stroke(
+                            colorScheme == .dark 
+                                ? Color.white.opacity(0.08) 
+                                : Color.black.opacity(0.08),
+                            lineWidth: 1
+                        )
+                )
+            }
+            .buttonStyle(.plain)
         }
-        .padding(.bottom, 4)
+        .padding(.vertical, 2)
     }
     
     private var priorityColor: Color {
@@ -747,9 +1159,18 @@ struct ScheduleTaskRow: View {
     }
     
     private func toggleComplete() {
-        task.isCompleted.toggle()
-        task.completedAt = task.isCompleted ? Date() : nil
-        try? modelContext.save()
+        withAnimation(.spring(response: 0.3)) {
+            task.isCompleted.toggle()
+            task.completedAt = task.isCompleted ? Date() : nil
+            try? modelContext.save()
+        }
+        
+        // Play haptic feedback
+        if task.isCompleted {
+            HapticsManager.shared.play(.taskComplete)
+        } else {
+            HapticsManager.shared.play(.selection)
+        }
     }
 }
 
@@ -758,69 +1179,90 @@ struct ScheduleTaskRow: View {
 struct TodayHabitRow: View {
     let habit: Habit
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
-        HStack(spacing: AppSpacing.md) {
+        HStack(spacing: 12) {
             // Habit icon
             Image(systemName: habit.icon)
-                .font(AppTypography.headline)
+                .font(.system(size: 18))
                 .foregroundStyle(AppColors.healthAccent)
-                .frame(width: 24)
+                .frame(width: 28, height: 28)
             
             // Info
             VStack(alignment: .leading, spacing: 2) {
                 Text(habit.name)
-                    .font(AppTypography.footnote).fontWeight(.medium)
+                    .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(habit.isCompletedToday ? AppColors.textTertiary : AppColors.textPrimary)
+                    .strikethrough(habit.isCompletedToday)
+                    .lineLimit(1)
                 
                 if habit.currentStreak > 0 {
-                    HStack(spacing: 2) {
+                    HStack(spacing: 3) {
                         Image(systemName: "flame.fill")
-                            .font(AppTypography.caption2)
+                            .font(.system(size: 10))
                         Text("\(habit.currentStreak) day streak")
-                            .font(AppTypography.caption2)
+                            .font(.system(size: 11))
                     }
                     .foregroundStyle(.orange)
                 }
             }
             
-            Spacer()
+            Spacer(minLength: 8)
             
             // Complete button
             Button {
                 toggleHabitCompletion()
             } label: {
                 Image(systemName: habit.isCompletedToday ? "checkmark.circle.fill" : "circle")
-                    .font(AppTypography.title2)
-                    .foregroundStyle(habit.isCompletedToday ? AppColors.success : AppColors.textTertiary)
+                    .font(.system(size: 24))
+                    .foregroundStyle(habit.isCompletedToday 
+                        ? AppColors.success 
+                        : (colorScheme == .dark ? AppColors.textTertiary : Color.gray.opacity(0.4))
+                    )
             }
             .buttonStyle(.plain)
         }
-        .padding(AppSpacing.sm)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
         .background(
-            RoundedRectangle(cornerRadius: AppRadius.sm)
-                .fill(habit.isCompletedToday ? AppColors.success.opacity(0.08) : Color.clear)
+            RoundedRectangle(cornerRadius: 10)
+                .fill(habit.isCompletedToday 
+                    ? AppColors.success.opacity(0.1) 
+                    : (colorScheme == .dark ? Color.white.opacity(0.03) : Color.gray.opacity(0.03))
+                )
         )
     }
     
     private func toggleHabitCompletion() {
-        if habit.isCompletedToday {
-            // Remove today's completion
-            if let todayCompletion = habit.completions.first(where: { Calendar.current.isDateInToday($0.completedAt) }) {
-                modelContext.delete(todayCompletion)
-                habit.currentStreak = max(0, habit.currentStreak - 1)
+        let wasCompleted = habit.isCompletedToday
+        
+        withAnimation(.spring(response: 0.3)) {
+            if wasCompleted {
+                // Remove today's completion
+                if let todayCompletion = habit.completions.first(where: { Calendar.current.isDateInToday($0.completedAt) }) {
+                    modelContext.delete(todayCompletion)
+                    habit.currentStreak = max(0, habit.currentStreak - 1)
+                }
+            } else {
+                // Add completion
+                let completion = HabitCompletion()
+                completion.habit = habit
+                modelContext.insert(completion)
+                habit.currentStreak += 1
+                if habit.currentStreak > habit.bestStreak {
+                    habit.bestStreak = habit.currentStreak
+                }
             }
-        } else {
-            // Add completion
-            let completion = HabitCompletion()
-            completion.habit = habit
-            modelContext.insert(completion)
-            habit.currentStreak += 1
-            if habit.currentStreak > habit.bestStreak {
-                habit.bestStreak = habit.currentStreak
-            }
+            try? modelContext.save()
         }
-        try? modelContext.save()
+        
+        // Play haptic feedback
+        if !wasCompleted {
+            HapticsManager.shared.play(.habitComplete)
+        } else {
+            HapticsManager.shared.play(.selection)
+        }
     }
 }
 

@@ -57,6 +57,12 @@ final class HabitStreakManager: ObservableObject {
         
         try? modelContext.save()
         
+        // Play haptic/sound feedback
+        FeedbackManager.shared.habitCompleted(streak: habit.currentStreak)
+        
+        // Award XP for habit completion
+        XPManager.shared.awardXPForHabit(habit)
+        
         // Reload data
         loadRecentCompletions()
     }

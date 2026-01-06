@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import SwiftUI
 
 @Model
 final class ProjectTask {
@@ -95,13 +96,13 @@ enum ContextTag: String, CaseIterable, Codable {
         }
     }
     
-    var color: String {
+    var color: Color {
         switch self {
-        case .deepWork: return "purple"
-        case .shallow: return "gray"
-        case .rest: return "green"
-        case .meeting: return "blue"
-        case .errand: return "orange"
+        case .deepWork: return Color.purple
+        case .shallow: return Color.gray
+        case .rest: return Color.green
+        case .meeting: return Color.blue
+        case .errand: return Color.orange
         }
     }
 }

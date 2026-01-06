@@ -30,6 +30,12 @@ struct SettingsView: View {
                 // Accessibility
                 accessibilitySection
                 
+                // Calendar Integration
+                calendarSection
+                
+                // Haptics & Sound
+                feedbackSection
+                
                 // Data
                 dataSection
                 
@@ -171,6 +177,57 @@ struct SettingsView: View {
     // Environment values for accessibility
     @Environment(\.accessibilityReduceMotion) private var reduceMotionEnabled
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparencyEnabled
+    
+    // MARK: - Calendar Section
+    
+    private var calendarSection: some View {
+        Section("Calendar") {
+            CalendarSettingsView()
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+        }
+    }
+    
+    // MARK: - Feedback Section
+    
+    private var feedbackSection: some View {
+        Section("Haptics & Sound") {
+            Toggle(isOn: $hapticsEnabled) {
+                Label("Haptic Feedback", systemImage: "hand.tap")
+            }
+            .onChange(of: hapticsEnabled) { _, _ in
+                if hapticsEnabled {
+                    HapticsManager.shared.play(.success)
+                }
+            }
+            
+            Toggle(isOn: $soundEffectsEnabled) {
+                Label("Sound Effects", systemImage: "speaker.wave.2")
+            }
+            
+            if soundEffectsEnabled {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Sound Volume")
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColors.textSecondary)
+                    
+                    Slider(value: $soundVolume, in: 0...1, step: 0.1) {
+                        Text("Volume")
+                    }
+                    .tint(AppColors.careerAccent)
+                }
+            }
+            
+            // Test feedback button
+            Button {
+                FeedbackManager.shared.taskCompleted()
+            } label: {
+                Label("Test Feedback", systemImage: "play.circle")
+            }
+        }
+    }
+    
+    @AppStorage("soundVolume") private var soundVolume: Double = 0.5
     
     // MARK: - Data Section
     

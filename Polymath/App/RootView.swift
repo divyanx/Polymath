@@ -3,24 +3,53 @@ import SwiftData
 
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
+    @StateObject private var xpManager = XPManager.shared
     @State private var selectedTab: AppTab = .commandCenter
     @State private var showOnboarding = false
     
     var body: some View {
-        Group {
-            #if os(iOS)
-            if UIDevice.current.userInterfaceIdiom == .pad {
-                iPadLayout
-            } else {
-                iPhoneLayout
+        ZStack {
+            Group {
+                #if os(iOS)
+                if UIDevice.current.userInterfaceIdiom == .pad {
+                    iPadLayout
+                } else {
+                    iPhoneLayout
+                }
+                #elseif os(macOS)
+                macOSLayout
+                #endif
             }
-            #elseif os(macOS)
-            macOSLayout
-            #endif
+            
+            // XP Toast overlay
+            if let xpGain = xpManager.recentXPGain {
+                VStack {
+                    XPToastView(info: xpGain)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                    Spacer()
+                }
+                .padding(.top, 60)
+                .zIndex(100)
+            }
+            
+            // Level up celebration overlay
+            if xpManager.showLevelUpAnimation, let levelUp = xpManager.levelUpInfo {
+                Color.black.opacity(0.5)
+                    .ignoresSafeArea()
+                    .onTapGesture {
+                        withAnimation {
+                            xpManager.showLevelUpAnimation = false
+                        }
+                    }
+                
+                LevelUpCelebrationView(info: levelUp)
+                    .transition(.scale.combined(with: .opacity))
+                    .zIndex(101)
+            }
         }
-        .preferredColorScheme(.dark)
         .onAppear {
             checkFirstLaunch()
+            xpManager.configure(with: modelContext)
         }
         .sheet(isPresented: $showOnboarding) {
             OnboardingView(isPresented: $showOnboarding)
@@ -73,16 +102,14 @@ struct RootView: View {
         .tint(AppColors.careerAccent)
     }
     
-    // MARK: - macOS Layout (Sidebar)
+    // MARK: - macOS Layout (Native Sidebar)
     private var macOSLayout: some View {
         NavigationSplitView {
             SidebarView(selectedTab: $selectedTab)
-                .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 240)
         } detail: {
             // Detail is handled by navigationDestination in SidebarView
             CommandCenterView()
         }
-        .navigationSplitViewStyle(.balanced)
         .tint(AppColors.careerAccent)
     }
     
