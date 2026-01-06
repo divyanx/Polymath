@@ -15,6 +15,9 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                // Account & Sync
+                accountSection
+                
                 // General
                 generalSection
                 
@@ -54,6 +57,20 @@ struct SettingsView: View {
             }
         }
         .frame(minWidth: 450, minHeight: 550)
+    }
+    
+    // MARK: - Account Section
+    
+    private var accountSection: some View {
+        Section("Account & Sync") {
+            AuthSettingsView()
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            
+            SyncStatusView()
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+        }
     }
     
     // MARK: - General Section
@@ -233,46 +250,46 @@ struct SettingsView: View {
     
     private var dataSection: some View {
         Section("Data") {
-            NavigationLink {
-                DataManagementView()
-            } label: {
-                Label("Data Management", systemImage: "externaldrive")
-            }
-            
-            // iCloud Sync - Coming Soon
-            HStack {
-                Label("iCloud Sync", systemImage: "icloud")
-                Spacer()
-                Text("Coming Soon")
-                    .font(AppTypography.caption)
-                    .foregroundStyle(AppColors.textTertiary)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(
-                        Capsule()
-                            .fill(AppColors.surface.opacity(0.3))
-                    )
-            }
-            .foregroundStyle(AppColors.textSecondary)
+            DataSettingsView()
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
         }
     }
     
     // MARK: - About Section
+    
+    @State private var showPrivacyPolicy = false
     
     private var aboutSection: some View {
         Section("About") {
             HStack {
                 Text("Version")
                 Spacer()
-                Text("1.0.0")
+                Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0")
                     .foregroundStyle(AppColors.textSecondary)
             }
             
             HStack {
                 Text("Build")
                 Spacer()
-                Text("2024.1")
+                Text(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1")
                     .foregroundStyle(AppColors.textSecondary)
+            }
+            
+            Button {
+                showPrivacyPolicy = true
+            } label: {
+                HStack {
+                    Text("Privacy Policy")
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColors.textTertiary)
+                }
+            }
+            .buttonStyle(.plain)
+            .sheet(isPresented: $showPrivacyPolicy) {
+                PrivacyPolicyView()
             }
             
             Link(destination: URL(string: "https://github.com")!) {

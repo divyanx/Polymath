@@ -91,13 +91,14 @@ final class HapticsManager {
     }
     
     /// Ensure engine is running before playing Core Haptics patterns
+    /// Note: This is called from main actor context, engine start is synchronous but fast
     private func ensureEngineRunning() {
         guard supportsHaptics else { return }
         
         do {
             try hapticEngine?.start()
         } catch {
-            print("Failed to start haptic engine: \(error)")
+            // Engine will restart on next pattern play
         }
     }
     #endif
@@ -265,159 +266,143 @@ final class HapticsManager {
     }
     
     // MARK: - Core Haptics Patterns
+    // These run asynchronously to avoid blocking the main thread
     
-    /// Double pulse for habit completion
+    /// Double pulse for habit completion (async to avoid blocking)
     private func playDoublePulse() {
-        guard supportsHaptics, let engine = hapticEngine else {
-            // Fallback to basic haptics
-            notificationGenerator.notificationOccurred(.success)
-            notificationGenerator.prepare()
-            return
-        }
+        guard supportsHaptics, let engine = hapticEngine else { return }
         
-        // Ensure engine is running
-        ensureEngineRunning()
-        
-        do {
-            let pattern = try CHHapticPattern(events: [
-                CHHapticEvent(eventType: .hapticTransient, parameters: [
-                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
-                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.5)
-                ], relativeTime: 0),
-                CHHapticEvent(eventType: .hapticTransient, parameters: [
-                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.8),
-                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.5)
-                ], relativeTime: 0.1)
-            ], parameters: [])
-            
-            let player = try engine.makePlayer(with: pattern)
-            try player.start(atTime: CHHapticTimeImmediate)
-        } catch {
-            notificationGenerator.notificationOccurred(.success)
+        Task.detached(priority: .userInitiated) {
+            do {
+                try engine.start()
+                let pattern = try CHHapticPattern(events: [
+                    CHHapticEvent(eventType: .hapticTransient, parameters: [
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.5)
+                    ], relativeTime: 0),
+                    CHHapticEvent(eventType: .hapticTransient, parameters: [
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.8),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.5)
+                    ], relativeTime: 0.1)
+                ], parameters: [])
+                
+                let player = try engine.makePlayer(with: pattern)
+                try player.start(atTime: CHHapticTimeImmediate)
+            } catch {
+                // Silently fail - basic haptic already played
+            }
         }
     }
     
-    /// Triple pulse for streak celebration
+    /// Triple pulse for streak celebration (async to avoid blocking)
     private func playTriplePulse() {
-        guard supportsHaptics, let engine = hapticEngine else {
-            mediumImpactGenerator.impactOccurred()
-            mediumImpactGenerator.prepare()
-            return
-        }
+        guard supportsHaptics, let engine = hapticEngine else { return }
         
-        ensureEngineRunning()
-        
-        do {
-            let pattern = try CHHapticPattern(events: [
-                CHHapticEvent(eventType: .hapticTransient, parameters: [
-                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.6),
-                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.4)
-                ], relativeTime: 0),
-                CHHapticEvent(eventType: .hapticTransient, parameters: [
-                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.8),
-                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.5)
-                ], relativeTime: 0.08),
-                CHHapticEvent(eventType: .hapticTransient, parameters: [
-                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
-                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.6)
-                ], relativeTime: 0.16)
-            ], parameters: [])
-            
-            let player = try engine.makePlayer(with: pattern)
-            try player.start(atTime: CHHapticTimeImmediate)
-        } catch {
-            mediumImpactGenerator.impactOccurred()
+        Task.detached(priority: .userInitiated) {
+            do {
+                try engine.start()
+                let pattern = try CHHapticPattern(events: [
+                    CHHapticEvent(eventType: .hapticTransient, parameters: [
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.6),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.4)
+                    ], relativeTime: 0),
+                    CHHapticEvent(eventType: .hapticTransient, parameters: [
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.8),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.5)
+                    ], relativeTime: 0.08),
+                    CHHapticEvent(eventType: .hapticTransient, parameters: [
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.6)
+                    ], relativeTime: 0.16)
+                ], parameters: [])
+                
+                let player = try engine.makePlayer(with: pattern)
+                try player.start(atTime: CHHapticTimeImmediate)
+            } catch {
+                // Silently fail - basic haptic already played
+            }
         }
     }
     
-    /// Celebration pattern for timer complete
+    /// Celebration pattern for timer complete (async to avoid blocking)
     private func playCelebration() {
-        guard supportsHaptics, let engine = hapticEngine else {
-            notificationGenerator.notificationOccurred(.success)
-            notificationGenerator.prepare()
-            return
+        guard supportsHaptics, let engine = hapticEngine else { return }
+        
+        Task.detached(priority: .userInitiated) {
+            do {
+                try engine.start()
+                let pattern = try CHHapticPattern(events: [
+                    CHHapticEvent(eventType: .hapticTransient, parameters: [
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.8)
+                    ], relativeTime: 0),
+                    CHHapticEvent(eventType: .hapticContinuous, parameters: [
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.5),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.3)
+                    ], relativeTime: 0.1, duration: 0.2),
+                    CHHapticEvent(eventType: .hapticTransient, parameters: [
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 1.0)
+                    ], relativeTime: 0.35)
+                ], parameters: [])
+                
+                let player = try engine.makePlayer(with: pattern)
+                try player.start(atTime: CHHapticTimeImmediate)
+            } catch {
+                // Silently fail - basic haptic already played
+            }
         }
+    }
+    
+    /// Epic level up celebration pattern (async to avoid blocking)
+    private func playLevelUpCelebration() {
+        guard supportsHaptics, let engine = hapticEngine else { return }
         
-        ensureEngineRunning()
-        
-        do {
-            let pattern = try CHHapticPattern(events: [
-                // Initial strong hit
-                CHHapticEvent(eventType: .hapticTransient, parameters: [
+        Task.detached(priority: .userInitiated) {
+            do {
+                try engine.start()
+                var events: [CHHapticEvent] = []
+                
+                // Opening burst
+                events.append(CHHapticEvent(eventType: .hapticTransient, parameters: [
                     CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
-                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.8)
-                ], relativeTime: 0),
-                // Rising sequence
-                CHHapticEvent(eventType: .hapticContinuous, parameters: [
-                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.5),
-                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.3)
-                ], relativeTime: 0.1, duration: 0.2),
-                // Final burst
-                CHHapticEvent(eventType: .hapticTransient, parameters: [
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.9)
+                ], relativeTime: 0))
+                
+                // Building rumble
+                events.append(CHHapticEvent(eventType: .hapticContinuous, parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.6),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.2)
+                ], relativeTime: 0.05, duration: 0.3))
+                
+                // Ascending hits
+                for i in 0..<4 {
+                    let time = 0.15 + Double(i) * 0.08
+                    let intensity = Float(0.5 + Double(i) * 0.15)
+                    events.append(CHHapticEvent(eventType: .hapticTransient, parameters: [
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: Float(0.4 + Double(i) * 0.15))
+                    ], relativeTime: time))
+                }
+                
+                // Final explosion
+                events.append(CHHapticEvent(eventType: .hapticTransient, parameters: [
                     CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
                     CHHapticEventParameter(parameterID: .hapticSharpness, value: 1.0)
-                ], relativeTime: 0.35)
-            ], parameters: [])
-            
-            let player = try engine.makePlayer(with: pattern)
-            try player.start(atTime: CHHapticTimeImmediate)
-        } catch {
-            notificationGenerator.notificationOccurred(.success)
-        }
-    }
-    
-    /// Epic level up celebration pattern
-    private func playLevelUpCelebration() {
-        guard supportsHaptics, let engine = hapticEngine else {
-            heavyImpactGenerator.impactOccurred()
-            heavyImpactGenerator.prepare()
-            return
-        }
-        
-        ensureEngineRunning()
-        
-        do {
-            var events: [CHHapticEvent] = []
-            
-            // Opening burst
-            events.append(CHHapticEvent(eventType: .hapticTransient, parameters: [
-                CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
-                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.9)
-            ], relativeTime: 0))
-            
-            // Building rumble
-            events.append(CHHapticEvent(eventType: .hapticContinuous, parameters: [
-                CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.6),
-                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.2)
-            ], relativeTime: 0.05, duration: 0.3))
-            
-            // Ascending hits
-            for i in 0..<4 {
-                let time = 0.15 + Double(i) * 0.08
-                let intensity = Float(0.5 + Double(i) * 0.15)
-                events.append(CHHapticEvent(eventType: .hapticTransient, parameters: [
-                    CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity),
-                    CHHapticEventParameter(parameterID: .hapticSharpness, value: Float(0.4 + Double(i) * 0.15))
-                ], relativeTime: time))
+                ], relativeTime: 0.5))
+                
+                // Trailing rumble
+                events.append(CHHapticEvent(eventType: .hapticContinuous, parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.4),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.1)
+                ], relativeTime: 0.55, duration: 0.2))
+                
+                let pattern = try CHHapticPattern(events: events, parameters: [])
+                let player = try engine.makePlayer(with: pattern)
+                try player.start(atTime: CHHapticTimeImmediate)
+            } catch {
+                // Silently fail - basic haptic already played
             }
-            
-            // Final explosion
-            events.append(CHHapticEvent(eventType: .hapticTransient, parameters: [
-                CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
-                CHHapticEventParameter(parameterID: .hapticSharpness, value: 1.0)
-            ], relativeTime: 0.5))
-            
-            // Trailing rumble
-            events.append(CHHapticEvent(eventType: .hapticContinuous, parameters: [
-                CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.4),
-                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.1)
-            ], relativeTime: 0.55, duration: 0.2))
-            
-            let pattern = try CHHapticPattern(events: events, parameters: [])
-            let player = try engine.makePlayer(with: pattern)
-            try player.start(atTime: CHHapticTimeImmediate)
-        } catch {
-            heavyImpactGenerator.impactOccurred()
         }
     }
     #endif

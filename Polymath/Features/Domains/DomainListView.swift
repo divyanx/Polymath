@@ -10,6 +10,7 @@ struct DomainListView: View {
     @State private var domainToDelete: Domain?
     @State private var showDeleteConfirmation = false
     @State private var searchText = ""
+    @State private var selectedDomain: Domain?
     
     var filteredDomains: [Domain] {
         if searchText.isEmpty {
@@ -19,23 +20,28 @@ struct DomainListView: View {
     }
     
     var body: some View {
-        ScrollView {
-            VStack(spacing: AppSpacing.lg) {
-                // Header
-                header
-                
-                // Domain grid
-                if filteredDomains.isEmpty {
-                    emptyState
-                } else {
-                    domainGrid
+        NavigationStack {
+            ScrollView {
+                LazyVStack(spacing: AppSpacing.lg) {
+                    // Header
+                    header
+                    
+                    // Domain grid
+                    if filteredDomains.isEmpty {
+                        emptyState
+                    } else {
+                        domainGrid
+                    }
                 }
+                .padding(AppSpacing.lg)
             }
-            .padding(AppSpacing.lg)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(AppColors.background)
+            .searchable(text: $searchText, prompt: "Search domains...")
+            .navigationDestination(item: $selectedDomain) { domain in
+                DomainDetailView(domain: domain)
+            }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(AppColors.background)
-        .searchable(text: $searchText, prompt: "Search domains...")
         .sheet(isPresented: $showCreateSheet) {
             DomainFormSheet(mode: .create)
         }
@@ -143,6 +149,7 @@ struct DomainListView: View {
             ForEach(filteredDomains) { domain in
                 DomainCard(
                     domain: domain,
+                    onTap: { selectedDomain = domain },
                     onEdit: { domainToEdit = domain },
                     onDelete: {
                         domainToDelete = domain
@@ -166,6 +173,7 @@ struct DomainListView: View {
 
 struct DomainCard: View {
     let domain: Domain
+    let onTap: () -> Void
     let onEdit: () -> Void
     let onDelete: () -> Void
     
@@ -173,6 +181,15 @@ struct DomainCard: View {
     @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
+        Button {
+            onTap()
+        } label: {
+            cardContent
+        }
+        .buttonStyle(.plain)
+    }
+    
+    private var cardContent: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             // Header
             HStack {
@@ -302,6 +319,7 @@ struct DomainCard: View {
                 isHovered = hovering
             }
         }
+        .contentShape(RoundedRectangle(cornerRadius: AppRadius.lg))
     }
     
     private func statItem(value: String, label: String) -> some View {

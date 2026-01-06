@@ -144,14 +144,113 @@ final class SoundManager {
         }
     }
     
-    // MARK: - System Sound Fallback
+    // MARK: - System Sound Fallback (with volume support)
     
     private func playSystemSound(_ sound: SoundType) {
-        #if os(iOS)
-        AudioServicesPlaySystemSound(sound.systemSoundID)
-        #elseif os(macOS)
-        NSSound.beep()
-        #endif
+        // Generate a simple tone that respects volume setting
+        playSynthesizedSound(for: sound)
+    }
+    
+    // MARK: - Synthesized Sound Generation
+    
+    private var tonePlayer: AVAudioPlayer?
+    
+    private func playSynthesizedSound(for sound: SoundType) {
+        // Get sound parameters based on type
+        let (frequency, duration, waveform): (Double, Double, WaveformType) = {
+            switch sound {
+            case .taskComplete, .habitComplete, .success:
+                return (880, 0.15, .sine) // A5 - bright success
+            case .taskDelete:
+                return (330, 0.1, .sine) // E4 - low delete
+            case .habitStreak, .levelUp:
+                return (1047, 0.2, .sine) // C6 - celebration
+            case .timerStart:
+                return (523, 0.1, .sine) // C5 - start
+            case .timerTick:
+                return (440, 0.05, .sine) // A4 - tick
+            case .timerComplete:
+                return (784, 0.3, .sine) // G5 - complete
+            case .buttonTap, .pop:
+                return (600, 0.05, .sine) // Quick pop
+            case .toggle:
+                return (500, 0.08, .sine) // Toggle
+            case .whoosh:
+                return (200, 0.15, .noise) // Whoosh
+            case .warning:
+                return (392, 0.2, .sine) // G4 - warning
+            case .error:
+                return (262, 0.25, .sine) // C4 - error
+            case .xpGain:
+                return (698, 0.1, .sine) // F5 - XP
+            }
+        }()
+        
+        generateAndPlayTone(frequency: frequency, duration: duration, waveform: waveform)
+    }
+    
+    private enum WaveformType {
+        case sine
+        case noise
+    }
+    
+    private func generateAndPlayTone(frequency: Double, duration: Double, waveform: WaveformType) {
+        let sampleRate: Double = 44100
+        let samples = Int(sampleRate * duration)
+        
+        var audioData = [Float](repeating: 0, count: samples)
+        
+        switch waveform {
+        case .sine:
+            for i in 0..<samples {
+                let t = Double(i) / sampleRate
+                // Sine wave with envelope (fade out)
+                let envelope = 1.0 - (Double(i) / Double(samples))
+                audioData[i] = Float(sin(2.0 * .pi * frequency * t) * envelope)
+            }
+        case .noise:
+            for i in 0..<samples {
+                let envelope = 1.0 - (Double(i) / Double(samples))
+                audioData[i] = Float.random(in: -1...1) * Float(envelope) * 0.3
+            }
+        }
+        
+        // Create audio buffer
+        let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1)!
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples)) else { return }
+        buffer.frameLength = AVAudioFrameCount(samples)
+        
+        if let channelData = buffer.floatChannelData?[0] {
+            for i in 0..<samples {
+                channelData[i] = audioData[i]
+            }
+        }
+        
+        // Convert to Data and play
+        do {
+            let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent("tone_\(UUID().uuidString).wav")
+            
+            // Write WAV file
+            let audioFile = try AVAudioFile(forWriting: tempURL, settings: format.settings)
+            try audioFile.write(from: buffer)
+            
+            // Play with volume control
+            tonePlayer = try AVAudioPlayer(contentsOf: tempURL)
+            tonePlayer?.volume = Float(soundVolume)
+            tonePlayer?.play()
+            
+            // Clean up temp file after a delay
+            DispatchQueue.main.asyncAfter(deadline: .now() + duration + 0.5) {
+                try? FileManager.default.removeItem(at: tempURL)
+            }
+        } catch {
+            // Fallback to system sound if synthesis fails
+            #if os(iOS)
+            AudioServicesPlaySystemSound(1104) // Simple tick
+            #elseif os(macOS)
+            NSSound.beep()
+            #endif
+        }
     }
     
     // MARK: - Preload Sounds

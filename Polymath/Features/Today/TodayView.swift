@@ -177,7 +177,7 @@ struct TodayView: View {
     
     private var dailyContent: some View {
         ScrollView {
-            VStack(spacing: AppSpacing.lg) {
+            VStack(spacing: AppSpacing.md) {
                 // Header
                 headerSection
                 
@@ -195,7 +195,8 @@ struct TodayView: View {
                     overdueSection
                 }
             }
-            .padding(AppSpacing.lg)
+            .padding(.horizontal, AppSpacing.md)
+            .padding(.vertical, AppSpacing.md)
         }
         .background(
             LinearGradient(
@@ -276,7 +277,7 @@ struct TodayView: View {
         let calendar = Calendar.current
         let weekStart = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: selectedDate))!
         
-        return HStack(spacing: 0) {
+        return HStack(spacing: 2) {
             ForEach(0..<7, id: \.self) { dayOffset in
                 let date = calendar.date(byAdding: .day, value: dayOffset, to: weekStart)!
                 let isSelected = calendar.isDate(date, inSameDayAs: selectedDate)
@@ -288,13 +289,13 @@ struct TodayView: View {
                         selectedDate = date
                     }
                 } label: {
-                    VStack(spacing: 4) {
+                    VStack(spacing: 3) {
                         Text(dayLabel(for: date))
-                            .font(AppTypography.caption2).fontWeight(.medium)
+                            .font(.system(size: 10, weight: .medium))
                             .foregroundStyle(isSelected ? .white : AppColors.textTertiary)
                         
                         Text("\(calendar.component(.day, from: date))")
-                            .font(.system(size: 16, weight: isSelected ? .bold : .medium))
+                            .font(.system(size: 15, weight: isSelected ? .bold : .medium))
                             .foregroundStyle(isSelected ? .white : (isToday ? AppColors.careerAccent : AppColors.textPrimary))
                         
                         // Event indicator
@@ -303,7 +304,7 @@ struct TodayView: View {
                             .frame(width: 4, height: 4)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
+                    .padding(.vertical, 6)
                     .background(
                         RoundedRectangle(cornerRadius: 10)
                             .fill(isSelected ? AppColors.careerAccent : Color.clear)
@@ -312,11 +313,6 @@ struct TodayView: View {
                 .buttonStyle(.plain)
             }
         }
-        .padding(4)
-        .background(
-            RoundedRectangle(cornerRadius: 14)
-                .fill(AppColors.surface.opacity(0.15))
-        )
     }
     
     // MARK: - Quick Stats
@@ -1254,34 +1250,35 @@ struct TodayHabitRow: View {
     }
     
     private func toggleHabitCompletion() {
-        let wasCompleted = habit.isCompletedToday
+        // Check completion status once (cache the result)
+        let calendar = Calendar.current
+        let todayCompletion = habit.completions.first { calendar.isDateInToday($0.completedAt) }
+        let wasCompleted = todayCompletion != nil
         
-        withAnimation(.spring(response: 0.3)) {
-            if wasCompleted {
-                // Remove today's completion
-                if let todayCompletion = habit.completions.first(where: { Calendar.current.isDateInToday($0.completedAt) }) {
-                    modelContext.delete(todayCompletion)
-                    habit.currentStreak = max(0, habit.currentStreak - 1)
-                }
-            } else {
-                // Add completion
-                let completion = HabitCompletion()
-                completion.habit = habit
-                modelContext.insert(completion)
-                habit.currentStreak += 1
-                if habit.currentStreak > habit.bestStreak {
-                    habit.bestStreak = habit.currentStreak
-                }
-            }
-            try? modelContext.save()
-        }
-        
-        // Play haptic feedback
-        if !wasCompleted {
-            HapticsManager.shared.play(.habitComplete)
-        } else {
+        // Play haptic IMMEDIATELY (before any DB work)
+        if wasCompleted {
             HapticsManager.shared.play(.selection)
+        } else {
+            HapticsManager.shared.play(.habitComplete)
         }
+        
+        // Do database work outside animation block
+        if wasCompleted {
+            if let completion = todayCompletion {
+                modelContext.delete(completion)
+                habit.currentStreak = max(0, habit.currentStreak - 1)
+            }
+        } else {
+            let completion = HabitCompletion()
+            completion.habit = habit
+            modelContext.insert(completion)
+            habit.currentStreak += 1
+            if habit.currentStreak > habit.bestStreak {
+                habit.bestStreak = habit.currentStreak
+            }
+        }
+        
+        try? modelContext.save()
     }
 }
 

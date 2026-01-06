@@ -141,7 +141,7 @@ struct EmptySlotCard: View {
     
     var body: some View {
         VStack(spacing: 6) {
-            Image(systemName: "plus.circle.dotted")
+            Image(systemName: "plus.circle.fill")
                 .font(AppTypography.title2)
                 .foregroundStyle(isHovered ? AppColors.careerAccent : AppColors.textTertiary)
             

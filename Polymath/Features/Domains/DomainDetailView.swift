@@ -15,6 +15,11 @@ struct DomainDetailView: View {
     @State private var showAddHabit = false
     @State private var showAddSkill = false
     
+    // Delete state - using optional item as trigger
+    @State private var projectToDelete: Project?
+    @State private var habitToDelete: Habit?
+    @State private var skillToDelete: Skill?
+    
     enum DomainTab: String, CaseIterable {
         case overview = "Overview"
         case projects = "Projects"
@@ -58,29 +63,14 @@ struct DomainDetailView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(AppColors.background)
         .background(
-            ZStack {
-                // Base background
-                AppColors.background
-                
-                // Gradient that extends from top - darker/more prominent
-                VStack {
-                    LinearGradient(
-                        colors: [
-                            domain.type.accentColor.opacity(0.25),
-                            domain.type.accentColor.opacity(0.12),
-                            domain.type.accentColor.opacity(0.04),
-                            Color.clear
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    .frame(height: 350)
-                    
-                    Spacer()
-                }
-            }
-            .ignoresSafeArea()
+            // Simple top gradient - renders faster
+            domain.type.accentColor.opacity(0.15)
+                .frame(height: 200)
+                .blur(radius: 60)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .ignoresSafeArea()
         )
         .navigationTitle(domain.name)
         #if os(iOS)
@@ -348,12 +338,41 @@ struct DomainDetailView: View {
                     spacing: AppSpacing.md
                 ) {
                     ForEach(domain.projects) { project in
-                        ProjectCard(project: project, accentColor: domain.type.accentColor)
+                        ProjectCard(
+                            project: project, 
+                            accentColor: domain.type.accentColor,
+                            onDelete: {
+                                projectToDelete = project
+                            }
+                        )
                     }
                 }
             }
         }
         .padding(AppSpacing.lg)
+        .confirmationDialog(
+            "Delete Project?",
+            isPresented: Binding(
+                get: { projectToDelete != nil },
+                set: { if !$0 { projectToDelete = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) {
+                if let project = projectToDelete {
+                    withAnimation {
+                        modelContext.delete(project)
+                        try? modelContext.save()
+                    }
+                }
+                projectToDelete = nil
+            }
+            Button("Cancel", role: .cancel) {
+                projectToDelete = nil
+            }
+        } message: {
+            Text("This will permanently delete the project and all its tasks.")
+        }
     }
     
     // MARK: - Habits Tab
@@ -369,12 +388,41 @@ struct DomainDetailView: View {
             } else {
                 LazyVStack(spacing: AppSpacing.sm) {
                     ForEach(domain.habits) { habit in
-                        HabitRow(habit: habit, accentColor: domain.type.accentColor)
+                        HabitRow(
+                            habit: habit, 
+                            accentColor: domain.type.accentColor,
+                            onDelete: {
+                                habitToDelete = habit
+                            }
+                        )
                     }
                 }
             }
         }
         .padding(AppSpacing.lg)
+        .confirmationDialog(
+            "Delete Habit?",
+            isPresented: Binding(
+                get: { habitToDelete != nil },
+                set: { if !$0 { habitToDelete = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) {
+                if let habit = habitToDelete {
+                    withAnimation {
+                        modelContext.delete(habit)
+                        try? modelContext.save()
+                    }
+                }
+                habitToDelete = nil
+            }
+            Button("Cancel", role: .cancel) {
+                habitToDelete = nil
+            }
+        } message: {
+            Text("This will permanently delete the habit and its history.")
+        }
     }
     
     // MARK: - Skills Tab
@@ -390,12 +438,41 @@ struct DomainDetailView: View {
             } else {
                 LazyVStack(spacing: AppSpacing.sm) {
                     ForEach(domain.skills) { skill in
-                        SkillRow(skill: skill, accentColor: domain.type.accentColor)
+                        SkillRow(
+                            skill: skill, 
+                            accentColor: domain.type.accentColor,
+                            onDelete: {
+                                skillToDelete = skill
+                            }
+                        )
                     }
                 }
             }
         }
         .padding(AppSpacing.lg)
+        .confirmationDialog(
+            "Delete Skill?",
+            isPresented: Binding(
+                get: { skillToDelete != nil },
+                set: { if !$0 { skillToDelete = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) {
+                if let skill = skillToDelete {
+                    withAnimation {
+                        modelContext.delete(skill)
+                        try? modelContext.save()
+                    }
+                }
+                skillToDelete = nil
+            }
+            Button("Cancel", role: .cancel) {
+                skillToDelete = nil
+            }
+        } message: {
+            Text("This will permanently delete the skill and its progress.")
+        }
     }
     
     // MARK: - Empty State
@@ -445,6 +522,7 @@ struct DomainDetailView: View {
 struct ProjectCard: View {
     let project: Project
     let accentColor: Color
+    var onDelete: (() -> Void)? = nil
     @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
@@ -471,6 +549,18 @@ struct ProjectCard: View {
                             .font(AppTypography.caption2)
                     }
                     .foregroundStyle(AppColors.textTertiary)
+                }
+                
+                // Delete button
+                if let onDelete = onDelete {
+                    Button {
+                        onDelete()
+                    } label: {
+                        Image(systemName: "trash")
+                            .font(.system(size: 12))
+                            .foregroundStyle(AppColors.textTertiary)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
             
@@ -545,6 +635,7 @@ struct ProjectCard: View {
 struct HabitRow: View {
     let habit: Habit
     let accentColor: Color
+    var onDelete: (() -> Void)? = nil
     @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
@@ -593,6 +684,18 @@ struct HabitRow: View {
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(accentColor)
             }
+            
+            // Delete button
+            if let onDelete = onDelete {
+                Button {
+                    onDelete()
+                } label: {
+                    Image(systemName: "trash")
+                        .font(.system(size: 12))
+                        .foregroundStyle(AppColors.textTertiary)
+                }
+                .buttonStyle(.plain)
+            }
         }
         .padding(AppSpacing.md)
         .background(
@@ -621,6 +724,7 @@ struct HabitRow: View {
 struct SkillRow: View {
     let skill: Skill
     let accentColor: Color
+    var onDelete: (() -> Void)? = nil
     @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
@@ -660,7 +764,18 @@ struct SkillRow: View {
                     .font(AppTypography.caption2)
                     .foregroundStyle(AppColors.textTertiary)
             }
-            .fixedSize()
+            
+            // Delete button
+            if let onDelete = onDelete {
+                Button {
+                    onDelete()
+                } label: {
+                    Image(systemName: "trash")
+                        .font(.system(size: 12))
+                        .foregroundStyle(AppColors.textTertiary)
+                }
+                .buttonStyle(.plain)
+            }
         }
         .padding(AppSpacing.md)
         .background(
