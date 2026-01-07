@@ -83,18 +83,14 @@ struct ActiveProjectCard: View {
                     ? (isHovered ? AppColors.surface.opacity(0.4) : AppColors.surface.opacity(0.25))
                     : Color.white
                 )
-                .shadow(
-                    color: colorScheme == .dark ? Color.black.opacity(0.4) : Color.clear,
-                    radius: 10, x: 0, y: 4
-                )
                 .overlay(
-                    // Light mode: subtle border instead of shadow (doesn't clip)
+                    // Subtle border for definition (avoids shadow clipping in the horizontal stack)
                     RoundedRectangle(cornerRadius: AppRadius.lg)
                         .stroke(
                             colorScheme == .dark
-                                ? (project.domain?.type.accentColor.opacity(0.2) ?? Color.clear)
+                                ? (project.domain?.type.accentColor.opacity(0.2) ?? Color.white.opacity(0.08))
                                 : Color.black.opacity(0.08),
-                            lineWidth: colorScheme == .dark ? 0 : 1
+                            lineWidth: 1
                         )
                 )
         )
@@ -209,17 +205,19 @@ struct ActiveStackSection: View {
             }
         }
         .padding(AppSpacing.md)
-        .background {
-            // Only apply background in dark mode - light mode has no container
-            if colorScheme == .dark {
-                RoundedRectangle(cornerRadius: AppRadius.lg)
-                    .fill(AppColors.surface.opacity(0.15))
-                    .shadow(
-                        color: Color.black.opacity(0.4),
-                        radius: 12, x: 0, y: 4
-                    )
-            }
-        }
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(colorScheme == .dark
+                    ? AppColors.surface.opacity(0.15)
+                    : Color.white.opacity(0.95)
+                )
+                .shadow(
+                    color: colorScheme == .dark
+                        ? Color.black.opacity(0.4)
+                        : Color.black.opacity(0.06),
+                    radius: 12, x: 0, y: 4
+                )
+        )
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle()) // Keeps hit testing area intact
         .sheet(isPresented: $showAddProjectSheet) {

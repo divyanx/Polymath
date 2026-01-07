@@ -1,5 +1,8 @@
 import SwiftUI
 import SwiftData
+#if os(iOS)
+import UIKit
+#endif
 
 struct CommandCenterView: View {
     @Environment(\.modelContext) private var modelContext
@@ -458,6 +461,14 @@ struct QuickActionButton: View {
     @State private var isHovered = false
     @Environment(\.colorScheme) private var colorScheme
     
+    private var shouldShowShortcut: Bool {
+        #if os(iOS)
+        return UIDevice.current.userInterfaceIdiom != .phone
+        #else
+        return true
+        #endif
+    }
+    
     var body: some View {
         Button(action: action) {
             VStack(spacing: 8) {
@@ -478,7 +489,7 @@ struct QuickActionButton: View {
                     .foregroundStyle(AppColors.textPrimary)
                     .lineLimit(1)
                 
-                if let shortcut = shortcut {
+                if let shortcut = shortcut, shouldShowShortcut {
                     Text(shortcut)
                         .font(AppTypography.caption2)
                         .foregroundStyle(AppColors.textTertiary)
@@ -508,7 +519,7 @@ struct QuickActionButton: View {
                 isHovered = hovering
             }
         }
-        .help("\(title)" + (shortcut != nil ? " (\(shortcut!))" : ""))
+        .help("\(title)" + (shortcut != nil && shouldShowShortcut ? " (\(shortcut!))" : ""))
     }
 }
 

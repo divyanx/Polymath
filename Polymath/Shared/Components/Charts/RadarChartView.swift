@@ -141,16 +141,22 @@ struct RadarPolygon: View {
         Canvas { context, _ in
             let path = dataPath()
             
-            // Create gradient fill
-            let gradient = Gradient(colors: [
-                AppColors.careerAccent.opacity(0.3),
-                AppColors.academicAccent.opacity(0.3)
-            ])
+            let baseColors = dataPoints.map(\.color)
+            let gradientColors = baseColors.isEmpty
+                ? [AppColors.careerAccent, AppColors.academicAccent]
+                : baseColors
+            let normalizedColors = gradientColors.count == 1
+                ? [gradientColors[0], gradientColors[0]]
+                : gradientColors
+            
+            // Create a subtle multi-domain fill so the polygon doesn't imply a single domain color
+            let fillGradient = Gradient(colors: normalizedColors.map { $0.opacity(0.16) })
+            let strokeGradient = Gradient(colors: normalizedColors.map { $0.opacity(0.75) })
             
             context.fill(
                 path,
                 with: .linearGradient(
-                    gradient,
+                    fillGradient,
                     startPoint: CGPoint(x: 0, y: 0),
                     endPoint: CGPoint(x: size, y: size)
                 )
@@ -159,7 +165,11 @@ struct RadarPolygon: View {
             // Stroke the outline
             context.stroke(
                 path,
-                with: .color(AppColors.careerAccent),
+                with: .linearGradient(
+                    strokeGradient,
+                    startPoint: CGPoint(x: 0, y: 0),
+                    endPoint: CGPoint(x: size, y: size)
+                ),
                 style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)
             )
         }
