@@ -9,6 +9,14 @@ import Combine
 final class SyncManager: ObservableObject {
     static let shared = SyncManager()
     
+    // Set to true AFTER configuring CloudKit in Xcode:
+    // Target → Signing & Capabilities → + iCloud → Check CloudKit → Add Container
+    #if DEBUG
+    static let isCloudKitEnabled = false  // Disable in Debug to avoid lag
+    #else
+    static let isCloudKitEnabled = true   // Enable in Release for production
+    #endif
+    
     @Published var syncStatus: SyncStatus = .unknown
     @Published var lastSyncDate: Date?
     @Published var isSyncing = false
@@ -70,40 +78,68 @@ final class SyncManager: ObservableObject {
         }
     }
     
+    @Published private(set) var isCheckingStatus = false
     private var cancellables = Set<AnyCancellable>()
+    private var hasStartedChecking = false
     
     private init() {
-        checkAccountStatus()
-        observeAccountChanges()
+        // Don't do any CloudKit operations in init - they block!
+        // Status will be checked lazily when the view appears
+        syncStatus = .unknown
     }
     
-    // MARK: - Check Account Status
+    // MARK: - Check Account Status (call from view's onAppear)
     
-    func checkAccountStatus() {
-        Task { @MainActor [weak self] in
-            guard let self = self else { return }
-            
+    func checkAccountStatusIfNeeded() {
+        // Skip if CloudKit is disabled
+        guard Self.isCloudKitEnabled else {
+            syncStatus = .unavailable
+            isCheckingStatus = false
+            return
+        }
+        
+        // Only check once per app session
+        guard !hasStartedChecking else { return }
+        hasStartedChecking = true
+        isCheckingStatus = true
+        
+        // Run on background thread to avoid blocking UI
+        Task.detached(priority: .utility) {
             do {
-                let status = try await CKContainer.default().accountStatus()
+                // This will throw if CloudKit entitlements are not configured
+                let container = CKContainer.default()
+                let status = try await container.accountStatus()
                 
-                switch status {
-                case .available:
-                    self.syncStatus = .available
-                    self.error = nil
-                case .noAccount:
-                    self.syncStatus = .noAccount
-                    self.error = .noAccount
-                case .restricted:
-                    self.syncStatus = .restricted
-                case .couldNotDetermine:
-                    self.syncStatus = .unknown
-                case .temporarilyUnavailable:
-                    self.syncStatus = .unavailable
-                @unknown default:
-                    self.syncStatus = .unknown
+                await MainActor.run { [weak self] in
+                    guard let self = self else { return }
+                    self.isCheckingStatus = false
+                    
+                    switch status {
+                    case .available:
+                        self.syncStatus = .available
+                        self.error = nil
+                        // Start observing changes only after successful check
+                        self.observeAccountChanges()
+                    case .noAccount:
+                        self.syncStatus = .noAccount
+                        self.error = .noAccount
+                    case .restricted:
+                        self.syncStatus = .restricted
+                    case .couldNotDetermine:
+                        self.syncStatus = .unknown
+                    case .temporarilyUnavailable:
+                        self.syncStatus = .unavailable
+                    @unknown default:
+                        self.syncStatus = .unknown
+                    }
                 }
             } catch {
-                print("CloudKit account status error: \(error)")
+                // CloudKit not configured or other error - show as unavailable
+                await MainActor.run { [weak self] in
+                    self?.isCheckingStatus = false
+                    self?.syncStatus = .unavailable
+                    self?.error = .unknown(error)
+                }
             }
         }
     }
@@ -112,11 +148,20 @@ final class SyncManager: ObservableObject {
     
     private func observeAccountChanges() {
         NotificationCenter.default.publisher(for: .CKAccountChanged)
-            .receive(on: DispatchQueue.main)
+            .debounce(for: .seconds(1), scheduler: DispatchQueue.main) // Debounce rapid changes
             .sink { [weak self] _ in
-                self?.checkAccountStatus()
+                // Reset and recheck
+                self?.hasStartedChecking = false
+                self?.checkAccountStatusIfNeeded()
             }
             .store(in: &cancellables)
+    }
+    
+    // Force refresh (for pull-to-refresh or manual retry)
+    func forceRefresh() {
+        hasStartedChecking = false
+        syncStatus = .unknown
+        checkAccountStatusIfNeeded()
     }
     
     // MARK: - Trigger Manual Sync
@@ -136,8 +181,6 @@ final class SyncManager: ObservableObject {
 // MARK: - Sync Status View
 
 struct SyncStatusView: View {
-    @ObservedObject private var syncManager = SyncManager.shared
-    @ObservedObject private var authManager = AuthManager.shared
     @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
@@ -157,20 +200,19 @@ struct SyncStatusView: View {
                 // Status indicator
                 HStack(spacing: 6) {
                     Circle()
-                        .fill(syncManager.syncStatus.color)
+                        .fill(SyncManager.isCloudKitEnabled ? Color.green : Color.gray)
                         .frame(width: 8, height: 8)
-                    
-                    Text(syncManager.syncStatus.description)
+                    Text(SyncManager.isCloudKitEnabled ? "Enabled" : "Disabled")
                         .font(.system(size: 12))
                         .foregroundStyle(AppColors.textSecondary)
                 }
             }
             
-            // Content based on auth state
-            if authManager.isAuthenticated {
-                syncEnabledView
+            // Content
+            if SyncManager.isCloudKitEnabled {
+                enabledContent
             } else {
-                signInRequiredView
+                disabledContent
             }
         }
         .padding()
@@ -184,63 +226,31 @@ struct SyncStatusView: View {
         )
     }
     
-    private var syncEnabledView: some View {
-        VStack(alignment: .leading, spacing: 12) {
+    private var disabledContent: some View {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(AppColors.success)
-                Text("Your data syncs automatically across all devices")
+                Image(systemName: "info.circle")
+                    .foregroundStyle(.orange)
+                Text("iCloud sync is disabled")
                     .font(.system(size: 14))
                     .foregroundStyle(AppColors.textSecondary)
             }
             
-            if let lastSync = syncManager.lastSyncDate {
-                Text("Last synced: \(lastSync.formatted(date: .abbreviated, time: .shortened))")
-                    .font(.system(size: 12))
-                    .foregroundStyle(AppColors.textTertiary)
-            }
-            
-            Button {
-                Task {
-                    await syncManager.triggerSync()
-                }
-            } label: {
-                HStack {
-                    if syncManager.isSyncing {
-                        ProgressView()
-                            .scaleEffect(0.7)
-                    } else {
-                        Image(systemName: "arrow.triangle.2.circlepath")
-                    }
-                    Text("Sync Now")
-                }
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(AppColors.careerAccent)
-            }
-            .buttonStyle(.plain)
-            .disabled(syncManager.isSyncing)
-            
-            if let error = syncManager.error {
-                Text(error.localizedDescription)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.orange)
-            }
+            Text("Your data is stored locally on this device only.")
+                .font(.system(size: 12))
+                .foregroundStyle(AppColors.textTertiary)
         }
     }
     
-    private var signInRequiredView: some View {
+    private var enabledContent: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
-                Text("Sign in required for sync")
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(AppColors.success)
+                Text("Your data syncs automatically across devices")
                     .font(.system(size: 14))
                     .foregroundStyle(AppColors.textSecondary)
             }
-            
-            Text("Sign in with Apple to sync your data across all your devices.")
-                .font(.system(size: 12))
-                .foregroundStyle(AppColors.textTertiary)
         }
     }
 }

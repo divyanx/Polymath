@@ -2,6 +2,15 @@ import SwiftUI
 import SwiftData
 import Combine
 
+// MARK: - Cached DateFormatter
+private enum TimeBlockManagerFormatter {
+    static let timeFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "h:mm a"
+        return f
+    }()
+}
+
 // MARK: - Time Block Manager
 /// Manages scheduling, drag-and-drop, and conflict resolution for time blocks
 
@@ -268,9 +277,7 @@ class TimeBlockManager: ObservableObject {
     }
     
     func formatTime(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "h:mm a"
-        return formatter.string(from: date)
+        TimeBlockManagerFormatter.timeFormatter.string(from: date)
     }
     
     func formatDuration(_ interval: TimeInterval) -> String {

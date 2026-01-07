@@ -26,9 +26,12 @@ final class CalendarManager: ObservableObject {
     @AppStorage("selectedCalendarID") private var selectedCalendarIDStorage: String = ""
     
     private init() {
-        checkAuthorizationStatus()
+        // Load saved settings immediately (fast)
         syncEnabled = calendarSyncEnabledStorage
         selectedCalendarIdentifier = selectedCalendarIDStorage.isEmpty ? nil : selectedCalendarIDStorage
+        
+        // Check authorization status (synchronous but fast)
+        checkAuthorizationStatus()
     }
     
     // MARK: - Authorization
@@ -44,7 +47,7 @@ final class CalendarManager: ObservableObject {
         authorizationStatus = EKEventStore.authorizationStatus(for: .event)
         #endif
         
-        if authorizationStatus == .authorized {
+        if authorizationStatus == .fullAccess || authorizationStatus == .authorized {
             loadCalendars()
         }
     }
@@ -151,7 +154,7 @@ final class CalendarManager: ObservableObject {
     // MARK: - Import Events from Calendar
     
     func fetchEvents(from startDate: Date, to endDate: Date) -> [EKEvent] {
-        guard authorizationStatus == .authorized else { return [] }
+        guard authorizationStatus == .fullAccess || authorizationStatus == .authorized else { return [] }
         
         let predicate = eventStore.predicateForEvents(
             withStart: startDate,
@@ -334,7 +337,7 @@ struct CalendarSettingsView: View {
             // Authorization status
             authorizationSection
             
-            if calendarManager.authorizationStatus == .authorized {
+            if calendarManager.authorizationStatus == .fullAccess || calendarManager.authorizationStatus == .authorized {
                 // Calendar selection
                 calendarSelectionSection
                 
@@ -372,11 +375,20 @@ struct CalendarSettingsView: View {
                 }
                 .buttonStyle(.plain)
                 
-            case .authorized:
+            case .fullAccess, .authorized:
                 HStack {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(AppColors.success)
                     Text("Calendar Connected")
+                        .font(.system(size: 14))
+                        .foregroundStyle(AppColors.textSecondary)
+                }
+                
+            case .writeOnly:
+                HStack {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(AppColors.success)
+                    Text("Calendar Connected (Write Only)")
                         .font(.system(size: 14))
                         .foregroundStyle(AppColors.textSecondary)
                 }

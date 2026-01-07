@@ -305,10 +305,7 @@ struct SignInWithAppleButtonViewRepresentable: NSViewRepresentable {
 // MARK: - Auth Settings View
 
 struct AuthSettingsView: View {
-    @ObservedObject private var authManager = AuthManager.shared
     @Environment(\.colorScheme) private var colorScheme
-    @State private var showDeleteConfirmation = false
-    @State private var showSignOutConfirmation = false
     
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.lg) {
@@ -323,12 +320,11 @@ struct AuthSettingsView: View {
                     .foregroundStyle(AppColors.textPrimary)
             }
             
-            if authManager.isAuthenticated {
-                // Signed in state
-                signedInView
+            // Show disabled state when CloudKit is off
+            if SyncManager.isCloudKitEnabled {
+                signInContent
             } else {
-                // Sign in prompt
-                signInPromptView
+                disabledContent
             }
         }
         .padding()
@@ -340,98 +336,33 @@ struct AuthSettingsView: View {
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .stroke(colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.05), lineWidth: 1)
         )
-        .confirmationDialog("Sign Out?", isPresented: $showSignOutConfirmation) {
-            Button("Sign Out", role: .destructive) {
-                authManager.signOut()
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Your data will remain on this device but won't sync to other devices.")
-        }
-        .confirmationDialog("Delete Account?", isPresented: $showDeleteConfirmation) {
-            Button("Delete Account", role: .destructive) {
-                Task {
-                    _ = await authManager.deleteAccount()
-                }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("This will delete your account and all synced data. This action cannot be undone.")
-        }
     }
     
-    private var signedInView: some View {
-        VStack(alignment: .leading, spacing: 12) {
+    private var disabledContent: some View {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    if let name = authManager.userName {
-                        Text(name)
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(AppColors.textPrimary)
-                    }
-                    
-                    if let email = authManager.userEmail {
-                        Text(email)
-                            .font(.system(size: 13))
-                            .foregroundStyle(AppColors.textSecondary)
-                    }
-                    
-                    HStack(spacing: 4) {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 12))
-                            .foregroundStyle(AppColors.success)
-                        Text("Signed in with Apple")
-                            .font(.system(size: 12))
-                            .foregroundStyle(AppColors.textTertiary)
-                    }
-                }
-                
-                Spacer()
-                
-                Image(systemName: "applelogo")
-                    .font(.system(size: 24))
-                    .foregroundStyle(AppColors.textSecondary)
-            }
-            
-            Divider()
-            
-            // iCloud sync status
-            HStack {
-                Image(systemName: "icloud.fill")
-                    .foregroundStyle(AppColors.careerAccent)
-                Text("iCloud Sync Enabled")
+                Image(systemName: "info.circle")
+                    .foregroundStyle(.orange)
+                Text("Sign in is disabled")
                     .font(.system(size: 14))
                     .foregroundStyle(AppColors.textSecondary)
             }
             
-            Divider()
+            Text("Enable CloudKit sync in the app settings to sign in with Apple and sync data across devices.")
+                .font(.system(size: 12))
+                .foregroundStyle(AppColors.textTertiary)
             
-            // Actions
-            HStack(spacing: 16) {
-                Button {
-                    showSignOutConfirmation = true
-                } label: {
-                    Text("Sign Out")
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(AppColors.textSecondary)
-                }
-                .buttonStyle(.plain)
-                
-                Spacer()
-                
-                Button {
-                    showDeleteConfirmation = true
-                } label: {
-                    Text("Delete Account")
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(.red)
-                }
-                .buttonStyle(.plain)
+            HStack(spacing: 4) {
+                Image(systemName: "iphone")
+                    .font(.system(size: 12))
+                Text("Your data is stored locally on this device")
+                    .font(.system(size: 12))
             }
+            .foregroundStyle(AppColors.textTertiary)
         }
     }
     
-    private var signInPromptView: some View {
+    private var signInContent: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Sign in to sync your data across all your devices.")
                 .font(.system(size: 14))
@@ -442,13 +373,8 @@ struct AuthSettingsView: View {
                 style: colorScheme == .dark ? .white : .black
             )
             .frame(height: 44)
+            .frame(maxWidth: 280)
             .clipShape(RoundedRectangle(cornerRadius: 8))
-            
-            if let error = authManager.error {
-                Text(error.localizedDescription)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.red)
-            }
             
             Text("Your data is stored securely in iCloud and synced automatically.")
                 .font(.system(size: 11))

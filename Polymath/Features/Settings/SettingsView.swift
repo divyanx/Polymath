@@ -12,64 +12,79 @@ struct SettingsView: View {
     @AppStorage("hapticsEnabled") private var hapticsEnabled = true
     @AppStorage("appTheme") private var appTheme = 0 // 0: System, 1: Light, 2: Dark
     
+    // Computed color scheme that updates when appTheme changes
+    private var currentColorScheme: ColorScheme? {
+        switch appTheme {
+        case 1: return .light
+        case 2: return .dark
+        default: return nil // System
+        }
+    }
+    
     var body: some View {
         NavigationStack {
-            Form {
-                // Account & Sync
-                accountSection
-                
-                // General
-                generalSection
-                
-                // Notifications
-                notificationsSection
-                
-                // Focus Mode
-                focusModeSection
-                
-                // Display
-                displaySection
-                
-                // Accessibility
-                accessibilitySection
-                
-                // Calendar Integration
-                calendarSection
-                
-                // Haptics & Sound
-                feedbackSection
-                
-                // Data
-                dataSection
-                
-                // About
-                aboutSection
-            }
-            .formStyle(.grouped)
-            .navigationTitle("Settings")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+            settingsForm
+                .navigationTitle("Settings")
+                #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+                #endif
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }
+                    }
                 }
-            }
         }
         .frame(minWidth: 450, minHeight: 550)
+        .preferredColorScheme(currentColorScheme) // Apply theme to Settings window
+    }
+    
+    // MARK: - Settings Form
+    private var settingsForm: some View {
+        Form {
+            // Account & Sync
+            accountSection
+            
+            // General
+            generalSection
+            
+            // Notifications
+            notificationsSection
+            
+            // Focus Mode
+            focusModeSection
+            
+            // Display
+            displaySection
+            
+            // Accessibility
+            accessibilitySection
+            
+            // Calendar Integration
+            calendarSection
+            
+            // Haptics & Sound
+            feedbackSection
+            
+            // Data
+            dataSection
+            
+            // About
+            aboutSection
+        }
+        .formStyle(.grouped)
     }
     
     // MARK: - Account Section
+    // Now lightweight - no CloudKit access in dev mode
     
     private var accountSection: some View {
         Section("Account & Sync") {
-            AuthSettingsView()
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-            
-            SyncStatusView()
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
+            VStack(spacing: 16) {
+                AuthSettingsView()
+                SyncStatusView()
+            }
+            .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+            .listRowBackground(Color.clear)
         }
     }
     
@@ -197,11 +212,31 @@ struct SettingsView: View {
     
     // MARK: - Calendar Section
     
+    @State private var showCalendarDetails = false
+    
     private var calendarSection: some View {
         Section("Calendar") {
-            CalendarSettingsView()
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
+            if showCalendarDetails {
+                CalendarSettingsView()
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            } else {
+                Button {
+                    showCalendarDetails = true
+                } label: {
+                    HStack {
+                        Image(systemName: "calendar")
+                            .foregroundStyle(AppColors.careerAccent)
+                        Text("Tap to load calendar settings...")
+                            .foregroundStyle(AppColors.textSecondary)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption)
+                            .foregroundStyle(AppColors.textTertiary)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
     
@@ -248,11 +283,31 @@ struct SettingsView: View {
     
     // MARK: - Data Section
     
+    @State private var showDataDetails = false
+    
     private var dataSection: some View {
         Section("Data") {
-            DataSettingsView()
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
+            if showDataDetails {
+                DataSettingsView()
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            } else {
+                Button {
+                    showDataDetails = true
+                } label: {
+                    HStack {
+                        Image(systemName: "externaldrive")
+                            .foregroundStyle(AppColors.careerAccent)
+                        Text("Tap to load data settings...")
+                            .foregroundStyle(AppColors.textSecondary)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption)
+                            .foregroundStyle(AppColors.textTertiary)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
     

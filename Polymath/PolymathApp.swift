@@ -8,6 +8,16 @@ struct PolymathApp: App {
     // Set to true for development with sample data
     private static let useDevelopmentData = true
     
+    // CloudKit is automatically disabled in Debug builds (to avoid lag)
+    // and enabled in Release builds (for production)
+    // Make sure to configure CloudKit in Xcode before Release:
+    // Target → Signing & Capabilities → + iCloud → Check CloudKit → Add Container
+    #if DEBUG
+    private static let enableCloudKitSync = false
+    #else
+    private static let enableCloudKitSync = true
+    #endif
+    
     init() {
         do {
             let schema = Schema([
@@ -31,18 +41,14 @@ struct PolymathApp: App {
             let modelConfiguration = ModelConfiguration(
                 schema: schema,
                 isStoredInMemoryOnly: false,
-                cloudKitDatabase: .automatic // Enable CloudKit sync
+                cloudKitDatabase: Self.enableCloudKitSync ? .automatic : .none
             )
             
             modelContainer = try ModelContainer(
                 for: schema,
                 configurations: [modelConfiguration]
             )
-            
-            // Populate sample data for development
-            if Self.useDevelopmentData {
-                Self.populateSampleDataIfNeeded(container: modelContainer)
-            }
+            // Sample data population handled in ThemedRootView.task{}
         } catch {
             fatalError("Could not initialize ModelContainer: \(error)")
         }
@@ -50,7 +56,10 @@ struct PolymathApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ThemedRootView()
+            ThemedRootView(
+                container: modelContainer,
+                useDevelopmentData: Self.useDevelopmentData
+            )
         }
         .modelContainer(modelContainer)
         #if os(macOS)
@@ -66,7 +75,7 @@ struct PolymathApp: App {
     }
     
     @MainActor
-    private static func populateSampleDataIfNeeded(container: ModelContainer) {
+    static func populateSampleDataIfNeeded(container: ModelContainer) {
         let context = container.mainContext
         
         // Check if data already exists
@@ -141,11 +150,24 @@ struct PolymathApp: App {
 // MARK: - Themed Root View
 
 struct ThemedRootView: View {
+    let container: ModelContainer
+    let useDevelopmentData: Bool
+    
     @AppStorage("appTheme") private var appTheme = 0 // 0: System, 1: Light, 2: Dark
+    @State private var hasInitializedData = false
     
     var body: some View {
         RootView()
             .preferredColorScheme(colorScheme)
+            .task {
+                // Defer sample data work to AFTER first frame renders
+                guard !hasInitializedData else { return }
+                hasInitializedData = true
+                
+                if useDevelopmentData {
+                    PolymathApp.populateSampleDataIfNeeded(container: container)
+                }
+            }
     }
     
     private var colorScheme: ColorScheme? {

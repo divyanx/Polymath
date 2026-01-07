@@ -2,6 +2,21 @@ import SwiftUI
 import SwiftData
 import UniformTypeIdentifiers
 
+// MARK: - Cached DateFormatters
+private enum TimeBlockFormatters {
+    static let timeFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "h:mm a"
+        return f
+    }()
+    
+    static let compactTimeFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "h:mm"
+        return f
+    }()
+}
+
 // MARK: - Time Block View
 /// A draggable time block representing a scheduled task
 
@@ -10,10 +25,20 @@ struct TimeBlockView: View {
     let hourHeight: CGFloat
     let onTap: () -> Void
     let onDragEnd: (CGFloat) -> Void
+    // Pre-computed to avoid relationship faults
+    let cachedAccentColor: Color
     
     @Environment(\.colorScheme) private var colorScheme
     @State private var isDragging = false
     @State private var dragOffset: CGFloat = 0
+    
+    init(task: ProjectTask, hourHeight: CGFloat, onTap: @escaping () -> Void, onDragEnd: @escaping (CGFloat) -> Void) {
+        self.task = task
+        self.hourHeight = hourHeight
+        self.onTap = onTap
+        self.onDragEnd = onDragEnd
+        self.cachedAccentColor = task.project?.domain?.type.accentColor ?? AppColors.careerAccent
+    }
     
     private var blockHeight: CGFloat {
         guard let duration = task.scheduledDuration else { return hourHeight / 2 }
@@ -21,7 +46,7 @@ struct TimeBlockView: View {
     }
     
     private var accentColor: Color {
-        task.project?.domain?.type.accentColor ?? AppColors.careerAccent
+        cachedAccentColor
     }
     
     var body: some View {
@@ -126,9 +151,7 @@ struct TimeBlockView: View {
     }
     
     private func formatTime(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "h:mm a"
-        return formatter.string(from: date)
+        TimeBlockFormatters.timeFormatter.string(from: date)
     }
     
     private func formatDuration(_ interval: TimeInterval) -> String {
@@ -189,9 +212,7 @@ struct TimeSlotView: View {
     }
     
     private func formatTime(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "h:mm"
-        return formatter.string(from: date)
+        TimeBlockFormatters.compactTimeFormatter.string(from: date)
     }
 }
 
@@ -202,12 +223,21 @@ struct UnscheduledTaskCard: View {
     let task: ProjectTask
     let onSchedule: () -> Void
     let onTap: () -> Void
+    // Pre-computed to avoid relationship faults
+    let cachedAccentColor: Color
     
     @Environment(\.colorScheme) private var colorScheme
     @State private var isDragging = false
     
+    init(task: ProjectTask, onSchedule: @escaping () -> Void, onTap: @escaping () -> Void) {
+        self.task = task
+        self.onSchedule = onSchedule
+        self.onTap = onTap
+        self.cachedAccentColor = task.project?.domain?.type.accentColor ?? AppColors.careerAccent
+    }
+    
     private var accentColor: Color {
-        task.project?.domain?.type.accentColor ?? AppColors.careerAccent
+        cachedAccentColor
     }
     
     var body: some View {
@@ -276,14 +306,16 @@ struct UnscheduledTaskCard: View {
         .onTapGesture {
             onTap()
         }
+        // TEMPORARILY DISABLED draggable on iOS - expensive
+        #if os(macOS)
         .draggable(task.id.uuidString) {
-            // Drag preview
             Text(task.title)
                 .font(AppTypography.subheadline)
                 .padding(8)
                 .background(accentColor.opacity(0.2))
                 .clipShape(RoundedRectangle(cornerRadius: 8))
         }
+        #endif
     }
     
     private var priorityColor: Color {
@@ -312,6 +344,9 @@ struct SimpleTimelineView: View {
     private let dayEndHour = 22
     private let slotHeight: CGFloat = 50
     
+    // Static time slots array - computed once
+    private static let timeSlotRange: [Int] = Array(6...22)
+    
     private var currentHour: Int {
         Calendar.current.component(.hour, from: Date())
     }
@@ -320,17 +355,16 @@ struct SimpleTimelineView: View {
         Calendar.current.isDateInToday(selectedDate)
     }
     
-    // Generate time slots from 6 AM to 10 PM
-    private var timeSlots: [Int] {
-        Array(dayStartHour...dayEndHour)
-    }
+    // Use static array instead of computing each time
+    private var timeSlots: [Int] { Self.timeSlotRange }
     
-    // Tasks with specific start times
+    // Pre-compute scheduled vs unscheduled
     private var scheduledTasks: [ProjectTask] {
-        tasks.filter { $0.scheduledStartTime != nil }
+        tasks.filter { $0.scheduledStartTime != nil }.sorted { 
+            ($0.scheduledStartTime ?? .distantFuture) < ($1.scheduledStartTime ?? .distantFuture)
+        }
     }
     
-    // Tasks without specific times (show at top)
     private var unscheduledTasks: [ProjectTask] {
         tasks.filter { $0.scheduledStartTime == nil }
     }
@@ -338,13 +372,11 @@ struct SimpleTimelineView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.vertical, showsIndicators: true) {
-                VStack(spacing: 0) {
-                    // Show unscheduled tasks at the top
+                LazyVStack(spacing: 0, pinnedViews: []) {
                     if !unscheduledTasks.isEmpty {
                         unscheduledSection
                     }
                     
-                    // Hour-by-hour timeline
                     ForEach(timeSlots, id: \.self) { hour in
                         TimelineHourRow(
                             hour: hour,
@@ -361,12 +393,9 @@ struct SimpleTimelineView: View {
                 .padding(.vertical, AppSpacing.sm)
             }
             .onAppear {
-                // Scroll to current hour on appear
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                    withAnimation(.easeOut(duration: 0.3)) {
-                        let targetHour = isToday ? max(currentHour - 1, dayStartHour) : dayStartHour
-                        proxy.scrollTo(targetHour, anchor: .top)
-                    }
+                DispatchQueue.main.async {
+                    let targetHour = isToday ? max(currentHour - 1, dayStartHour) : dayStartHour
+                    proxy.scrollTo(targetHour, anchor: .top)
                 }
             }
         }
@@ -514,23 +543,15 @@ struct TimelineHourRow: View {
             .frame(height: slotHeight - 16)
             .overlay(alignment: .top) {
                 Rectangle()
-                    .fill(isDropTargeted 
-                        ? AppColors.careerAccent.opacity(0.5)
-                        : (colorScheme == .dark ? Color.white.opacity(0.04) : Color.black.opacity(0.03))
-                    )
-                    .frame(height: isDropTargeted ? 2 : 1)
-            }
-            .overlay {
-                if isDropTargeted {
-                    Text("Drop to schedule at \(formattedHour)")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(AppColors.careerAccent)
-                }
+                    .fill(colorScheme == .dark ? Color.white.opacity(0.04) : Color.black.opacity(0.03))
+                    .frame(height: 1)
             }
             .contentShape(Rectangle())
+        // TEMPORARILY DISABLED dropDestination on iOS - it's VERY expensive
+        // TODO: Re-enable with lazy loading or on-demand setup
+        #if os(macOS)
             .dropDestination(for: TaskTransferable.self) { items, _ in
                 guard let item = items.first else { return false }
-                // Play haptic on drop
                 HapticsManager.shared.play(.dragDrop)
                 onTaskDropped(item.taskID, hour)
                 return true
@@ -538,11 +559,11 @@ struct TimelineHourRow: View {
                 withAnimation(.easeInOut(duration: 0.15)) {
                     isDropTargeted = targeted
                 }
-                // Play snap haptic when entering drop zone
                 if targeted {
                     HapticsManager.shared.play(.dragSnap)
                 }
             }
+        #endif
     }
 }
 
@@ -635,12 +656,21 @@ struct TimelineSlotRow: View {
 struct CompactTaskBlock: View {
     let task: ProjectTask
     let onTap: () -> Void
+    // Pre-compute accent color to avoid repeated relationship faults
+    let cachedAccentColor: Color
     
     @Environment(\.colorScheme) private var colorScheme
     @State private var isDragging = false
     
+    init(task: ProjectTask, onTap: @escaping () -> Void) {
+        self.task = task
+        self.onTap = onTap
+        // Cache the color on init to avoid repeated SwiftData faults during render
+        self.cachedAccentColor = task.project?.domain?.type.accentColor ?? AppColors.careerAccent
+    }
+    
     private var accentColor: Color {
-        task.project?.domain?.type.accentColor ?? AppColors.careerAccent
+        cachedAccentColor
     }
     
     private var durationText: String {
@@ -652,14 +682,18 @@ struct CompactTaskBlock: View {
     }
     
     var body: some View {
+        // TEMPORARILY DISABLED draggable on iOS - expensive to set up
+        #if os(macOS)
         taskContent
             .draggable(TaskTransferable(taskID: task.id)) {
-                // Play haptic when drag preview appears (drag started)
                 DispatchQueue.main.async {
                     HapticsManager.shared.play(.dragStart)
                 }
                 return dragPreview
             }
+        #else
+        taskContent
+        #endif
     }
     
     private var taskContent: some View {
@@ -787,6 +821,8 @@ struct CurrentTimeIndicator: View {
 struct SimpleTaskEditSheet: View {
     let task: ProjectTask
     let selectedDate: Date
+    // Pre-computed to avoid relationship faults
+    let cachedAccentColor: Color
     
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -797,8 +833,14 @@ struct SimpleTaskEditSheet: View {
     @State private var durationMinutes: Int = 30
     @State private var isScheduled: Bool = false
     
+    init(task: ProjectTask, selectedDate: Date) {
+        self.task = task
+        self.selectedDate = selectedDate
+        self.cachedAccentColor = task.project?.domain?.type.accentColor ?? AppColors.careerAccent
+    }
+    
     private var accentColor: Color {
-        task.project?.domain?.type.accentColor ?? AppColors.careerAccent
+        cachedAccentColor
     }
     
     private var hours: [Int] { Array(6...22) }
@@ -1045,6 +1087,9 @@ struct SimpleTaskEditSheet: View {
 struct TaskDetailSheet: View {
     let task: ProjectTask
     @ObservedObject var manager: TimeBlockManager
+    // Pre-computed to avoid relationship faults
+    let cachedAccentColor: Color
+    
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     
@@ -1052,8 +1097,14 @@ struct TaskDetailSheet: View {
     @State private var editedDuration: Int = 30
     @State private var selectedStartTime: Date = Date()
     
+    init(task: ProjectTask, manager: TimeBlockManager) {
+        self.task = task
+        self.manager = manager
+        self.cachedAccentColor = task.project?.domain?.type.accentColor ?? AppColors.careerAccent
+    }
+    
     private var accentColor: Color {
-        task.project?.domain?.type.accentColor ?? AppColors.careerAccent
+        cachedAccentColor
     }
     
     var body: some View {
