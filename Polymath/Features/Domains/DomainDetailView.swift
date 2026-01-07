@@ -63,15 +63,7 @@ struct DomainDetailView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(AppColors.background)
-        .background(
-            // Simple top gradient - renders faster
-            domain.type.accentColor.opacity(0.15)
-                .frame(height: 200)
-                .blur(radius: 60)
-                .frame(maxHeight: .infinity, alignment: .top)
-                .ignoresSafeArea()
-        )
+        .background(domainBackground)
         .navigationTitle(domain.name)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -97,6 +89,33 @@ struct DomainDetailView: View {
         }
     }
     
+    // MARK: - Background
+    
+    private var domainBackground: some View {
+        ZStack(alignment: .top) {
+            AppColors.background
+                .ignoresSafeArea()
+            
+            // Domain-tinted gradient glow
+            Rectangle()
+                .fill(domain.type.gradient)
+                .opacity(colorScheme == .dark ? 0.32 : 0.24)
+                .blur(radius: 90)
+                .frame(height: 380)
+                .offset(y: -140)
+                .ignoresSafeArea()
+            
+            // Soft accent orb for extra depth
+            Circle()
+                .fill(domain.type.accentColor.opacity(colorScheme == .dark ? 0.2 : 0.16))
+                .frame(width: 320, height: 320)
+                .blur(radius: 120)
+                .offset(x: -120, y: -180)
+                .blendMode(.screen)
+                .ignoresSafeArea()
+        }
+    }
+    
     // MARK: - Header
     
     private var domainHeader: some View {
@@ -105,13 +124,18 @@ struct DomainDetailView: View {
             HStack(spacing: AppSpacing.lg) {
                 // Domain icon
                 Circle()
-                    .fill(domain.type.accentColor.opacity(0.15))
+                    .fill(domain.type.gradient)
                     .frame(width: 64, height: 64)
+                    .overlay(
+                        Circle()
+                            .strokeBorder(.white.opacity(0.2), lineWidth: 1)
+                    )
                     .overlay(
                         Image(systemName: domain.icon)
                             .font(.system(size: 28))
-                            .foregroundStyle(domain.type.accentColor)
+                            .foregroundStyle(.white)
                     )
+                    .shadow(color: domain.type.accentColor.opacity(0.25), radius: 10, x: 0, y: 6)
                 
                 VStack(alignment: .leading, spacing: 6) {
                     Text(domain.type.rawValue.capitalized)
