@@ -1,5 +1,8 @@
 import SwiftUI
 import SwiftData
+#if os(iOS)
+import UIKit
+#endif
 
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
@@ -54,6 +57,16 @@ struct RootView: View {
         .sheet(isPresented: $showOnboarding) {
             OnboardingView(isPresented: $showOnboarding)
         }
+        #if os(iOS)
+        .background(
+            Group {
+                if let minimumWindowSize {
+                    WindowSceneMinimumSizeView(minimumSize: minimumWindowSize)
+                        .frame(width: 0, height: 0)
+                }
+            }
+        )
+        #endif
     }
     
     // MARK: - iPhone Layout (Tab Bar)
@@ -96,6 +109,7 @@ struct RootView: View {
     private var iPadLayout: some View {
         NavigationSplitView {
             SidebarView(selectedTab: $selectedTab)
+                .navigationSplitViewColumnWidth(min: 260, ideal: 280, max: 320)
         } detail: {
             detailView
         }
@@ -106,6 +120,7 @@ struct RootView: View {
     private var macOSLayout: some View {
         NavigationSplitView {
             SidebarView(selectedTab: $selectedTab)
+                .navigationSplitViewColumnWidth(min: 260, ideal: 280, max: 320)
         } detail: {
             // Detail is handled by navigationDestination in SidebarView
             CommandCenterView()
@@ -136,6 +151,16 @@ struct RootView: View {
             UserDefaults.standard.set(true, forKey: "hasLaunchedBefore")
         }
     }
+
+    #if os(iOS)
+    private var minimumWindowSize: CGSize? {
+        #if targetEnvironment(macCatalyst)
+        CGSize(width: 1000, height: 700)
+        #else
+        UIDevice.current.userInterfaceIdiom == .pad ? CGSize(width: 700, height: 700) : nil
+        #endif
+    }
+    #endif
 }
 
 enum AppTab: String, CaseIterable {
@@ -161,3 +186,25 @@ enum AppTab: String, CaseIterable {
         .modelContainer(for: [Vision.self, Domain.self, Project.self, Habit.self, Skill.self, ProjectTask.self], inMemory: true)
 }
 
+#if os(iOS)
+private struct WindowSceneMinimumSizeView: UIViewRepresentable {
+    let minimumSize: CGSize
+    
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView(frame: .zero)
+        view.isUserInteractionEnabled = false
+        DispatchQueue.main.async { applyMinimumSize(to: view) }
+        return view
+    }
+    
+    func updateUIView(_ uiView: UIView, context: Context) {
+        DispatchQueue.main.async { applyMinimumSize(to: uiView) }
+    }
+    
+    private func applyMinimumSize(to view: UIView) {
+        guard let windowScene = view.window?.windowScene,
+              let restrictions = windowScene.sizeRestrictions else { return }
+        restrictions.minimumSize = minimumSize
+    }
+}
+#endif

@@ -60,6 +60,9 @@ struct PolymathApp: App {
                 container: modelContainer,
                 useDevelopmentData: Self.useDevelopmentData
             )
+            #if os(macOS)
+            .frame(minWidth: 1000, minHeight: 700)
+            #endif
         }
         .modelContainer(modelContainer)
         #if os(macOS)
