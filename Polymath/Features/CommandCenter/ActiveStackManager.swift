@@ -5,6 +5,7 @@ import Combine
 @MainActor
 final class ActiveStackManager: ObservableObject {
     private let modelContext: ModelContext
+    let maxSlots = 4
     
     @Published var activeProjects: [Project] = []
     @Published var showingFullWarning = false
@@ -23,7 +24,7 @@ final class ActiveStackManager: ObservableObject {
     }
     
     func addToStack(_ project: Project) -> Bool {
-        guard activeProjects.count < 3 else {
+        guard activeProjects.count < maxSlots else {
             showingFullWarning = true
             return false
         }
@@ -55,10 +56,10 @@ final class ActiveStackManager: ObservableObject {
     }
     
     var hasAvailableSlots: Bool {
-        activeProjects.count < 3
+        activeProjects.count < maxSlots
     }
     
     var availableSlots: Int {
-        3 - activeProjects.count
+        max(0, maxSlots - activeProjects.count)
     }
 }

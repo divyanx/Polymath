@@ -11,6 +11,9 @@ struct CommandCenterView: View {
     @State private var stackManager: ActiveStackManager?
     @State private var streakManager: HabitStreakManager?
     @StateObject private var focusManager = FocusSessionManager()
+    @State private var selectedDomain: Domain?
+    
+    @State private var navigationPath = NavigationPath()
     
     // Sheet states
     @State private var showFocusSession = false
@@ -18,46 +21,55 @@ struct CommandCenterView: View {
     @State private var showGoalReview = false
     
     var body: some View {
-        GeometryReader { geometry in
-            let isCompact = geometry.size.width < 500
-            let horizontalPadding: CGFloat = isCompact ? 12 : 16
-            
-            ZStack {
-                // Elegant background
-                backgroundView
+        NavigationStack(path: $navigationPath) {
+            GeometryReader { geometry in
+                let isCompact = geometry.size.width < 500
+                let horizontalPadding: CGFloat = isCompact ? 12 : 16
                 
-                ScrollView(.vertical, showsIndicators: true) {
-                    VStack(spacing: isCompact ? 12 : 16) {
-                        // Compact header (removed redundant hero section)
-                        headerRow(isCompact: isCompact)
-                        
-                        // Life balance radar - primary focus
-                        radarSection(isCompact: isCompact)
-                        
-                        // Active stack management
-                        if let stackManager = stackManager {
-                            ActiveStackSection(stackManager: stackManager)
+                ZStack {
+                    // Elegant background
+                    backgroundView
+                    
+                    ScrollView(.vertical, showsIndicators: true) {
+                        VStack(spacing: isCompact ? 12 : 16) {
+                            // Compact header (removed redundant hero section)
+                            headerRow(isCompact: isCompact)
+                            
+                            // Life balance radar - primary focus
+                            radarSection(isCompact: isCompact)
+                            
+                            // Active stack management
+                            if let stackManager = stackManager {
+                                ActiveStackSection(stackManager: stackManager) { project in
+                                    if let domain = project.domain {
+                                        selectedDomain = domain
+                                    }
+                                }
+                            }
+                            
+                            // Habit streak tracking
+                            if let streakManager = streakManager {
+                                HabitStreakSection(streakManager: streakManager)
+                            }
+                            
+                            // Bottom row: Quick actions + Domain metrics
+                            bottomSectionsView(isCompact: isCompact)
+                            
+                            // Bottom spacing for tab bar on iOS
+                            Spacer(minLength: isCompact ? 80 : 24)
                         }
-                        
-                        // Habit streak tracking
-                        if let streakManager = streakManager {
-                            HabitStreakSection(streakManager: streakManager)
-                        }
-                        
-                        // Bottom row: Quick actions + Domain metrics
-                        bottomSectionsView(isCompact: isCompact)
-                        
-                        // Bottom spacing for tab bar on iOS
-                        Spacer(minLength: isCompact ? 80 : 24)
+                        .padding(.horizontal, horizontalPadding)
+                        .padding(.vertical, 12)
+                        .frame(maxWidth: .infinity, alignment: .center)
                     }
-                    .padding(.horizontal, horizontalPadding)
-                    .padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, alignment: .center)
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(AppColors.background)
+            .navigationDestination(item: $selectedDomain) { domain in
+                DomainDetailView(domain: domain)
+            }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(AppColors.background)
         .onAppear {
             if stackManager == nil {
                 stackManager = ActiveStackManager(modelContext: modelContext)
@@ -364,7 +376,9 @@ struct CommandCenterView: View {
             ) {
                 if !domains.isEmpty {
                     ForEach(domains.prefix(4)) { domain in
-                        DomainMetricCard(domain: domain)
+                        DomainMetricCard(domain: domain) {
+                            selectedDomain = domain
+                        }
                     }
                 } else {
                     // Sample domain cards
@@ -527,34 +541,41 @@ struct QuickActionButton: View {
 
 struct DomainMetricCard: View {
     let domain: Domain
+    var onTap: (() -> Void)? = nil
     @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.sm) {
-            // Header
-            HStack {
-                Image(systemName: domain.icon)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(domain.type.accentColor)
+        Button {
+            onTap?()
+        } label: {
+            VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                // Header
+                HStack {
+                    Image(systemName: domain.icon)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(domain.type.accentColor)
+                    
+                    Text(domain.name)
+                        .font(AppTypography.subheadline)
+                        .fontWeight(.medium)
+                        .foregroundStyle(AppColors.textPrimary)
+                        .lineLimit(1)
+                    
+                    Spacer()
+                    
+                    Text("\(Int(domain.progress * 100))%")
+                        .font(AppTypography.footnote)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(AppColors.textSecondary)
+                }
                 
-                Text(domain.name)
-                    .font(AppTypography.subheadline)
-                    .fontWeight(.medium)
-                    .foregroundStyle(AppColors.textPrimary)
-                    .lineLimit(1)
-                
-                Spacer()
-                
-                Text("\(Int(domain.progress * 100))%")
-                    .font(AppTypography.footnote)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(AppColors.textSecondary)
+                // Progress bar - using ProgressView for consistency
+                ProgressView(value: max(0, min(domain.progress, 1.0)))
+                    .tint(domain.type.accentColor)
             }
-            
-            // Progress bar - using ProgressView for consistency
-            ProgressView(value: max(0, min(domain.progress, 1.0)))
-                .tint(domain.type.accentColor)
         }
+        .buttonStyle(.plain)
+        .contentShape(RoundedRectangle(cornerRadius: AppRadius.md))
         .padding(AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)

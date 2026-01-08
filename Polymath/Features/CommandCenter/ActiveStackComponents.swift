@@ -75,7 +75,7 @@ struct ActiveProjectCard: View {
             }
         }
         .padding(10)
-        .frame(width: 160)
+        .frame(minWidth: 150, idealWidth: 180, maxWidth: 210)
         .frame(minHeight: 100)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
@@ -146,7 +146,7 @@ struct EmptySlotCard: View {
                 .fontWeight(.medium)
                 .foregroundStyle(isHovered ? AppColors.textSecondary : AppColors.textTertiary)
         }
-        .frame(width: 160)
+        .frame(minWidth: 150, idealWidth: 180, maxWidth: 210)
         .frame(minHeight: 100)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
@@ -167,6 +167,7 @@ struct EmptySlotCard: View {
 
 struct ActiveStackSection: View {
     @ObservedObject var stackManager: ActiveStackManager
+    let onProjectTap: (Project) -> Void
     @State private var showAddProjectSheet = false
     @Environment(\.colorScheme) private var colorScheme
     
@@ -179,7 +180,7 @@ struct ActiveStackSection: View {
                     .fontWeight(.semibold)
                     .foregroundStyle(AppColors.textPrimary)
                 
-                Text("(\(stackManager.activeProjects.count)/3)")
+                Text("(\(stackManager.activeProjects.count)/\(stackManager.maxSlots))")
                     .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textTertiary)
                 
@@ -228,7 +229,7 @@ struct ActiveStackSection: View {
         .alert("Active Stack Full", isPresented: $stackManager.showingFullWarning) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("You can only have 3 active projects. Remove one first.")
+            Text("You can only have \(stackManager.maxSlots) active projects. Remove one first.")
         }
     }
     
@@ -244,7 +245,7 @@ struct ActiveStackSection: View {
                     .fontWeight(.medium)
                     .foregroundStyle(AppColors.textSecondary)
                 
-                Text("Add up to 3 projects to focus on")
+                Text("Add up to \(stackManager.maxSlots) projects to focus on")
                     .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textTertiary)
             }
@@ -268,18 +269,23 @@ struct ActiveStackSection: View {
     
     private var activeStackGrid: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: 10) {
                 ForEach(stackManager.activeProjects) { project in
-                    ActiveProjectCard(project: project)
-                        .contextMenu {
-                            Button(role: .destructive) {
-                                withAnimation(.spring()) {
-                                    stackManager.removeFromStack(project)
-                                }
-                            } label: {
-                                Label("Remove from Stack", systemImage: "minus.circle")
+                    Button {
+                        onProjectTap(project)
+                    } label: {
+                        ActiveProjectCard(project: project)
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        Button(role: .destructive) {
+                            withAnimation(.spring()) {
+                                stackManager.removeFromStack(project)
                             }
+                        } label: {
+                            Label("Remove from Stack", systemImage: "minus.circle")
                         }
+                    }
                 }
                 
                 ForEach(0..<stackManager.availableSlots, id: \.self) { _ in
@@ -289,8 +295,9 @@ struct ActiveStackSection: View {
                         }
                 }
             }
-            .padding(.horizontal, 2) // Minimal space for hover scale
-            .padding(.vertical, 2)
+            .padding(.horizontal, 4) // Minimal space for hover scale
+            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
@@ -301,7 +308,8 @@ struct ActiveStackSection: View {
     ActiveStackSection(
         stackManager: ActiveStackManager(
             modelContext: SampleDataProvider.previewContainer.mainContext
-        )
+        ),
+        onProjectTap: { _ in }
     )
     .padding()
     .background(Color.black)
