@@ -117,7 +117,7 @@ struct OnboardingView: View {
             // Features preview
             VStack(spacing: AppSpacing.md) {
                 featureRow(icon: "square.grid.2x2.fill", text: "Manage multiple life domains")
-                featureRow(icon: "chart.line.uptrend.xyaxis", text: "Track progress & earn XP")
+                featureRow(icon: "chart.line.uptrend.xyaxis", text: "Track progress across your domains")
                 featureRow(icon: "star.fill", text: "Build skills & unlock achievements")
             }
             .padding(.horizontal, AppSpacing.xl)

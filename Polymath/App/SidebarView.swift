@@ -46,8 +46,8 @@ struct SidebarView: View {
             
             // Skills & Analytics
             Section {
-                NavigationLink(value: SidebarSelection.tab(.skills)) {
-                    Label("Skill Trees", systemImage: "chart.bar.fill")
+                NavigationLink(value: SidebarSelection.tab(.tools)) {
+                    Label("Tools", systemImage: "hammer")
                 }
                 
                 NavigationLink(value: SidebarSelection.analytics) {
@@ -86,8 +86,8 @@ struct SidebarView: View {
                 DomainListView()
             case .today:
                 TodayView()
-            case .skills:
-                SkillTreeView()
+            case .tools:
+                ToolsView()
             case .profile:
                 ProfileView()
             }

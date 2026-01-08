@@ -219,16 +219,6 @@ struct DomainDetailView: View {
                     label: "Skills",
                     icon: "star.fill"
                 )
-                
-                Divider()
-                    .frame(height: 40)
-                    .background(AppColors.borderSubtle)
-                
-                statItem(
-                    value: "\(domain.totalXP)",
-                    label: "Total XP",
-                    icon: "bolt.fill"
-                )
             }
             .padding(.vertical, AppSpacing.md)
             .background(
@@ -767,33 +757,17 @@ struct SkillRow: View {
             
             // Skill name and progress - takes remaining space
             VStack(alignment: .leading, spacing: 6) {
-                Text(skill.name)
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(AppColors.textPrimary)
-                    .lineLimit(1)
-                
-                // XP progress bar - fixed height, uses full width of parent
-                ProgressView(value: skill.levelProgress)
-                    .tint(accentColor)
-                    .scaleEffect(y: 0.6)
-            }
-            
-            // XP info - fixed width to prevent overlap
-            VStack(alignment: .trailing, spacing: 2) {
-                Text("\(skill.currentXP) XP")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(AppColors.textPrimary)
-                
-                Text("\(skill.xpForNextLevel) to next")
-                    .font(AppTypography.caption2)
-                    .foregroundStyle(AppColors.textTertiary)
-            }
-            
-            // Delete button
-            if let onDelete = onDelete {
-                Button {
-                    onDelete()
-                } label: {
+            Text(skill.name)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(AppColors.textPrimary)
+                .lineLimit(1)
+        }
+        
+        // Delete button
+        if let onDelete = onDelete {
+            Button {
+                onDelete()
+            } label: {
                     Image(systemName: "trash")
                         .font(.system(size: 12))
                         .foregroundStyle(AppColors.textTertiary)

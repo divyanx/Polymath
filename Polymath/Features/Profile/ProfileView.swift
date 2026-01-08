@@ -18,7 +18,6 @@ struct ProfileView: View {
     private var completedProjects: Int { allProjects.filter { $0.status == .completed }.count }
     private var activeHabits: Int { allHabits.filter { $0.isActive }.count }
     private var totalSkillLevels: Int { allSkills.reduce(0) { $0 + $1.level } }
-    private var totalXP: Int { allSkills.reduce(0) { $0 + $1.currentXP } }
     
     private var memberSince: String {
         let earliest = [
@@ -96,20 +95,6 @@ struct ProfileView: View {
                     .foregroundStyle(AppColors.textTertiary)
             }
             
-            // XP Badge
-            HStack(spacing: 4) {
-                Image(systemName: "sparkles")
-                    .font(AppTypography.caption)
-                Text("\(totalXP) Total XP")
-                    .font(.system(size: 13, weight: .medium))
-            }
-            .foregroundStyle(AppColors.masteryAccent)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(
-                Capsule()
-                    .fill(AppColors.masteryAccent.opacity(0.15))
-            )
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, AppSpacing.lg)
@@ -322,7 +307,6 @@ struct ProfileView: View {
         case .projects(let count): return completedProjects >= count
         case .habits(let count): return activeHabits >= count
         case .skills(let count): return allSkills.count >= count
-        case .totalXP(let xp): return totalXP >= xp
         case .skillLevel(let level): return allSkills.contains { $0.level >= level }
         }
     }
@@ -494,7 +478,6 @@ struct Achievement: Identifiable {
         case projects(Int)
         case habits(Int)
         case skills(Int)
-        case totalXP(Int)
         case skillLevel(Int)
     }
     
@@ -505,8 +488,6 @@ struct Achievement: Identifiable {
         Achievement(id: "prolific", name: "Prolific", icon: "folder.fill.badge.plus", color: .orange, requirement: .projects(10)),
         Achievement(id: "habit_starter", name: "Habit Builder", icon: "repeat.circle.fill", color: .cyan, requirement: .habits(3)),
         Achievement(id: "skill_learner", name: "Learner", icon: "star.fill", color: .yellow, requirement: .skills(5)),
-        Achievement(id: "xp_1000", name: "1K XP", icon: "sparkles", color: .pink, requirement: .totalXP(1000)),
-        Achievement(id: "xp_10000", name: "10K XP", icon: "crown.fill", color: .orange, requirement: .totalXP(10000)),
         Achievement(id: "level_5", name: "Skilled", icon: "star.circle.fill", color: .blue, requirement: .skillLevel(5)),
         Achievement(id: "level_10", name: "Master", icon: "star.circle.fill", color: .purple, requirement: .skillLevel(10)),
     ]

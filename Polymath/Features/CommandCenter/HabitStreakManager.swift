@@ -59,8 +59,7 @@ final class HabitStreakManager: ObservableObject {
         
         try? modelContext.save()
         
-        // Award XP for habit completion (this has its own feedback)
-        XPManager.shared.awardXPForHabit(habit)
+        // XP gamification removed
         
         // Reload data
         loadRecentCompletions()

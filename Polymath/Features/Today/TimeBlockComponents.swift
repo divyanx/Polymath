@@ -1022,9 +1022,6 @@ struct SimpleTaskEditSheet: View {
                 // Play feedback
                 FeedbackManager.shared.taskCompleted()
                 
-                // Award XP
-                XPManager.shared.awardXPForTask(task)
-                
                 dismiss()
             } label: {
                 Label("Mark Complete", systemImage: "checkmark.circle.fill")
@@ -1190,5 +1187,4 @@ struct TaskDetailSheet: View {
         manager.scheduleTask(task, at: selectedStartTime, duration: TimeInterval(editedDuration * 60))
     }
 }
-
 

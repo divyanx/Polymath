@@ -6,12 +6,11 @@ import UIKit
 
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
-    @StateObject private var xpManager = XPManager.shared
     @State private var selectedTab: AppTab = .commandCenter
     @State private var showOnboarding = false
-    #if os(iOS)
+#if os(iOS)
     @State private var didSetMinWindowSize = false
-    #endif
+#endif
     
     var body: some View {
         ZStack {
@@ -27,38 +26,12 @@ struct RootView: View {
                 #endif
             }
             
-            // XP Toast overlay
-            if let xpGain = xpManager.recentXPGain {
-                VStack {
-                    XPToastView(info: xpGain)
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                    Spacer()
-                }
-                .padding(.top, 60)
-                .zIndex(100)
-            }
-            
-            // Level up celebration overlay
-            if xpManager.showLevelUpAnimation, let levelUp = xpManager.levelUpInfo {
-                Color.black.opacity(0.5)
-                    .ignoresSafeArea()
-                    .onTapGesture {
-                        withAnimation {
-                            xpManager.showLevelUpAnimation = false
-                        }
-                    }
-                
-                LevelUpCelebrationView(info: levelUp)
-                    .transition(.scale.combined(with: .opacity))
-                    .zIndex(101)
-            }
         }
         .onAppear {
             checkFirstLaunch()
-            xpManager.configure(with: modelContext)
-            #if os(iOS)
+#if os(iOS)
             applyMinimumWindowSizeIfNeeded()
-            #endif
+#endif
         }
         .sheet(isPresented: $showOnboarding) {
             OnboardingView(isPresented: $showOnboarding)
@@ -86,11 +59,11 @@ struct RootView: View {
                 }
                 .tag(AppTab.today)
             
-            SkillTreeView()
+            ToolsView()
                 .tabItem {
-                    Label("Skills", systemImage: "chart.bar.fill")
+                    Label("Tools", systemImage: "hammer")
                 }
-                .tag(AppTab.skills)
+                .tag(AppTab.tools)
             
             ProfileView()
                 .tabItem {
@@ -133,8 +106,8 @@ struct RootView: View {
             DomainListView()
         case .today:
             TodayView()
-        case .skills:
-            SkillTreeView()
+        case .tools:
+            ToolsView()
         case .profile:
             ProfileView()
         }
@@ -176,7 +149,7 @@ enum AppTab: String, CaseIterable {
     case commandCenter = "Command Center"
     case domains = "Domains"
     case today = "Today"
-    case skills = "Skills"
+    case tools = "Tools"
     case profile = "Profile"
     
     var icon: String {
@@ -184,7 +157,7 @@ enum AppTab: String, CaseIterable {
         case .commandCenter: return "square.grid.2x2.fill"
         case .domains: return "folder.fill"
         case .today: return "calendar"
-        case .skills: return "chart.bar.fill"
+        case .tools: return "hammer"
         case .profile: return "person.fill"
         }
     }
@@ -193,4 +166,124 @@ enum AppTab: String, CaseIterable {
 #Preview {
     RootView()
         .modelContainer(for: [Vision.self, Domain.self, Project.self, Habit.self, Skill.self, ProjectTask.self], inMemory: true)
+}
+
+// MARK: - Tools View (Productivity utilities)
+
+struct ToolsView: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @StateObject private var focusManager = FocusSessionManager()
+    @State private var showFocusSession = false
+    @State private var showQuickEntry = false
+    @State private var showGoalReview = false
+    
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: AppSpacing.lg) {
+                    toolsHeader
+                    toolsGrid
+                }
+                .padding(AppSpacing.lg)
+            }
+            .background(AppColors.background)
+            .navigationTitle("Tools")
+        }
+        .sheet(isPresented: $showFocusSession) {
+            FocusSessionView(manager: focusManager)
+        }
+        .sheet(isPresented: $showQuickEntry) {
+            QuickEntryView()
+        }
+        .sheet(isPresented: $showGoalReview) {
+            GoalReviewSheet()
+        }
+    }
+    
+    private var toolsHeader: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.xs) {
+            Text("Productivity Suite")
+                .font(.system(size: 24, weight: .bold))
+                .foregroundStyle(AppColors.textPrimary)
+            
+            Text("Focus, capture quick tasks, and review goals in one place.")
+                .font(AppTypography.body)
+                .foregroundStyle(AppColors.textSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    
+    private var toolsGrid: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 180), spacing: AppSpacing.md)], spacing: AppSpacing.md) {
+            ToolCard(
+                title: "Focus Session",
+                subtitle: "Deep work timer with stats",
+                icon: "brain.head.profile",
+                color: AppColors.careerAccent
+            ) { showFocusSession = true }
+            
+            ToolCard(
+                title: "Quick Entry",
+                subtitle: "Capture projects, tasks, or notes fast",
+                icon: "plus.circle",
+                color: AppColors.healthAccent
+            ) { showQuickEntry = true }
+            
+            ToolCard(
+                title: "Goals Review",
+                subtitle: "Revisit goals and plan next steps",
+                icon: "target",
+                color: AppColors.masteryAccent
+            ) { showGoalReview = true }
+        }
+    }
+}
+
+private struct ToolCard: View {
+    let title: String
+    let subtitle: String
+    let icon: String
+    let color: Color
+    let action: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var isHovered = false
+    
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                ZStack {
+                    Circle()
+                        .fill(color.opacity(isHovered ? 0.35 : 0.2))
+                        .frame(width: 44, height: 44)
+                    Image(systemName: icon)
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(color)
+                }
+                
+                Text(title)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(AppColors.textPrimary)
+                
+                Text(subtitle)
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColors.textSecondary)
+                    .lineLimit(2)
+            }
+            .padding(AppSpacing.md)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: AppRadius.lg)
+                    .fill(colorScheme == .dark ? AppColors.surface.opacity(0.22) : Color.white)
+                    .shadow(color: colorScheme == .dark ? Color.black.opacity(0.3) : Color.black.opacity(0.06), radius: 8, x: 0, y: 2)
+            )
+        }
+        .buttonStyle(.plain)
+        #if os(macOS)
+        .onHover { hovering in
+            withAnimation(.easeOut(duration: 0.1)) {
+                isHovered = hovering
+            }
+        }
+        #endif
+    }
 }
