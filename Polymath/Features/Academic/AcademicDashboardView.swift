@@ -23,7 +23,7 @@ struct AcademicDashboardView: View {
     }
     
     private var cardBackground: Color {
-        colorScheme == .dark ? AppColors.surface.opacity(0.15) : Color.white
+        colorScheme == .dark ? AppColors.surface.opacity(0.22) : Color.white
     }
     
     private var cardBorder: Color {
@@ -517,6 +517,7 @@ struct CourseDetailSheet: View {
     let course: Course
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) private var colorScheme
     
     @State private var selectedGrade: LetterGrade
     @State private var showAddAssignment = false
@@ -601,7 +602,7 @@ struct CourseDetailSheet: View {
         .padding(AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
-                .fill(AppColors.surface.opacity(0.15))
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.22) : AppColors.surface.opacity(0.15))
         )
     }
     
@@ -668,6 +669,7 @@ struct CourseDetailSheet: View {
 struct CourseAssignmentRow: View {
     let assignment: Assignment
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
         HStack(spacing: AppSpacing.sm) {
@@ -714,7 +716,11 @@ struct CourseAssignmentRow: View {
         .padding(AppSpacing.sm)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.sm)
-                .fill(assignment.isCompleted ? AppColors.surface.opacity(0.08) : AppColors.surface.opacity(0.15))
+                .fill(
+                    assignment.isCompleted
+                        ? (colorScheme == .dark ? AppColors.surface.opacity(0.12) : AppColors.surface.opacity(0.08))
+                        : (colorScheme == .dark ? AppColors.surface.opacity(0.22) : AppColors.surface.opacity(0.15))
+                )
         )
     }
 }
@@ -809,4 +815,3 @@ struct AddAssignmentSheet: View {
     AcademicDashboardView(domain: Domain.previews.first(where: { $0.type == .academic }) ?? Domain.previews[0])
         .modelContainer(SampleDataProvider.previewContainer)
 }
-

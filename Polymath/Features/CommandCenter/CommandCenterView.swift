@@ -257,7 +257,7 @@ struct CommandCenterView: View {
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(colorScheme == .dark 
-                    ? AppColors.surface.opacity(0.15)
+                    ? AppColors.surface.opacity(0.22)
                     : Color.white  // Fully opaque
                 )
                 .shadow(
@@ -333,7 +333,7 @@ struct CommandCenterView: View {
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(colorScheme == .dark 
-                    ? AppColors.surface.opacity(0.15)
+                    ? AppColors.surface.opacity(0.22)
                     : Color.white.opacity(0.95)
                 )
                 .shadow(
@@ -379,7 +379,7 @@ struct CommandCenterView: View {
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(colorScheme == .dark 
-                    ? AppColors.surface.opacity(0.15)
+                    ? AppColors.surface.opacity(0.22)
                     : Color.white.opacity(0.95)
                 )
                 .shadow(
@@ -559,7 +559,7 @@ struct DomainMetricCard: View {
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
                 .fill(colorScheme == .dark 
-                    ? AppColors.surface.opacity(0.2)
+                    ? AppColors.surface.opacity(0.28)
                     : Color.gray.opacity(0.08)
                 )
                 .shadow(
@@ -608,7 +608,7 @@ struct SampleDomainCard: View {
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
                 .fill(colorScheme == .dark 
-                    ? AppColors.surface.opacity(0.2)
+                    ? AppColors.surface.opacity(0.28)
                     : Color.gray.opacity(0.08)
                 )
                 .shadow(

@@ -865,7 +865,7 @@ struct TodayView: View {
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(colorScheme == .dark 
-                    ? AppColors.surface.opacity(0.15)
+                    ? AppColors.surface.opacity(0.22)
                     : Color.white  // Fully opaque
                 )
                 .shadow(
@@ -1056,7 +1056,7 @@ struct TodayView: View {
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(colorScheme == .dark 
-                    ? AppColors.surface.opacity(0.15)
+                    ? AppColors.surface.opacity(0.22)
                     : Color.white  // Fully opaque
                 )
                 .shadow(

@@ -80,7 +80,7 @@ struct ActiveProjectCard: View {
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(colorScheme == .dark
-                    ? (isHovered ? AppColors.surface.opacity(0.4) : AppColors.surface.opacity(0.25))
+                    ? (isHovered ? AppColors.surface.opacity(0.45) : AppColors.surface.opacity(0.32))
                     : Color.white
                 )
                 .overlay(
@@ -208,7 +208,7 @@ struct ActiveStackSection: View {
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(colorScheme == .dark
-                    ? AppColors.surface.opacity(0.15)
+                    ? AppColors.surface.opacity(0.22)
                     : Color.white.opacity(0.95)
                 )
                 .shadow(

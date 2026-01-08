@@ -3,6 +3,7 @@ import SwiftData
 
 struct SkillTreeView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) private var colorScheme
     @Query private var domains: [Domain]
     @Query private var allSkills: [Skill]
     
@@ -501,6 +502,7 @@ struct SkillDetailSheet: View {
     let onAddXP: (Int) -> Void
     
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @State private var xpToAdd = 25
     
     var body: some View {
@@ -595,7 +597,7 @@ struct SkillDetailSheet: View {
         .padding(AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
-                .fill(AppColors.surface.opacity(0.15))
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.22) : AppColors.surface.opacity(0.15))
         )
     }
     
@@ -671,7 +673,7 @@ struct SkillDetailSheet: View {
         .padding(AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
-                .fill(AppColors.surface.opacity(0.15))
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.22) : AppColors.surface.opacity(0.15))
         )
     }
     

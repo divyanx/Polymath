@@ -46,7 +46,7 @@ struct HabitStreakSection: View {
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(colorScheme == .dark 
-                    ? AppColors.surface.opacity(0.15)
+                    ? AppColors.surface.opacity(0.22)
                     : Color.white.opacity(0.95)
                 )
                 .shadow(
@@ -180,7 +180,7 @@ struct HabitStreakCard: View {
                     .fill(
                         isCompleted 
                             ? AppColors.success.opacity(colorScheme == .dark ? 0.15 : 0.12)
-                            : (colorScheme == .dark ? AppColors.surface.opacity(0.25) : AppColors.success.opacity(0.08))
+                            : (colorScheme == .dark ? AppColors.surface.opacity(0.32) : AppColors.success.opacity(0.08))
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: AppRadius.md)

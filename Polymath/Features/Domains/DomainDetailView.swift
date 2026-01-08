@@ -626,7 +626,7 @@ struct ProjectCard: View {
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
                 .fill(colorScheme == .dark 
-                    ? AppColors.surface.opacity(0.2) 
+                    ? AppColors.surface.opacity(0.26) 
                     : Color.white
                 )
                 .shadow(
@@ -725,7 +725,7 @@ struct HabitRow: View {
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
                 .fill(colorScheme == .dark 
-                    ? AppColors.surface.opacity(0.15) 
+                    ? AppColors.surface.opacity(0.22) 
                     : Color.white
                 )
                 .shadow(
@@ -805,7 +805,7 @@ struct SkillRow: View {
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
                 .fill(colorScheme == .dark 
-                    ? AppColors.surface.opacity(0.15) 
+                    ? AppColors.surface.opacity(0.22) 
                     : Color.white
                 )
                 .shadow(

@@ -4,6 +4,7 @@ import SwiftData
 struct OnboardingView: View {
     @Binding var isPresented: Bool
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) private var colorScheme
     
     @State private var currentStep = 0
     @State private var userName = ""
@@ -141,7 +142,7 @@ struct OnboardingView: View {
         .padding(AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
-                .fill(AppColors.surface.opacity(0.15))
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.22) : AppColors.surface.opacity(0.15))
         )
     }
     
@@ -309,7 +310,7 @@ struct OnboardingView: View {
             .padding(AppSpacing.lg)
             .background(
                 RoundedRectangle(cornerRadius: AppRadius.lg)
-                    .fill(AppColors.surface.opacity(0.15))
+                    .fill(colorScheme == .dark ? AppColors.surface.opacity(0.22) : AppColors.surface.opacity(0.15))
             )
             .padding(.horizontal, AppSpacing.xl)
             

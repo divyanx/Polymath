@@ -29,7 +29,7 @@ struct CreativeDashboardView: View {
     }
     
     private var cardBackground: Color {
-        colorScheme == .dark ? AppColors.surface.opacity(0.15) : Color.white
+        colorScheme == .dark ? AppColors.surface.opacity(0.22) : Color.white
     }
     
     private var cardBorder: Color {
@@ -578,6 +578,7 @@ struct CreativeWorkDetailSheet: View {
     let work: CreativeWork
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) private var colorScheme
     
     @State private var inspirationNotes: String
     @State private var lessonsLearned: String
@@ -705,7 +706,7 @@ struct CreativeWorkDetailSheet: View {
         .padding(AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
-                .fill(AppColors.surface.opacity(0.15))
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.22) : AppColors.surface.opacity(0.15))
         )
     }
     
@@ -734,7 +735,7 @@ struct CreativeWorkDetailSheet: View {
                 .padding(AppSpacing.sm)
                 .background(
                     RoundedRectangle(cornerRadius: AppRadius.sm)
-                        .fill(AppColors.surface.opacity(0.15))
+                        .fill(colorScheme == .dark ? AppColors.surface.opacity(0.22) : AppColors.surface.opacity(0.15))
                 )
         }
     }
@@ -751,7 +752,7 @@ struct CreativeWorkDetailSheet: View {
                 .padding(AppSpacing.sm)
                 .background(
                     RoundedRectangle(cornerRadius: AppRadius.sm)
-                        .fill(AppColors.surface.opacity(0.15))
+                        .fill(colorScheme == .dark ? AppColors.surface.opacity(0.22) : AppColors.surface.opacity(0.15))
                 )
         }
     }
@@ -790,4 +791,3 @@ struct CreativeWorkDetailSheet: View {
     CreativeDashboardView(domain: Domain.previews.first(where: { $0.type == .creative }) ?? Domain.previews[0])
         .modelContainer(SampleDataProvider.previewContainer)
 }
-

@@ -3,6 +3,7 @@ import SwiftData
 
 struct AnalyticsView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) private var colorScheme
     @Query private var domains: [Domain]
     @Query private var allProjects: [Project]
     @Query private var allTasks: [ProjectTask]
@@ -181,7 +182,7 @@ struct AnalyticsView: View {
         .padding(AppSpacing.lg)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(AppColors.surface.opacity(0.15))
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.22) : AppColors.surface.opacity(0.15))
         )
     }
     
@@ -263,7 +264,7 @@ struct AnalyticsView: View {
         .padding(AppSpacing.lg)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(AppColors.surface.opacity(0.15))
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.22) : AppColors.surface.opacity(0.15))
         )
     }
     
@@ -284,7 +285,7 @@ struct AnalyticsView: View {
         .padding(AppSpacing.lg)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(AppColors.surface.opacity(0.15))
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.22) : AppColors.surface.opacity(0.15))
         )
     }
     
@@ -336,7 +337,7 @@ struct AnalyticsView: View {
         .padding(AppSpacing.lg)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(AppColors.surface.opacity(0.15))
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.22) : AppColors.surface.opacity(0.15))
         )
     }
     
@@ -834,6 +835,8 @@ struct RecordCard: View {
     let icon: String
     let color: Color
     
+    @Environment(\.colorScheme) private var colorScheme
+    
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
@@ -862,7 +865,7 @@ struct RecordCard: View {
         .padding(AppSpacing.lg)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
-                .fill(AppColors.surface.opacity(0.15))
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.22) : AppColors.surface.opacity(0.15))
                 .overlay(
                     RoundedRectangle(cornerRadius: AppRadius.md)
                         .stroke(color.opacity(0.2), lineWidth: 1)

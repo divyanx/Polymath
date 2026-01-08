@@ -28,7 +28,7 @@ struct FitnessDashboardView: View {
     }
     
     private var cardBackground: Color {
-        colorScheme == .dark ? AppColors.surface.opacity(0.15) : Color.white
+        colorScheme == .dark ? AppColors.surface.opacity(0.22) : Color.white
     }
     
     private var cardBorder: Color {
@@ -675,6 +675,7 @@ struct LogWeightSheet: View {
 struct WorkoutDetailSheet: View {
     let workout: Workout
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
         NavigationStack {
@@ -744,7 +745,7 @@ struct WorkoutDetailSheet: View {
                     .padding(AppSpacing.md)
                     .background(
                         RoundedRectangle(cornerRadius: AppRadius.md)
-                            .fill(AppColors.surface.opacity(0.15))
+                            .fill(colorScheme == .dark ? AppColors.surface.opacity(0.22) : AppColors.surface.opacity(0.15))
                     )
                     
                     // Notes
@@ -806,4 +807,3 @@ struct WorkoutDetailSheet: View {
     FitnessDashboardView(domain: Domain.previews.first(where: { $0.type == .fitness }) ?? Domain.previews[0])
         .modelContainer(SampleDataProvider.previewContainer)
 }
-
