@@ -83,7 +83,7 @@ final class SampleDataProvider {
     // MARK: - Screenshot Mode Data
     // Creates visually appealing data optimized for App Store screenshots
     
-    private func populateScreenshotData(context: ModelContext) throws {
+    func populateScreenshotData(context: ModelContext) throws {
         print("📸 Creating screenshot-optimized data...")
         
         // Vision
@@ -290,19 +290,16 @@ final class SampleDataProvider {
         if let career = domains.first(where: { $0.name == "Career" }) {
             let swift = Skill(name: "Swift", details: "iOS Development")
             swift.domain = career
-            swift.currentXP = 3500
             swift.level = 7
             skills.append(swift)
             
             let system = Skill(name: "System Design", details: "Architecture")
             system.domain = career
-            system.currentXP = 2100
             system.level = 5
             skills.append(system)
             
             let leadership = Skill(name: "Leadership", details: "Team Management")
             leadership.domain = career
-            leadership.currentXP = 1800
             leadership.level = 4
             skills.append(leadership)
         }
@@ -311,13 +308,11 @@ final class SampleDataProvider {
         if let academic = domains.first(where: { $0.name == "Learning" }) {
             let ml = Skill(name: "Machine Learning", details: "AI/ML")
             ml.domain = academic
-            ml.currentXP = 1500
             ml.level = 4
             skills.append(ml)
             
             let math = Skill(name: "Statistics", details: "Data Analysis")
             math.domain = academic
-            math.currentXP = 900
             math.level = 3
             skills.append(math)
         }
@@ -326,13 +321,11 @@ final class SampleDataProvider {
         if let piano = domains.first(where: { $0.name == "Piano" }) {
             let technique = Skill(name: "Piano Technique", details: "Classical")
             technique.domain = piano
-            technique.currentXP = 2200
             technique.level = 5
             skills.append(technique)
             
             let sightRead = Skill(name: "Sight Reading", details: "Sheet Music")
             sightRead.domain = piano
-            sightRead.currentXP = 800
             sightRead.level = 3
             skills.append(sightRead)
         }
@@ -341,7 +334,6 @@ final class SampleDataProvider {
         if let creative = domains.first(where: { $0.name == "Creative" }) {
             let photo = Skill(name: "Photography", details: "Composition & Light")
             photo.domain = creative
-            photo.currentXP = 1200
             photo.level = 4
             skills.append(photo)
         }
@@ -687,19 +679,16 @@ final class SampleDataProvider {
         if let career = domains.first(where: { $0.name == "Career" }) {
             let swift = Skill(name: "Swift Development", details: "iOS/macOS app development")
             swift.domain = career
-            swift.currentXP = 2500
             swift.level = 5
             skills.append(swift)
             
             let ml = Skill(name: "Machine Learning", details: "Neural networks, transformers, MLOps")
             ml.domain = career
-            ml.currentXP = 1200
             ml.level = 4
             skills.append(ml)
             
             let systemDesign = Skill(name: "System Design", details: "Distributed systems, scalability")
             systemDesign.domain = career
-            systemDesign.currentXP = 800
             systemDesign.level = 3
             skills.append(systemDesign)
         }
@@ -708,13 +697,11 @@ final class SampleDataProvider {
         if let piano = domains.first(where: { $0.name == "Piano" }) {
             let sightReading = Skill(name: "Sight Reading", details: "Reading sheet music in real-time")
             sightReading.domain = piano
-            sightReading.currentXP = 400
             sightReading.level = 2
             skills.append(sightReading)
             
             let chopin = Skill(name: "Chopin Repertoire", details: "Nocturnes, Ballades, Etudes")
             chopin.domain = piano
-            chopin.currentXP = 150
             chopin.level = 2
             skills.append(chopin)
         }
@@ -723,13 +710,11 @@ final class SampleDataProvider {
         if let filmmaking = domains.first(where: { $0.name == "Filmmaking" }) {
             let lighting = Skill(name: "Cinematography", details: "Camera work, lighting, composition")
             lighting.domain = filmmaking
-            lighting.currentXP = 350
             lighting.level = 2
             skills.append(lighting)
             
             let editing = Skill(name: "Video Editing", details: "DaVinci Resolve, color grading")
             editing.domain = filmmaking
-            editing.currentXP = 600
             editing.level = 3
             skills.append(editing)
         }
@@ -862,4 +847,3 @@ private extension Date {
         Calendar.current.date(byAdding: .day, value: days, to: self) ?? self
     }
 }
-

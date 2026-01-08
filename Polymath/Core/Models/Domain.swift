@@ -27,6 +27,9 @@ final class Domain {
     @Relationship(deleteRule: .cascade, inverse: \Skill.domain)
     var skills: [Skill] = []
     
+    @Relationship(deleteRule: .cascade, inverse: \DomainMetricEntry.domain)
+    var metricEntries: [DomainMetricEntry] = []
+    
     // Computed property for type
     var type: DomainType {
         get { DomainType(rawValue: typeRaw) ?? .custom }
@@ -87,3 +90,20 @@ extension Domain {
     }
 }
 
+// MARK: - Metrics helpers
+
+extension Domain {
+    var latestMetricEntry: DomainMetricEntry? {
+        metricEntries.sorted { $0.date > $1.date }.first
+    }
+    
+    var latestMetricValue: Double? {
+        latestMetricEntry?.value ?? currentValue
+    }
+    
+    var priorMetricEntry: DomainMetricEntry? {
+        let sorted = metricEntries.sorted { $0.date > $1.date }
+        guard sorted.count > 1 else { return nil }
+        return sorted[1]
+    }
+}

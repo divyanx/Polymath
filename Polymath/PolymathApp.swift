@@ -6,7 +6,11 @@ struct PolymathApp: App {
     let modelContainer: ModelContainer
     
     // Set to true for development with sample data
-    private static let useDevelopmentData = true
+    private static let useDevelopmentData = false
+    // Optional: richer sample data for screenshots/demos
+    private static let useScreenshotData = true
+    // Toggle to nuke the existing local store and re-seed sample/screenshot data
+    static let resetSampleDataOnLaunch = true
     
     // CloudKit is automatically disabled in Debug builds (to avoid lag)
     // and enabled in Release builds (for production)
@@ -35,7 +39,8 @@ struct PolymathApp: App {
                 ExerciseSet.self,
                 WeightEntry.self,
                 CreativeWork.self,
-                CreativeMilestone.self
+                CreativeMilestone.self,
+                DomainMetricEntry.self
             ])
             
             let modelConfiguration = ModelConfiguration(
@@ -58,7 +63,7 @@ struct PolymathApp: App {
         WindowGroup {
             ThemedRootView(
                 container: modelContainer,
-                useDevelopmentData: Self.useDevelopmentData
+                useDevelopmentData: Self.useDevelopmentData || Self.useScreenshotData
             )
             #if os(macOS)
             .frame(minWidth: 1000, minHeight: 700)
@@ -92,11 +97,15 @@ struct PolymathApp: App {
             refreshStaleTasks(context: context)
             return
         }
-        
+
         print("🌱 Populating sample data for development...")
-        
+
         do {
-            try SampleDataProvider.shared.populate(context: context)
+            if useScreenshotData {
+                try SampleDataProvider.shared.populateScreenshotData(context: context)
+            } else {
+                try SampleDataProvider.shared.populate(context: context)
+            }
             print("✅ Sample data created successfully!")
         } catch {
             print("❌ Failed to create sample data: \(error)")
@@ -168,6 +177,9 @@ struct ThemedRootView: View {
                 hasInitializedData = true
                 
                 if useDevelopmentData {
+                    if PolymathApp.resetSampleDataOnLaunch {
+                        PolymathApp.resetSampleData(container: container)
+                    }
                     PolymathApp.populateSampleDataIfNeeded(container: container)
                 }
             }
@@ -179,5 +191,44 @@ struct ThemedRootView: View {
         case 2: return .dark
         default: return nil // System
         }
+    }
+}
+
+// MARK: - Sample Data Reset (development only)
+
+extension PolymathApp {
+    /// Clears existing local data so the next populate call seeds fresh sample/screenshot data.
+    /// Only runs when `useDevelopmentData` is true.
+    @MainActor
+    static func resetSampleData(container: ModelContainer) {
+        let context = container.mainContext
+        
+        func deleteAll<T: PersistentModel>(_ type: T.Type) {
+            let descriptor = FetchDescriptor<T>()
+            if let items = try? context.fetch(descriptor) {
+                items.forEach { context.delete($0) }
+            }
+        }
+        
+        // Order doesn't matter because cascades are in place, but be explicit.
+        deleteAll(Vision.self)
+        deleteAll(Domain.self)
+        deleteAll(Project.self)
+        deleteAll(ProjectTask.self)
+        deleteAll(Habit.self)
+        deleteAll(HabitCompletion.self)
+        deleteAll(Skill.self)
+        deleteAll(Course.self)
+        deleteAll(Assignment.self)
+        deleteAll(Workout.self)
+        deleteAll(Exercise.self)
+        deleteAll(ExerciseSet.self)
+        deleteAll(WeightEntry.self)
+        deleteAll(CreativeWork.self)
+        deleteAll(CreativeMilestone.self)
+        deleteAll(DomainMetricEntry.self)
+        
+        try? context.save()
+        print("♻️ Reset local store for sample data")
     }
 }

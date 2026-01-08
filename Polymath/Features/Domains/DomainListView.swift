@@ -266,7 +266,7 @@ struct DomainCard: View {
                 
                 // Current vs Target
                 HStack {
-                    Text("Current: \(String(format: "%.1f", domain.currentValue ?? 0))")
+                    Text("Current: \(String(format: "%.1f", domain.latestMetricValue ?? domain.currentValue ?? 0))")
                         .font(AppTypography.caption2)
                         .foregroundStyle(AppColors.textTertiary)
                     

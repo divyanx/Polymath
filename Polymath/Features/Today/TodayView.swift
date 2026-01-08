@@ -30,6 +30,8 @@ struct TodayView: View {
     @State private var showTimelineView = false
     @State private var timeBlockManager: TimeBlockManager?
     @State private var selectedTaskItem: SelectedTaskItem?
+    @State private var isLoading = false
+    @State private var cacheRefreshWorkItem: DispatchWorkItem?
     
     // Filter state
     @State private var selectedContextFilter: ContextTag? = nil
@@ -143,6 +145,23 @@ struct TodayView: View {
         }
         cachedWeekEventDays = eventDays
     }
+
+    // MARK: - Cached refresh with lightweight loading state
+    private func triggerCacheRefresh(debounce: Bool = false) {
+        cacheRefreshWorkItem?.cancel()
+        isLoading = true
+        
+        let work = DispatchWorkItem { [self] in
+            recalculateTaskCaches()
+            recalculateHabitCache()
+            recalculateWeekEventCache()
+            isLoading = false
+        }
+        cacheRefreshWorkItem = work
+        
+        let delay: TimeInterval = debounce ? 0.15 : 0
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
     
     var body: some View {
         Group {
@@ -152,6 +171,17 @@ struct TodayView: View {
                 dailyContent
             }
         }
+        .overlay(alignment: .center) {
+            if isLoading {
+                ProgressView("Refreshing...")
+                    .padding(AppSpacing.md)
+                    .background(
+                        RoundedRectangle(cornerRadius: AppRadius.md)
+                            .fill(Color.black.opacity(colorScheme == .dark ? 0.4 : 0.15))
+                    )
+            }
+        }
+        .allowsHitTesting(!isLoading)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 viewModeSelector
@@ -159,9 +189,7 @@ struct TodayView: View {
         }
         .onAppear {
             if !hasInitializedCaches {
-                recalculateTaskCaches()
-                recalculateHabitCache()
-                recalculateWeekEventCache()
+                triggerCacheRefresh()
                 hasInitializedCaches = true
             }
         }
@@ -174,6 +202,7 @@ struct TodayView: View {
             Button {
                 withAnimation(.spring(response: 0.3)) {
                     showWeeklyView = false
+                    triggerCacheRefresh(debounce: true)
                 }
             } label: {
                 Image(systemName: "calendar.day.timeline.left")
@@ -191,6 +220,7 @@ struct TodayView: View {
             Button {
                 withAnimation(.spring(response: 0.3)) {
                     showWeeklyView = true
+                    triggerCacheRefresh(debounce: true)
                 }
             } label: {
                 Image(systemName: "calendar")
@@ -270,32 +300,28 @@ struct TodayView: View {
         )
         .sheet(isPresented: $showAddTask, onDismiss: {
             // Refresh caches after adding a task
-            recalculateTaskCaches()
-            recalculateWeekEventCache()
+            triggerCacheRefresh(debounce: true)
             timeBlockManager?.refreshTasks()
         }) {
             AddScheduledTaskSheet(selectedDate: selectedDate)
         }
         .onChange(of: selectedDate) { _, _ in
-            recalculateTaskCaches()
-            recalculateHabitCache()
-            recalculateWeekEventCache()
+            triggerCacheRefresh()
         }
         .onChange(of: allTasks.count) { _, _ in
-            recalculateTaskCaches()
-            recalculateWeekEventCache()
+            triggerCacheRefresh(debounce: true)
         }
         .onChange(of: allHabits.count) { _, _ in
-            recalculateHabitCache()
+            triggerCacheRefresh(debounce: true)
         }
         .onChange(of: selectedContextFilter) { _, _ in
-            recalculateTaskCaches()
+            triggerCacheRefresh(debounce: true)
         }
         .onChange(of: selectedPriorityFilter) { _, _ in
-            recalculateTaskCaches()
+            triggerCacheRefresh(debounce: true)
         }
         .onChange(of: showCompletedTasks) { _, _ in
-            recalculateTaskCaches()
+            triggerCacheRefresh(debounce: true)
         }
     }
     
