@@ -133,66 +133,103 @@ struct RadarPolygon: View {
     let size: CGFloat
     let progress: CGFloat
     
+    @Environment(\.colorScheme) private var colorScheme
+    
     private var center: CGPoint { CGPoint(x: size / 2, y: size / 2) }
     private var radius: CGFloat { size / 2 - 40 }
     private var numberOfPoints: Int { dataPoints.count }
     
     var body: some View {
         Canvas { context, _ in
-            let path = dataPath()
+            guard numberOfPoints > 1 else { return }
             
-            let baseColors = dataPoints.map(\.color)
-            let gradientColors = baseColors.isEmpty
-                ? [AppColors.careerAccent, AppColors.academicAccent]
-                : baseColors
-            let normalizedColors = gradientColors.count == 1
-                ? [gradientColors[0], gradientColors[0]]
-                : gradientColors
+            let points = polygonPoints()
+            let path = polygonPath(points: points)
+            let strokeStyle = StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)
             
-            // Create a subtle multi-domain fill so the polygon doesn't imply a single domain color
-            let fillGradient = Gradient(colors: normalizedColors.map { $0.opacity(0.16) })
-            let strokeGradient = Gradient(colors: normalizedColors.map { $0.opacity(0.75) })
+            // Fill: per-vertex radial gradients (each corner emits its domain color)
+            context.drawLayer { layer in
+                layer.clip(to: path)
+                
+                // Subtle base fill so low-saturation colors still read.
+                let baseFill = (colorScheme == .dark ? Color.white : Color.black).opacity(0.04)
+                let bounds = CGRect(origin: .zero, size: CGSize(width: size, height: size))
+                layer.fill(Path(bounds), with: .color(baseFill))
+                
+                layer.blendMode = .screen
+                
+                let endRadius = radius * 1.35
+                let peakOpacity: Double = colorScheme == .dark ? 0.22 : 0.18
+                
+                for (index, dataPoint) in dataPoints.enumerated() {
+                    guard index < points.count else { continue }
+                    let vertex = points[index]
+                    
+                    let gradient = Gradient(stops: [
+                        .init(color: dataPoint.color.opacity(peakOpacity), location: 0),
+                        .init(color: dataPoint.color.opacity(peakOpacity * 0.4), location: 0.4),
+                        .init(color: .clear, location: 1)
+                    ])
+                    
+                    layer.fill(
+                        path,
+                        with: .radialGradient(
+                            gradient,
+                            center: vertex,
+                            startRadius: 0,
+                            endRadius: endRadius
+                        )
+                    )
+                }
+                
+                layer.blendMode = .normal
+            }
             
-            context.fill(
-                path,
-                with: .linearGradient(
-                    fillGradient,
-                    startPoint: CGPoint(x: 0, y: 0),
-                    endPoint: CGPoint(x: size, y: size)
+            // Stroke: gradient per edge so each end matches its vertex color.
+            for index in 0..<points.count {
+                let nextIndex = (index + 1) % points.count
+                
+                var edge = Path()
+                edge.move(to: points[index])
+                edge.addLine(to: points[nextIndex])
+                
+                let startColor = dataPoints[index].color.opacity(0.9)
+                let endColor = dataPoints[nextIndex].color.opacity(0.9)
+                
+                context.stroke(
+                    edge,
+                    with: .linearGradient(
+                        Gradient(colors: [startColor, endColor]),
+                        startPoint: points[index],
+                        endPoint: points[nextIndex]
+                    ),
+                    style: strokeStyle
                 )
-            )
-            
-            // Stroke the outline
-            context.stroke(
-                path,
-                with: .linearGradient(
-                    strokeGradient,
-                    startPoint: CGPoint(x: 0, y: 0),
-                    endPoint: CGPoint(x: size, y: size)
-                ),
-                style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)
-            )
+            }
         }
         .frame(width: size, height: size)
     }
     
-    private func dataPath() -> Path {
+    private func polygonPoints() -> [CGPoint] {
+        dataPoints.enumerated().map { index, point in
+            let angle = angleForIndex(index) - 90
+            let value = max(0, min(point.value, 1)) * progress
+            let pointRadius = radius * CGFloat(value)
+            return pointOnCircle(angle: angle, radius: pointRadius)
+        }
+    }
+    
+    private func polygonPath(points: [CGPoint]) -> Path {
         var path = Path()
         
-        for (index, point) in dataPoints.enumerated() {
-            let angle = angleForIndex(index) - 90
-            let value = point.value * progress
-            let pointRadius = radius * CGFloat(value)
-            let position = pointOnCircle(angle: angle, radius: pointRadius)
-            
+        for (index, point) in points.enumerated() {
             if index == 0 {
-                path.move(to: position)
+                path.move(to: point)
             } else {
-                path.addLine(to: position)
+                path.addLine(to: point)
             }
         }
         path.closeSubpath()
-        
         return path
     }
     
