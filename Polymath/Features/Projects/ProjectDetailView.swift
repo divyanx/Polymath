@@ -11,6 +11,8 @@ struct ProjectDetailView: View {
     @State private var showAddTask = false
     @State private var showAddHabit = false
     @State private var selectedTaskItem: SelectedTaskItem?
+    @State private var taskToDelete: ProjectTask?
+    @State private var habitToDelete: Habit?
     
     private var accentColor: Color { project.domain?.type.accentColor ?? AppColors.careerAccent }
     
@@ -37,11 +39,16 @@ struct ProjectDetailView: View {
         .sheet(isPresented: $showAddTask, onDismiss: {
             // refresh handled by Query
         }) {
-            AddScheduledTaskSheet(selectedDate: Date())
+            AddScheduledTaskSheet(
+                selectedDate: Date(),
+                presetDomain: project.domain,
+                presetProject: project,
+                lockAssignments: true
+            )
         }
         .sheet(isPresented: $showAddHabit) {
             if let domain = project.domain {
-                DomainAddHabitSheet(domain: domain, preselectedProject: project)
+                DomainAddHabitSheet(domain: domain, preselectedProject: project, lockProject: true)
             } else {
                 // fallback without domain
                 DomainAddHabitSheet(domain: Domain(name: "General", type: .custom))
@@ -49,6 +56,48 @@ struct ProjectDetailView: View {
         }
         .sheet(item: $selectedTaskItem) { item in
             SimpleTaskEditSheet(task: item.task, selectedDate: item.task.scheduledDate ?? Date())
+        }
+        .confirmationDialog(
+            "Delete Task?",
+            isPresented: Binding(
+                get: { taskToDelete != nil },
+                set: { if !$0 { taskToDelete = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) {
+                if let task = taskToDelete {
+                    withAnimation {
+                        modelContext.delete(task)
+                        try? modelContext.save()
+                    }
+                }
+                taskToDelete = nil
+            }
+            Button("Cancel", role: .cancel) { taskToDelete = nil }
+        } message: {
+            Text("This will permanently delete the task.")
+        }
+        .confirmationDialog(
+            "Delete Habit?",
+            isPresented: Binding(
+                get: { habitToDelete != nil },
+                set: { if !$0 { habitToDelete = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) {
+                if let habit = habitToDelete {
+                    withAnimation {
+                        modelContext.delete(habit)
+                        try? modelContext.save()
+                    }
+                }
+                habitToDelete = nil
+            }
+            Button("Cancel", role: .cancel) { habitToDelete = nil }
+        } message: {
+            Text("This will permanently delete the habit and its history.")
         }
     }
     
@@ -134,6 +183,20 @@ struct ProjectDetailView: View {
                             .onTapGesture {
                                 selectedTaskItem = SelectedTaskItem(task: task)
                             }
+                            .contextMenu {
+                                Button(role: .destructive) {
+                                    taskToDelete = task
+                                } label: {
+                                    Label("Delete Task", systemImage: "trash")
+                                }
+                            }
+                            .swipeActions(edge: .trailing) {
+                                Button(role: .destructive) {
+                                    taskToDelete = task
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                            }
                     }
                 }
             }
@@ -172,7 +235,23 @@ struct ProjectDetailView: View {
             } else {
                 LazyVStack(spacing: AppSpacing.sm) {
                     ForEach(project.habits) { habit in
-                        HabitRow(habit: habit, accentColor: accentColor)
+                        HabitRow(habit: habit, accentColor: accentColor, onDelete: {
+                            habitToDelete = habit
+                        })
+                        .contextMenu {
+                            Button(role: .destructive) {
+                                habitToDelete = habit
+                            } label: {
+                                Label("Delete Habit", systemImage: "trash")
+                            }
+                        }
+                        .swipeActions(edge: .trailing) {
+                            Button(role: .destructive) {
+                                habitToDelete = habit
+                            } label: {
+                                Label("Delete", systemImage: "trash")
+                            }
+                        }
                     }
                 }
             }

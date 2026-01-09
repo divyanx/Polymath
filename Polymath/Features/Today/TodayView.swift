@@ -54,6 +54,8 @@ struct TodayView: View {
     @State private var cachedOverdueTasks: [ProjectTask] = []
     @State private var cachedTodaysHabits: [Habit] = []
     @State private var cachedWeekEventDays: Set<Int> = []  // Cache which days have events
+    @State private var habitToEdit: Habit?
+    @State private var habitToDelete: Habit?
     
     // Use cached values for display
     private var todaysTasks: [ProjectTask] { cachedTodaysTasks }
@@ -304,6 +306,29 @@ struct TodayView: View {
             timeBlockManager?.refreshTasks()
         }) {
             AddScheduledTaskSheet(selectedDate: selectedDate)
+        }
+        .sheet(item: $habitToEdit) { habit in
+            HabitEditSheet(habit: habit)
+        }
+        .confirmationDialog(
+            "Delete Habit?",
+            isPresented: Binding(
+                get: { habitToDelete != nil },
+                set: { if !$0 { habitToDelete = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) {
+                if let habit = habitToDelete {
+                    modelContext.delete(habit)
+                    try? modelContext.save()
+                    triggerCacheRefresh(debounce: true)
+                }
+                habitToDelete = nil
+            }
+            Button("Cancel", role: .cancel) { habitToDelete = nil }
+        } message: {
+            Text("This will permanently delete the habit and its history.")
         }
         .onChange(of: selectedDate) { _, _ in
             triggerCacheRefresh()
@@ -1073,7 +1098,12 @@ struct TodayView: View {
             } else {
                 VStack(spacing: 2) {
                     ForEach(todaysHabits) { habit in
-                        TodayHabitRow(habit: habit)
+                        TodayHabitRow(
+                            habit: habit,
+                            onEdit: { habitToEdit = habit },
+                            onDelete: { habitToDelete = habit },
+                            onChange: { triggerCacheRefresh(debounce: true) }
+                        )
                     }
                 }
             }
@@ -1306,6 +1336,9 @@ struct ScheduleTaskRow: View {
 
 struct TodayHabitRow: View {
     let habit: Habit
+    var onEdit: (() -> Void)? = nil
+    var onDelete: (() -> Void)? = nil
+    var onChange: (() -> Void)? = nil
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
     
@@ -1360,6 +1393,22 @@ struct TodayHabitRow: View {
                     : (colorScheme == .dark ? Color.white.opacity(0.03) : Color.gray.opacity(0.03))
                 )
         )
+        .contextMenu {
+            if let onEdit {
+                Button {
+                    onEdit()
+                } label: {
+                    Label("Edit Habit", systemImage: "pencil")
+                }
+            }
+            if let onDelete {
+                Button(role: .destructive) {
+                    onDelete()
+                } label: {
+                    Label("Delete Habit", systemImage: "trash")
+                }
+            }
+        }
     }
     
     private func toggleHabitCompletion() {
@@ -1392,6 +1441,7 @@ struct TodayHabitRow: View {
         }
         
         try? modelContext.save()
+        onChange?()
     }
 }
 
@@ -1437,6 +1487,10 @@ struct OverdueTaskRow: View {
 
 struct AddScheduledTaskSheet: View {
     let selectedDate: Date
+    var presetDomain: Domain? = nil
+    var presetProject: Project? = nil
+    var lockAssignments: Bool = false
+    
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Query private var projects: [Project]
@@ -1460,17 +1514,28 @@ struct AddScheduledTaskSheet: View {
                     TextField("What needs to be done?", text: $title)
                         .focused($isTitleFocused)
                     
-                    Picker("Domain", selection: $selectedDomain) {
-                        Text("No Domain").tag(nil as Domain?)
-                        ForEach(domains) { domain in
-                            Text(domain.name).tag(domain as Domain?)
+                    if lockAssignments {
+                        if let domain = selectedDomain {
+                            Label(domain.name, systemImage: "folder")
+                                .foregroundStyle(AppColors.textSecondary)
                         }
-                    }
-                    
-                    Picker("Project", selection: $selectedProject) {
-                        Text("No Project").tag(nil as Project?)
-                        ForEach(projects) { project in
-                            Text(project.title).tag(project as Project?)
+                        if let project = selectedProject {
+                            Label(project.title, systemImage: "tray.full")
+                                .foregroundStyle(AppColors.textSecondary)
+                        }
+                    } else {
+                        Picker("Domain", selection: $selectedDomain) {
+                            Text("No Domain").tag(nil as Domain?)
+                            ForEach(domains) { domain in
+                                Text(domain.name).tag(domain as Domain?)
+                            }
+                        }
+                        
+                        Picker("Project", selection: $selectedProject) {
+                            Text("No Project").tag(nil as Project?)
+                            ForEach(projects) { project in
+                                Text(project.title).tag(project as Project?)
+                            }
                         }
                     }
                     
@@ -1521,6 +1586,17 @@ struct AddScheduledTaskSheet: View {
                 // This makes the keyboard appear as part of sheet animation
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                     isTitleFocused = true
+                }
+                
+                // Pre-fill domain/project when provided
+                if let presetProject {
+                    selectedProject = presetProject
+                    selectedDomain = presetProject.domain
+                }
+                if let presetDomain {
+                    selectedDomain = presetDomain
+                } else if let existing = selectedProject?.domain {
+                    selectedDomain = existing
                 }
             }
         }

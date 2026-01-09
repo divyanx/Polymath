@@ -4,6 +4,7 @@ import SwiftData
 struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
@@ -176,15 +177,16 @@ struct SettingsView: View {
                     iconTint: AppColors.careerAccent,
                     showsChevron: false,
                     trailing: {
-                    Picker("", selection: $appTheme) {
-                        Text("System").tag(0)
-                        Text("Light").tag(1)
-                        Text("Dark").tag(2)
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.segmented)
-                    .frame(maxWidth: 280)
-                })
+                        Picker("", selection: $appTheme) {
+                            Image(systemName: "aqi.medium").tag(0) // system
+                            Image(systemName: "sun.max.fill").tag(1) // light
+                            Image(systemName: "moon.fill").tag(2) // dark
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.segmented)
+                        .tint(AppColors.careerAccent)
+                        .frame(maxWidth: 240)
+                    })
                 
                 Divider().overlay(AppColors.divider)
                 
@@ -195,10 +197,22 @@ struct SettingsView: View {
                     iconTint: AppColors.masteryAccent,
                     showsChevron: false,
                     trailing: {
-                    TextField("Add nickname", text: $profileNickname)
-                        .textFieldStyle(.roundedBorder)
-                        .frame(maxWidth: 200)
-                })
+                        TextField("Add nickname", text: $profileNickname)
+                            .textFieldStyle(.plain)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 10)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .fill(colorScheme == .dark ? AppColors.surface.opacity(0.6) : Color.white)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 12)
+                                            .stroke(AppColors.divider.opacity(0.6), lineWidth: 1)
+                                    )
+                            )
+                            .foregroundStyle(AppColors.textPrimary)
+                            .tint(AppColors.masteryAccent)
+                            .frame(maxWidth: 220)
+                    })
                 
                 Divider().overlay(AppColors.divider)
                 

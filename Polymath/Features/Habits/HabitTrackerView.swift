@@ -7,6 +7,8 @@ struct HabitTrackerView: View {
     
     @State private var selectedDate = Date()
     @State private var showAddHabit = false
+    @State private var habitToEdit: Habit?
+    @State private var habitToDelete: Habit?
     
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
@@ -46,6 +48,28 @@ struct HabitTrackerView: View {
         .sheet(isPresented: $showAddHabit) {
             AddHabitSheet()
         }
+        .sheet(item: $habitToEdit) { habit in
+            HabitEditSheet(habit: habit)
+        }
+        .confirmationDialog(
+            "Delete Habit?",
+            isPresented: Binding(
+                get: { habitToDelete != nil },
+                set: { if !$0 { habitToDelete = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) {
+                if let habit = habitToDelete {
+                    modelContext.delete(habit)
+                    try? modelContext.save()
+                }
+                habitToDelete = nil
+            }
+            Button("Cancel", role: .cancel) { habitToDelete = nil }
+        } message: {
+            Text("This will permanently delete the habit and its history.")
+        }
     }
     
     // MARK: - Today Section
@@ -61,7 +85,11 @@ struct HabitTrackerView: View {
             } else {
                 VStack(spacing: AppSpacing.sm) {
                     ForEach(habits) { habit in
-                        HabitCheckRow(habit: habit)
+                        HabitCheckRow(
+                            habit: habit,
+                            onEdit: { habitToEdit = habit },
+                            onDelete: { habitToDelete = habit }
+                        )
                     }
                 }
             }

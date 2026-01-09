@@ -832,6 +832,7 @@ struct SimpleTaskEditSheet: View {
     @State private var selectedHour: Int = 9
     @State private var durationMinutes: Int = 30
     @State private var isScheduled: Bool = false
+    @State private var showDeleteConfirmation = false
     
     init(task: ProjectTask, selectedDate: Date) {
         self.task = task
@@ -848,19 +849,20 @@ struct SimpleTaskEditSheet: View {
     
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                // Task info header
-                taskHeader
-                
-                Divider()
-                
-                // Scheduling section
-                schedulingSection
-                
-                Spacer()
-                
-                // Action buttons
-                actionButtons
+            ScrollView {
+                VStack(spacing: 0) {
+                    // Task info header
+                    taskHeader
+                    
+                    Divider()
+                    
+                    // Scheduling section
+                    schedulingSection
+                    
+                    // Action buttons
+                    actionButtons
+                        .padding(.bottom, 24)
+                }
             }
             .navigationTitle("Edit Task")
             #if os(iOS)
@@ -877,6 +879,23 @@ struct SimpleTaskEditSheet: View {
                     }
                     .fontWeight(.semibold)
                 }
+                #if os(iOS)
+                ToolbarItem(placement: .bottomBar) {
+                    Button(role: .destructive) {
+                        showDeleteConfirmation = true
+                    } label: {
+                        Label("Delete Task", systemImage: "trash")
+                    }
+                }
+                #else
+                ToolbarItem {
+                    Button(role: .destructive) {
+                        showDeleteConfirmation = true
+                    } label: {
+                        Label("Delete Task", systemImage: "trash")
+                    }
+                }
+                #endif
             }
             .onAppear {
                 editedTitle = task.title
@@ -890,8 +909,23 @@ struct SimpleTaskEditSheet: View {
                     durationMinutes = task.estimatedMinutes ?? 30
                 }
             }
+            .confirmationDialog(
+                "Delete Task?",
+                isPresented: $showDeleteConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button("Delete", role: .destructive) {
+                    deleteTask()
+                }
+                Button("Cancel", role: .cancel) { }
+            } message: {
+                Text("This will permanently delete the task.")
+            }
         }
         .presentationDetents([.medium, .large])
+        .safeAreaInset(edge: .bottom) {
+            Color.clear.frame(height: 12)
+        }
     }
     
     private var taskHeader: some View {
@@ -1077,6 +1111,12 @@ struct SimpleTaskEditSheet: View {
         
         try? modelContext.save()
     }
+    
+    private func deleteTask() {
+        modelContext.delete(task)
+        try? modelContext.save()
+        dismiss()
+    }
 }
 
 // MARK: - Task Detail Sheet (Legacy)
@@ -1187,4 +1227,3 @@ struct TaskDetailSheet: View {
         manager.scheduleTask(task, at: selectedStartTime, duration: TimeInterval(editedDuration * 60))
     }
 }
-

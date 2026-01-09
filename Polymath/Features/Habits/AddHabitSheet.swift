@@ -168,6 +168,133 @@ struct AddHabitSheet: View {
     }
 }
 
+// MARK: - Habit Edit Sheet
+
+struct HabitEditSheet: View {
+    let habit: Habit
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    @Query private var domains: [Domain]
+    
+    @State private var name: String
+    @State private var selectedDomain: Domain?
+    @State private var frequency: HabitFrequency
+    @State private var durationMinutes: Int?
+    @State private var selectedIcon: String
+    @State private var targetCount: Int
+    
+    init(habit: Habit) {
+        self.habit = habit
+        _name = State(initialValue: habit.name)
+        _selectedDomain = State(initialValue: habit.domain)
+        _frequency = State(initialValue: habit.frequency)
+        _durationMinutes = State(initialValue: habit.durationMinutes)
+        _selectedIcon = State(initialValue: habit.icon)
+        _targetCount = State(initialValue: habit.targetCount)
+    }
+    
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Habit Details") {
+                    TextField("Habit Name", text: $name)
+                        .textFieldStyle(.roundedBorder)
+                }
+                
+                Section("Domain") {
+                    Picker("Choose Domain", selection: $selectedDomain) {
+                        Text("No Domain").tag(nil as Domain?)
+                        
+                        ForEach(domains) { domain in
+                            HStack {
+                                Image(systemName: domain.displayIcon)
+                                    .foregroundStyle(domain.type.accentColor)
+                                Text(domain.name)
+                            }
+                            .tag(domain as Domain?)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                }
+                
+                Section("Frequency") {
+                    Picker("How often?", selection: $frequency) {
+                        ForEach(HabitFrequency.allCases, id: \.self) { freq in
+                            Text(freq.rawValue).tag(freq)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    
+                    if frequency == .weekly {
+                        HStack {
+                            Text("Target per week:")
+                            Spacer()
+                            Stepper("\(targetCount) time\(targetCount == 1 ? "" : "s")", value: $targetCount, in: 1...7)
+                        }
+                    }
+                }
+                
+                Section("Optional Settings") {
+                    Toggle("Track Duration", isOn: Binding(
+                        get: { durationMinutes != nil },
+                        set: { durationMinutes = $0 ? (durationMinutes ?? 30) : nil }
+                    ))
+                    
+                    if let duration = durationMinutes {
+                        HStack {
+                            Text("Duration:")
+                            Spacer()
+                            Stepper("\(duration) minutes", value: Binding($durationMinutes)!, in: 5...240, step: 5)
+                        }
+                    }
+                }
+                
+                Section("Icon") {
+                    HStack {
+                        Text("Icon")
+                        Spacer()
+                        TextField("SF Symbol name", text: $selectedIcon)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(maxWidth: 200)
+                        Image(systemName: selectedIcon)
+                            .font(.system(size: 18))
+                            .foregroundStyle(selectedDomain?.type.accentColor ?? AppColors.healthAccent)
+                            .frame(width: 30, height: 30)
+                    }
+                }
+            }
+            .navigationTitle("Edit Habit")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        saveChanges()
+                    }
+                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+    }
+    
+    private func saveChanges() {
+        habit.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        habit.icon = selectedIcon
+        habit.frequency = frequency
+        habit.targetCount = frequency == .weekly ? targetCount : 1
+        habit.durationMinutes = durationMinutes
+        habit.domain = selectedDomain
+        
+        try? modelContext.save()
+        dismiss()
+    }
+}
+
 // MARK: - Preview
 
 #Preview {

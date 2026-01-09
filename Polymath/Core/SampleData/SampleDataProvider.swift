@@ -262,6 +262,7 @@ final class SampleDataProvider {
         meditate.currentStreak = 15
         meditate.bestStreak = 25
         meditate.isActive = true
+        meditate.domain = domains.first(where: { $0.name == "Health" }) ?? domains.first
         habits.append(meditate)
         
         // Journal
@@ -269,6 +270,7 @@ final class SampleDataProvider {
         journal.currentStreak = 21
         journal.bestStreak = 35
         journal.isActive = true
+        journal.domain = domains.first(where: { $0.name == "Health" }) ?? domains.first
         habits.append(journal)
         
         return habits

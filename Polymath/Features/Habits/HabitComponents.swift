@@ -6,11 +6,15 @@ import SwiftData
 struct HabitCheckRow: View {
     @Environment(\.modelContext) private var modelContext
     let habit: Habit
+    var onEdit: (() -> Void)? = nil
+    var onDelete: (() -> Void)? = nil
     
     @State private var isCompleted: Bool
     
-    init(habit: Habit) {
+    init(habit: Habit, onEdit: (() -> Void)? = nil, onDelete: (() -> Void)? = nil) {
         self.habit = habit
+        self.onEdit = onEdit
+        self.onDelete = onDelete
         self._isCompleted = State(initialValue: habit.isCompletedToday)
     }
     
@@ -110,6 +114,22 @@ struct HabitCheckRow: View {
                     .stroke(Color.white.opacity(0.08), lineWidth: 1)
             }
         )
+        .contextMenu {
+            if let onEdit {
+                Button {
+                    onEdit()
+                } label: {
+                    Label("Edit Habit", systemImage: "pencil")
+                }
+            }
+            if let onDelete {
+                Button(role: .destructive) {
+                    onDelete()
+                } label: {
+                    Label("Delete Habit", systemImage: "trash")
+                }
+            }
+        }
     }
     
     private var completionGradient: LinearGradient {

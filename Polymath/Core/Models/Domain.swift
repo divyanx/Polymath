@@ -26,6 +26,9 @@ final class Domain {
     
     @Relationship(deleteRule: .cascade, inverse: \DomainMetricEntry.domain)
     var metricEntries: [DomainMetricEntry] = []
+
+    @Relationship(deleteRule: .cascade, inverse: \ProjectTask.domain)
+    var tasks: [ProjectTask] = []
     
     // Computed property for type
     var type: DomainType {

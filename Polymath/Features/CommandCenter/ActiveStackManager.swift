@@ -1,11 +1,13 @@
 import SwiftUI
 import SwiftData
 import Combine
+import CoreData
 
 @MainActor
 final class ActiveStackManager: ObservableObject {
     private let modelContext: ModelContext
     let maxSlots = 4
+    private var cancellables = Set<AnyCancellable>()
     
     @Published var activeProjects: [Project] = []
     @Published var showingFullWarning = false
@@ -13,6 +15,7 @@ final class ActiveStackManager: ObservableObject {
     init(modelContext: ModelContext) {
         self.modelContext = modelContext
         loadActiveProjects()
+        observeContextSaves()
     }
     
     func loadActiveProjects() {
@@ -61,5 +64,13 @@ final class ActiveStackManager: ObservableObject {
     
     var availableSlots: Int {
         max(0, maxSlots - activeProjects.count)
+    }
+    
+    private func observeContextSaves() {
+        NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave, object: modelContext)
+            .sink { [weak self] _ in
+                self?.loadActiveProjects()
+            }
+            .store(in: &cancellables)
     }
 }

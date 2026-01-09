@@ -11,11 +11,11 @@ struct PolymathApp: App {
     let modelContainer: ModelContainer
     
     // Set to true for development with sample data
-    private static let useDevelopmentData = false
+    private static let useDevelopmentData = true
     // Optional: richer sample data for screenshots/demos
-    private static let useScreenshotData = true
+    private static let useScreenshotData = false
     // Toggle to nuke the existing local store and re-seed sample/screenshot data
-    static let resetSampleDataOnLaunch = true
+    static let resetSampleDataOnLaunch = false
     
     // CloudKit is automatically disabled in Debug builds (to avoid lag)
     // and enabled in Release builds (for production)
@@ -172,6 +172,7 @@ struct ThemedRootView: View {
     
     @AppStorage("appTheme") private var appTheme = 0 // 0: System, 1: Light, 2: Dark
     @State private var hasInitializedData = false
+    @AppStorage("hasWipedSampleDataV2") private var hasWipedSampleData = false
     
     var body: some View {
         RootView()
@@ -181,7 +182,10 @@ struct ThemedRootView: View {
                 hasInitializedData = true
                 
                 if useDevelopmentData {
-                    if PolymathApp.resetSampleDataOnLaunch {
+                    if !hasWipedSampleData {
+                        PolymathApp.resetSampleData(container: container)
+                        hasWipedSampleData = true
+                    } else if PolymathApp.resetSampleDataOnLaunch {
                         PolymathApp.resetSampleData(container: container)
                     }
                     PolymathApp.populateSampleDataIfNeeded(container: container)

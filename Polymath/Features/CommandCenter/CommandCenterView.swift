@@ -220,13 +220,6 @@ struct CommandCenterView: View {
     
     private func radarSection(isCompact: Bool) -> some View {
         let chartSize: CGFloat = isCompact ? 180 : 220
-        let fallbackData: [RadarDataPoint] = [
-            RadarDataPoint(label: "Career", value: 0.85, color: AppColors.careerAccent),
-            RadarDataPoint(label: "Health", value: 0.65, color: AppColors.healthAccent),
-            RadarDataPoint(label: "Learning", value: 0.78, color: AppColors.academicAccent),
-            RadarDataPoint(label: "Creative", value: 0.45, color: AppColors.creativeAccent),
-            RadarDataPoint(label: "Mastery", value: 0.55, color: AppColors.masteryAccent)
-        ]
         let domainData = domains.prefix(5).map { domain in
             RadarDataPoint(
                 label: domain.name,
@@ -234,7 +227,7 @@ struct CommandCenterView: View {
                 color: domain.type.accentColor
             )
         }
-        let dataPoints = domainData.isEmpty ? fallbackData : domainData
+        let hasData = !domainData.isEmpty
         
         return VStack(alignment: .leading, spacing: AppSpacing.sm) {
             // Section header
@@ -256,12 +249,22 @@ struct CommandCenterView: View {
             // Radar chart - centered
             HStack {
                 Spacer()
-                
-                RadarChartView(
-                    dataPoints: dataPoints,
-                    size: chartSize
-                )
-                
+                if hasData {
+                    RadarChartView(
+                        dataPoints: domainData,
+                        size: chartSize
+                    )
+                } else {
+                    VStack(spacing: 8) {
+                        Image(systemName: "circle.grid.cross")
+                            .font(.system(size: 28))
+                            .foregroundStyle(AppColors.textTertiary)
+                        Text("Add a domain to see your radar")
+                            .font(AppTypography.caption)
+                            .foregroundStyle(AppColors.textSecondary)
+                    }
+                    .frame(width: chartSize, height: chartSize)
+                }
                 Spacer()
             }
         }

@@ -23,6 +23,7 @@ struct DomainDetailView: View {
     @State private var selectedTaskItem: SelectedTaskItem?
     @State private var projectToEdit: Project?
     @State private var showProgressInfo = false
+    @State private var taskToDelete: ProjectTask?
     
     // Delete state
     @State private var projectToDelete: Project?
@@ -422,11 +423,18 @@ struct DomainDetailView: View {
             ),
             titleVisibility: .visible
         ) {
+            Button("Move Tasks & Habits to Domain") {
+                if let project = projectToDelete {
+                    withAnimation {
+                        moveProjectContentsToDomain(project)
+                    }
+                }
+                projectToDelete = nil
+            }
             Button("Delete", role: .destructive) {
                 if let project = projectToDelete {
                     withAnimation {
-                        modelContext.delete(project)
-                        try? modelContext.save()
+                        deleteProjectAndChildren(project)
                     }
                 }
                 projectToDelete = nil
@@ -435,7 +443,7 @@ struct DomainDetailView: View {
                 projectToDelete = nil
             }
         } message: {
-            Text("This will permanently delete the project and all its tasks.")
+            Text("Choose whether to delete everything or move the tasks and habits up to the domain.")
         }
     }
     
@@ -500,10 +508,35 @@ struct DomainDetailView: View {
             } else {
                 ResponsiveTaskList(tasks: domainTasks, accentColor: domain.type.accentColor) { task in
                     selectedTaskItem = SelectedTaskItem(task: task)
+                } onDelete: { task in
+                    taskToDelete = task
                 }
             }
         }
         .padding(AppSpacing.lg)
+        .confirmationDialog(
+            "Delete Task?",
+            isPresented: Binding(
+                get: { taskToDelete != nil },
+                set: { if !$0 { taskToDelete = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) {
+                if let task = taskToDelete {
+                    withAnimation {
+                        modelContext.delete(task)
+                        try? modelContext.save()
+                    }
+                }
+                taskToDelete = nil
+            }
+            Button("Cancel", role: .cancel) {
+                taskToDelete = nil
+            }
+        } message: {
+            Text("This will permanently delete the task.")
+        }
     }
     
     // MARK: - Empty state
@@ -629,6 +662,37 @@ private extension DomainDetailView {
             let bDate = b.scheduledDate ?? Date.distantFuture
             return aDate < bDate
         }
+    }
+
+    private func moveProjectContentsToDomain(_ project: Project) {
+        let targetDomain = project.domain
+        
+        for task in project.tasks {
+            task.project = nil
+            if task.domain == nil {
+                task.domain = targetDomain
+            }
+        }
+        
+        for habit in project.habits {
+            habit.project = nil
+            if habit.domain == nil {
+                habit.domain = targetDomain
+            }
+        }
+        
+        modelContext.delete(project)
+        try? modelContext.save()
+    }
+    
+    private func deleteProjectAndChildren(_ project: Project) {
+        project.isInActiveStack = false
+        project.tasks.forEach { task in
+            modelContext.delete(task)
+        }
+        project.habits.forEach { modelContext.delete($0) }
+        modelContext.delete(project)
+        try? modelContext.save()
     }
 
     // Grid columns tuned per platform to stay centered on iPhone
@@ -848,6 +912,7 @@ private struct ResponsiveTaskList: View {
     let tasks: [ProjectTask]
     let accentColor: Color
     let onTap: (ProjectTask) -> Void
+    var onDelete: ((ProjectTask) -> Void)? = nil
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     
     var body: some View {
@@ -857,6 +922,15 @@ private struct ResponsiveTaskList: View {
                 TaskRow(task: task, accentColor: accentColor)
                     .contentShape(Rectangle())
                     .onTapGesture { onTap(task) }
+                    .swipeActions {
+                        if let onDelete {
+                            Button(role: .destructive) {
+                                onDelete(task)
+                            } label: {
+                                Label("Delete", systemImage: "trash")
+                            }
+                        }
+                    }
             }
             .listStyle(.plain)
         } else {
@@ -864,6 +938,15 @@ private struct ResponsiveTaskList: View {
                 ForEach(tasks) { task in
                     TaskRow(task: task, accentColor: accentColor)
                         .onTapGesture { onTap(task) }
+                        .contextMenu {
+                            if let onDelete {
+                                Button(role: .destructive) {
+                                    onDelete(task)
+                                } label: {
+                                    Label("Delete Task", systemImage: "trash")
+                                }
+                            }
+                        }
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
@@ -873,6 +956,15 @@ private struct ResponsiveTaskList: View {
             ForEach(tasks) { task in
                 TaskRow(task: task, accentColor: accentColor)
                     .onTapGesture { onTap(task) }
+                    .contextMenu {
+                        if let onDelete {
+                            Button(role: .destructive) {
+                                onDelete(task)
+                            } label: {
+                                Label("Delete Task", systemImage: "trash")
+                            }
+                        }
+                    }
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
@@ -1044,6 +1136,7 @@ struct DomainAddProjectSheet: View {
 struct DomainAddHabitSheet: View {
     let domain: Domain
     let preselectedProject: Project?
+    let lockProject: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Query private var projects: [Project]
@@ -1053,9 +1146,10 @@ struct DomainAddHabitSheet: View {
     @State private var targetCount = 1
     @State private var selectedProject: Project?
     
-    init(domain: Domain, preselectedProject: Project? = nil) {
+    init(domain: Domain, preselectedProject: Project? = nil, lockProject: Bool = false) {
         self.domain = domain
         self.preselectedProject = preselectedProject
+        self.lockProject = lockProject
         _selectedProject = State(initialValue: preselectedProject)
     }
     
@@ -1075,10 +1169,15 @@ struct DomainAddHabitSheet: View {
                     
                     Stepper("Target: \(targetCount) per day", value: $targetCount, in: 1...10)
                     
-                    Picker("Project (optional)", selection: $selectedProject) {
-                        Text("None").tag(nil as Project?)
-                        ForEach(domainProjects) { project in
-                            Text(project.title).tag(project as Project?)
+                    if lockProject, let project = selectedProject {
+                        Label(project.title, systemImage: "tray.full")
+                            .foregroundStyle(AppColors.textSecondary)
+                    } else {
+                        Picker("Project (optional)", selection: $selectedProject) {
+                            Text("None").tag(nil as Project?)
+                            ForEach(domainProjects) { project in
+                                Text(project.title).tag(project as Project?)
+                            }
                         }
                     }
                 }
