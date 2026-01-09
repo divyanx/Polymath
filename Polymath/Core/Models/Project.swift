@@ -24,6 +24,9 @@ final class Project {
     @Relationship(deleteRule: .cascade, inverse: \ProjectTask.project)
     var tasks: [ProjectTask] = []
     
+    @Relationship(deleteRule: .nullify, inverse: \Habit.project)
+    var habits: [Habit] = []
+    
     // Enums stored as strings for SwiftData compatibility
     var status: ProjectStatus {
         get { ProjectStatus(rawValue: statusRaw) ?? .planning }
@@ -142,4 +145,3 @@ extension Project {
         return project
     }
 }
-

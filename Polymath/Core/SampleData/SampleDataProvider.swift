@@ -22,7 +22,6 @@ final class SampleDataProvider {
                 Project.self,
                 Habit.self,
                 HabitCompletion.self,
-                Skill.self,
                 ProjectTask.self
             ])
             
@@ -69,11 +68,7 @@ final class SampleDataProvider {
         let completions = createHabitCompletions(habits: habits)
         completions.forEach { context.insert($0) }
         
-        // 6. Create Skills
-        let skills = createSkills(domains: domains)
-        skills.forEach { context.insert($0) }
-        
-        // 7. Create Tasks
+        // 6. Create Tasks
         let tasks = createTasks(projects: projects)
         tasks.forEach { context.insert($0) }
         
@@ -112,10 +107,6 @@ final class SampleDataProvider {
         // Habit completions
         let completions = createHabitCompletions(habits: habits)
         completions.forEach { context.insert($0) }
-        
-        // Skills with nice levels
-        let skills = createScreenshotSkills(domains: domains)
-        skills.forEach { context.insert($0) }
         
         // Tasks spread nicely throughout the day
         let tasks = createScreenshotTasks(projects: projects, domains: domains)
@@ -283,63 +274,6 @@ final class SampleDataProvider {
         return habits
     }
     
-    private func createScreenshotSkills(domains: [Domain]) -> [Skill] {
-        var skills: [Skill] = []
-        
-        // Career skills
-        if let career = domains.first(where: { $0.name == "Career" }) {
-            let swift = Skill(name: "Swift", details: "iOS Development")
-            swift.domain = career
-            swift.level = 7
-            skills.append(swift)
-            
-            let system = Skill(name: "System Design", details: "Architecture")
-            system.domain = career
-            system.level = 5
-            skills.append(system)
-            
-            let leadership = Skill(name: "Leadership", details: "Team Management")
-            leadership.domain = career
-            leadership.level = 4
-            skills.append(leadership)
-        }
-        
-        // Learning skills
-        if let academic = domains.first(where: { $0.name == "Learning" }) {
-            let ml = Skill(name: "Machine Learning", details: "AI/ML")
-            ml.domain = academic
-            ml.level = 4
-            skills.append(ml)
-            
-            let math = Skill(name: "Statistics", details: "Data Analysis")
-            math.domain = academic
-            math.level = 3
-            skills.append(math)
-        }
-        
-        // Piano skills
-        if let piano = domains.first(where: { $0.name == "Piano" }) {
-            let technique = Skill(name: "Piano Technique", details: "Classical")
-            technique.domain = piano
-            technique.level = 5
-            skills.append(technique)
-            
-            let sightRead = Skill(name: "Sight Reading", details: "Sheet Music")
-            sightRead.domain = piano
-            sightRead.level = 3
-            skills.append(sightRead)
-        }
-        
-        // Creative skills
-        if let creative = domains.first(where: { $0.name == "Creative" }) {
-            let photo = Skill(name: "Photography", details: "Composition & Light")
-            photo.domain = creative
-            photo.level = 4
-            skills.append(photo)
-        }
-        
-        return skills
-    }
     
     private func createScreenshotTasks(projects: [Project], domains: [Domain]) -> [ProjectTask] {
         var tasks: [ProjectTask] = []
@@ -668,58 +602,6 @@ final class SampleDataProvider {
         }
         
         return completions
-    }
-    
-    // MARK: - Skills
-    
-    private func createSkills(domains: [Domain]) -> [Skill] {
-        var skills: [Skill] = []
-        
-        // Career Skills
-        if let career = domains.first(where: { $0.name == "Career" }) {
-            let swift = Skill(name: "Swift Development", details: "iOS/macOS app development")
-            swift.domain = career
-            swift.level = 5
-            skills.append(swift)
-            
-            let ml = Skill(name: "Machine Learning", details: "Neural networks, transformers, MLOps")
-            ml.domain = career
-            ml.level = 4
-            skills.append(ml)
-            
-            let systemDesign = Skill(name: "System Design", details: "Distributed systems, scalability")
-            systemDesign.domain = career
-            systemDesign.level = 3
-            skills.append(systemDesign)
-        }
-        
-        // Piano Skills
-        if let piano = domains.first(where: { $0.name == "Piano" }) {
-            let sightReading = Skill(name: "Sight Reading", details: "Reading sheet music in real-time")
-            sightReading.domain = piano
-            sightReading.level = 2
-            skills.append(sightReading)
-            
-            let chopin = Skill(name: "Chopin Repertoire", details: "Nocturnes, Ballades, Etudes")
-            chopin.domain = piano
-            chopin.level = 2
-            skills.append(chopin)
-        }
-        
-        // Filmmaking Skills
-        if let filmmaking = domains.first(where: { $0.name == "Filmmaking" }) {
-            let lighting = Skill(name: "Cinematography", details: "Camera work, lighting, composition")
-            lighting.domain = filmmaking
-            lighting.level = 2
-            skills.append(lighting)
-            
-            let editing = Skill(name: "Video Editing", details: "DaVinci Resolve, color grading")
-            editing.domain = filmmaking
-            editing.level = 3
-            skills.append(editing)
-        }
-        
-        return skills
     }
     
     // MARK: - Tasks

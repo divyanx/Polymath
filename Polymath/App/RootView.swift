@@ -165,7 +165,7 @@ enum AppTab: String, CaseIterable {
 
 #Preview {
     RootView()
-        .modelContainer(for: [Vision.self, Domain.self, Project.self, Habit.self, Skill.self, ProjectTask.self], inMemory: true)
+        .modelContainer(for: [Vision.self, Domain.self, Project.self, Habit.self, ProjectTask.self], inMemory: true)
 }
 
 // MARK: - Tools View (Productivity utilities)

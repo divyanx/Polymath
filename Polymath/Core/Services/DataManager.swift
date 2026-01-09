@@ -38,7 +38,6 @@ final class DataManager: ObservableObject {
         let projects = try context.fetch(FetchDescriptor<Project>())
         let tasks = try context.fetch(FetchDescriptor<ProjectTask>())
         let habits = try context.fetch(FetchDescriptor<Habit>())
-        let skills = try context.fetch(FetchDescriptor<Skill>())
         
         // Create exportable structure
         let exportData = ExportData(
@@ -47,8 +46,7 @@ final class DataManager: ObservableObject {
             domains: domains.map { DomainExport(from: $0) },
             projects: projects.map { ProjectExport(from: $0) },
             tasks: tasks.map { TaskExport(from: $0) },
-            habits: habits.map { HabitExport(from: $0) },
-            skills: skills.map { SkillExport(from: $0) }
+            habits: habits.map { HabitExport(from: $0) }
         )
         
         let encoder = JSONEncoder()
@@ -74,7 +72,6 @@ final class DataManager: ObservableObject {
         // Delete all entities
         try context.delete(model: HabitCompletion.self)
         try context.delete(model: Habit.self)
-        try context.delete(model: Skill.self)
         try context.delete(model: ProjectTask.self)
         try context.delete(model: Project.self)
         try context.delete(model: Domain.self)
@@ -117,7 +114,6 @@ struct ExportData: Codable {
     let projects: [ProjectExport]
     let tasks: [TaskExport]
     let habits: [HabitExport]
-    let skills: [SkillExport]
 }
 
 struct DomainExport: Codable {
@@ -219,28 +215,6 @@ struct HabitExport: Codable {
         self.createdAt = habit.createdAt
         self.domainID = habit.domain?.id.uuidString
         self.completions = habit.completions.map { $0.completedAt }
-    }
-}
-
-struct SkillExport: Codable {
-    let id: String
-    let name: String
-    let details: String
-    let level: Int
-    let currentXP: Int
-    let xpForNextLevel: Int
-    let createdAt: Date
-    let domainID: String?
-    
-    init(from skill: Skill) {
-        self.id = skill.id.uuidString
-        self.name = skill.name
-        self.details = skill.details
-        self.level = skill.level
-        self.currentXP = skill.currentXP
-        self.xpForNextLevel = skill.xpForNextLevel
-        self.createdAt = skill.createdAt
-        self.domainID = skill.domain?.id.uuidString
     }
 }
 
@@ -456,4 +430,3 @@ struct JSONDocument: FileDocument {
         .padding()
         .modelContainer(for: Domain.self, inMemory: true)
 }
-

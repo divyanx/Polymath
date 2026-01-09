@@ -242,7 +242,6 @@ struct DomainCard: View {
             HStack(spacing: AppSpacing.lg) {
                 statItem(value: "\(domain.projects.count)", label: "Projects")
                 statItem(value: "\(domain.habits.count)", label: "Habits")
-                statItem(value: "\(domain.skills.count)", label: "Skills")
             }
             
             // Progress section

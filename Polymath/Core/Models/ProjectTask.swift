@@ -19,7 +19,12 @@ final class ProjectTask {
     var completedAt: Date?
     var createdAt: Date
     var updatedAt: Date
+    var domain: Domain?
     
+    // Recurrence
+    var recurrenceRaw: String?
+    var targetCountPerPeriod: Int?
+
     // Relationships
     var project: Project?
     var habit: Habit? // For habit-generated tasks
@@ -34,6 +39,11 @@ final class ProjectTask {
         set { contextTagRaw = newValue.rawValue }
     }
     
+    var recurrence: TaskRecurrence {
+        get { TaskRecurrence(rawValue: recurrenceRaw ?? TaskRecurrence.none.rawValue) ?? .none }
+        set { recurrenceRaw = newValue.rawValue }
+    }
+
     init(
         title: String,
         details: String = "",
@@ -54,6 +64,8 @@ final class ProjectTask {
         self.dueDate = dueDate
         self.createdAt = Date()
         self.updatedAt = Date()
+        self.recurrenceRaw = TaskRecurrence.none.rawValue
+        self.targetCountPerPeriod = 1
     }
     
     func complete() {
@@ -77,6 +89,12 @@ final class ProjectTask {
         guard let start = scheduledStartTime, let end = scheduledEndTime else { return nil }
         return end.timeIntervalSince(start)
     }
+}
+
+enum TaskRecurrence: String, CaseIterable, Codable {
+    case none = "None"
+    case daily = "Daily"
+    case weekly = "Weekly"
 }
 
 enum ContextTag: String, CaseIterable, Codable {
@@ -117,4 +135,3 @@ extension ProjectTask {
         ]
     }
 }
-

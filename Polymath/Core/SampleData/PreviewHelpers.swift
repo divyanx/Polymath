@@ -59,12 +59,4 @@ struct PreviewData {
         )
     }
     
-    @MainActor
-    static var sampleSkill: Skill {
-        let skill = Skill(name: "Swift Development")
-        skill.currentXP = 2500
-        skill.level = 5
-        return skill
-    }
 }
-

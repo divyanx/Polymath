@@ -6,6 +6,7 @@ struct DomainDetailView: View {
     
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
+    @Query private var allTasks: [ProjectTask]
     @State private var selectedTab: DomainTab = .projects
     
     private var initialTab: DomainTab {
@@ -13,40 +14,37 @@ struct DomainDetailView: View {
     }
     @State private var showAddProject = false
     @State private var showAddHabit = false
-    @State private var showAddSkill = false
     @State private var showEditDomain = false
     @State private var showLogMetric = false
     @State private var showMetricHistory = false
     @State private var projectToEdit: Project?
-    @State private var skillToEdit: Skill?
     @State private var showProgressInfo = false
     
     // Delete state
     @State private var projectToDelete: Project?
     @State private var habitToDelete: Habit?
-    @State private var skillToDelete: Skill?
     
     enum DomainTab: String, CaseIterable {
         case overview = "Overview"
         case projects = "Projects"
         case habits = "Habits"
-        case skills = "Skills"
+        case tasks = "Tasks"
         
         var icon: String {
             switch self {
             case .overview: return "chart.bar"
             case .projects: return "folder"
             case .habits: return "repeat.circle"
-            case .skills: return "star"
+            case .tasks: return "checkmark.circle"
             }
         }
         
         static func tabs(for domain: Domain) -> [DomainTab] {
             switch domain.type {
             case .academic, .fitness, .creative:
-                return [.overview, .projects, .habits, .skills]
+                return [.overview, .projects, .habits, .tasks]
             default:
-                return [.projects, .habits, .skills]
+                return [.projects, .habits, .tasks]
             }
         }
     }
@@ -83,17 +81,11 @@ struct DomainDetailView: View {
         .sheet(isPresented: $showAddHabit) {
             DomainAddHabitSheet(domain: domain)
         }
-        .sheet(isPresented: $showAddSkill) {
-            DomainAddSkillSheet(domain: domain)
-        }
         .sheet(isPresented: $showEditDomain) {
             DomainGoalEditSheet(domain: domain)
         }
         .sheet(item: $projectToEdit) { project in
             DomainEditProjectSheet(domain: domain, project: project)
-        }
-        .sheet(item: $skillToEdit) { skill in
-            DomainEditSkillSheet(domain: domain, skill: skill)
         }
         .sheet(isPresented: $showLogMetric) {
             DomainLogMetricSheet(domain: domain)
@@ -246,16 +238,6 @@ struct DomainDetailView: View {
                     label: "Habits",
                     icon: "repeat.circle.fill"
                 )
-                
-                Divider()
-                    .frame(height: 40)
-                    .background(AppColors.borderSubtle)
-                
-                statItem(
-                    value: "\(domain.skills.count)",
-                    label: "Skills",
-                    icon: "star.fill"
-                )
             }
             .padding(.vertical, AppSpacing.md)
             .background(
@@ -349,8 +331,8 @@ struct DomainDetailView: View {
             projectsTab
         case .habits:
             habitsTab
-        case .skills:
-            skillsTab
+        case .tasks:
+            tasksTab
         }
     }
     
@@ -471,58 +453,26 @@ struct DomainDetailView: View {
             Text("This will permanently delete the habit and its history.")
         }
     }
+
+    // MARK: - Tasks Tab
     
-    // MARK: - Skills Tab
-    
-    private var skillsTab: some View {
+    private var tasksTab: some View {
         VStack(spacing: AppSpacing.md) {
-            if domain.skills.isEmpty {
+            if domainTasks.isEmpty {
                 emptyTabView(
-                    icon: "star",
-                    title: "No Skills Yet",
-                    subtitle: "Track skills to visualize your growth"
+                    icon: "checkmark.circle",
+                    title: "No Tasks Yet",
+                    subtitle: "Create tasks for this domain or its projects"
                 )
             } else {
-                LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 240, maximum: 360), spacing: AppSpacing.md)],
-                    spacing: AppSpacing.md
-                ) {
-                    ForEach(domain.skills) { skill in
-                        SkillRow(
-                            skill: skill,
-                            accentColor: domain.type.accentColor,
-                            onDelete: { skillToDelete = skill },
-                            onTap: { skillToEdit = skill }
-                        )
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                LazyVStack(spacing: AppSpacing.sm) {
+                    ForEach(domainTasks) { task in
+                        TaskRow(task: task, accentColor: domain.type.accentColor)
                     }
                 }
             }
         }
         .padding(AppSpacing.lg)
-        .confirmationDialog(
-            "Delete Skill?",
-            isPresented: Binding(
-                get: { skillToDelete != nil },
-                set: { if !$0 { skillToDelete = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button("Delete", role: .destructive) {
-                if let skill = skillToDelete {
-                    withAnimation {
-                        modelContext.delete(skill)
-                        try? modelContext.save()
-                    }
-                }
-                skillToDelete = nil
-            }
-            Button("Cancel", role: .cancel) {
-                skillToDelete = nil
-            }
-        } message: {
-            Text("This will permanently delete the skill and its progress.")
-        }
     }
     
     // MARK: - Empty state
@@ -557,7 +507,7 @@ struct DomainDetailView: View {
                     case .overview: break
                     case .projects: showAddProject = true
                     case .habits: showAddHabit = true
-                    case .skills: showAddSkill = true
+                    case .tasks: break
                     }
                 } label: {
                     Image(systemName: "plus")
@@ -629,6 +579,20 @@ private extension DomainDetailView {
     
     var metricEntries: [DomainMetricEntry] {
         domain.metricEntries.sorted { $0.date > $1.date }
+    }
+    
+    var domainTasks: [ProjectTask] {
+        let domainId = domain.id
+        return allTasks.filter { task in
+            if let projectDomain = task.project?.domain?.id, projectDomain == domainId { return true }
+            if let taskDomain = task.domain?.id, taskDomain == domainId { return true }
+            return false
+        }
+        .sorted { (a, b) in
+            let aDate = a.scheduledDate ?? Date.distantFuture
+            let bDate = b.scheduledDate ?? Date.distantFuture
+            return aDate < bDate
+        }
     }
     
     var latestMetricSubtitle: String {
@@ -839,6 +803,22 @@ struct HabitRow: View {
                         .font(AppTypography.caption2)
                         .foregroundStyle(AppColors.textTertiary)
                     
+                    Text("• \(habit.targetCount) \(habit.frequency == .daily ? "per day" : "per week")")
+                        .font(AppTypography.caption2)
+                        .foregroundStyle(AppColors.textTertiary)
+                    
+                    if let project = habit.project {
+                        Text("• Project: \(project.title)")
+                            .font(AppTypography.caption2)
+                            .foregroundStyle(AppColors.textSecondary)
+                            .lineLimit(1)
+                    } else if let domain = habit.domain {
+                        Text("• Domain: \(domain.name)")
+                            .font(AppTypography.caption2)
+                            .foregroundStyle(AppColors.textSecondary)
+                            .lineLimit(1)
+                    }
+                    
                     if habit.currentStreak > 0 {
                         HStack(spacing: 2) {
                             Image(systemName: "flame.fill")
@@ -884,62 +864,6 @@ struct HabitRow: View {
                     lineWidth: 1
                 )
         )
-    }
-}
-
-// MARK: - Skill Row
-
-struct SkillRow: View {
-    let skill: Skill
-    let accentColor: Color
-    var onDelete: (() -> Void)? = nil
-    var onTap: (() -> Void)? = nil
-    @Environment(\.colorScheme) private var colorScheme
-    
-    var body: some View {
-        HStack(spacing: AppSpacing.md) {
-            ZStack {
-                Circle()
-                    .fill(accentColor.opacity(0.15))
-                    .frame(width: 40, height: 40)
-                
-                Text("L\(skill.level)")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(accentColor)
-            }
-            .fixedSize()
-            
-            VStack(alignment: .leading, spacing: 6) {
-                Text(skill.name)
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(AppColors.textPrimary)
-                    .lineLimit(1)
-            }
-            
-            if let onDelete = onDelete {
-                Button { onDelete() } label: {
-                    Image(systemName: "trash")
-                        .font(.system(size: 12))
-                        .foregroundStyle(AppColors.textTertiary)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(AppSpacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.md)
-                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.22) : Color.white)
-                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 6, x: 0, y: 2)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.md)
-                .stroke(
-                    colorScheme == .dark ? Color.white.opacity(0.05) : Color.black.opacity(0.08),
-                    lineWidth: 1
-                )
-        )
-        .contentShape(Rectangle())
-        .onTapGesture { onTap?() }
     }
 }
 
@@ -1015,10 +939,12 @@ struct DomainAddHabitSheet: View {
     let domain: Domain
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Query private var projects: [Project]
     
     @State private var name = ""
     @State private var frequency: HabitFrequency = .daily
     @State private var targetCount = 1
+    @State private var selectedProject: Project?
     
     var body: some View {
         NavigationStack {
@@ -1035,6 +961,13 @@ struct DomainAddHabitSheet: View {
                     }
                     
                     Stepper("Target: \(targetCount) per day", value: $targetCount, in: 1...10)
+                    
+                    Picker("Project (optional)", selection: $selectedProject) {
+                        Text("None").tag(nil as Project?)
+                        ForEach(domainProjects) { project in
+                            Text(project.title).tag(project as Project?)
+                        }
+                    }
                 }
             }
             .formStyle(.grouped)
@@ -1063,54 +996,15 @@ struct DomainAddHabitSheet: View {
             targetCount: targetCount
         )
         habit.domain = domain
+        habit.project = selectedProject
         habit.isActive = true
         modelContext.insert(habit)
         try? modelContext.save()
         dismiss()
     }
-}
-
-struct DomainAddSkillSheet: View {
-    let domain: Domain
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.modelContext) private var modelContext
     
-    @State private var name = ""
-    @State private var details = ""
-    
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section("Skill Info") {
-                    TextField("Skill Name", text: $name)
-                    TextField("Description", text: $details, axis: .vertical)
-                        .lineLimit(2...4)
-                }
-            }
-            .formStyle(.grouped)
-            .navigationTitle("New Skill")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Create") { createSkill() }
-                        .disabled(name.isEmpty)
-                }
-            }
-        }
-        .frame(minWidth: 350, minHeight: 200)
-    }
-    
-    private func createSkill() {
-        let skill = Skill(name: name, details: details)
-        skill.domain = domain
-        modelContext.insert(skill)
-        try? modelContext.save()
-        dismiss()
+    private var domainProjects: [Project] {
+        projects.filter { $0.domain?.id == domain.id }
     }
 }
 
@@ -1261,60 +1155,6 @@ struct DomainEditProjectSheet: View {
         project.priority = priority
         project.updatedAt = Date()
         project.domain = domain
-        try? modelContext.save()
-        dismiss()
-    }
-}
-
-// MARK: - Edit Skill Sheet
-
-struct DomainEditSkillSheet: View {
-    let domain: Domain
-    let skill: Skill
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.modelContext) private var modelContext
-    @State private var name: String
-    @State private var details: String
-    
-    init(domain: Domain, skill: Skill) {
-        self.domain = domain
-        self.skill = skill
-        _name = State(initialValue: skill.name)
-        _details = State(initialValue: skill.details)
-    }
-    
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section("Skill Info") {
-                    TextField("Skill Name", text: $name)
-                    TextField("Description", text: $details, axis: .vertical)
-                        .lineLimit(2...4)
-                }
-            }
-            .formStyle(.grouped)
-            .navigationTitle("Edit Skill")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { save() }
-                        .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
-            }
-        }
-        .frame(minWidth: 350, minHeight: 220)
-    }
-    
-    private func save() {
-        skill.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        skill.details = details
-        skill.domain = domain
-        skill.updatedAt = Date()
         try? modelContext.save()
         dismiss()
     }

@@ -30,7 +30,6 @@ struct PolymathApp: App {
                 Project.self,
                 Habit.self,
                 HabitCompletion.self,
-                Skill.self,
                 ProjectTask.self,
                 Course.self,
                 Assignment.self,
@@ -217,7 +216,6 @@ extension PolymathApp {
         deleteAll(ProjectTask.self)
         deleteAll(Habit.self)
         deleteAll(HabitCompletion.self)
-        deleteAll(Skill.self)
         deleteAll(Course.self)
         deleteAll(Assignment.self)
         deleteAll(Workout.self)

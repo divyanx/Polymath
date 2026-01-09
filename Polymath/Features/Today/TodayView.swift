@@ -1440,13 +1440,17 @@ struct AddScheduledTaskSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Query private var projects: [Project]
+    @Query private var domains: [Domain]
     
     @State private var title = ""
     @State private var selectedProject: Project?
+    @State private var selectedDomain: Domain?
     @State private var priority: Priority = .medium
     @State private var hasTime = true
     @State private var startTime = Date()
     @State private var duration = 30
+    @State private var recurrence: TaskRecurrence = .none
+    @State private var targetCount = 1
     @FocusState private var isTitleFocused: Bool
     
     var body: some View {
@@ -1455,6 +1459,13 @@ struct AddScheduledTaskSheet: View {
                 Section("Task") {
                     TextField("What needs to be done?", text: $title)
                         .focused($isTitleFocused)
+                    
+                    Picker("Domain", selection: $selectedDomain) {
+                        Text("No Domain").tag(nil as Domain?)
+                        ForEach(domains) { domain in
+                            Text(domain.name).tag(domain as Domain?)
+                        }
+                    }
                     
                     Picker("Project", selection: $selectedProject) {
                         Text("No Project").tag(nil as Project?)
@@ -1467,6 +1478,17 @@ struct AddScheduledTaskSheet: View {
                         ForEach([Priority.low, .medium, .high, .critical], id: \.self) { p in
                             Text(p.rawValue).tag(p)
                         }
+                    }
+                }
+                
+                Section("Recurrence") {
+                    Picker("Repeats", selection: $recurrence) {
+                        ForEach(TaskRecurrence.allCases, id: \.self) { recur in
+                            Text(recur.rawValue).tag(recur)
+                        }
+                    }
+                    if recurrence != .none {
+                        Stepper("Target: \(targetCount) per \(recurrence == .daily ? "day" : "week")", value: $targetCount, in: 1...10)
                     }
                 }
                 
@@ -1513,6 +1535,13 @@ struct AddScheduledTaskSheet: View {
             task.scheduledEndTime = Calendar.current.date(byAdding: .minute, value: duration, to: startTime)
         }
         task.project = selectedProject
+        if let projectDomain = selectedProject?.domain {
+            task.domain = projectDomain
+        } else {
+            task.domain = selectedDomain
+        }
+        task.recurrence = recurrence
+        task.targetCountPerPeriod = targetCount
         modelContext.insert(task)
         try? modelContext.save()
         dismiss()

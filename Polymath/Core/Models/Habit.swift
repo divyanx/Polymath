@@ -17,6 +17,7 @@ final class Habit {
     
     // Relationships
     var domain: Domain?
+    var project: Project?
     
     @Relationship(deleteRule: .cascade, inverse: \HabitCompletion.habit)
     var completions: [HabitCompletion] = []
@@ -117,4 +118,3 @@ extension Habit {
         ]
     }
 }
-

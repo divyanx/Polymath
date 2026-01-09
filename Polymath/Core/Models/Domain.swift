@@ -24,9 +24,6 @@ final class Domain {
     @Relationship(deleteRule: .cascade, inverse: \Habit.domain)
     var habits: [Habit] = []
     
-    @Relationship(deleteRule: .cascade, inverse: \Skill.domain)
-    var skills: [Skill] = []
-    
     @Relationship(deleteRule: .cascade, inverse: \DomainMetricEntry.domain)
     var metricEntries: [DomainMetricEntry] = []
     
@@ -70,11 +67,6 @@ final class Domain {
             result = (projectProgress + habitProgress) / 2
         }
         return max(0, min(result, 1.0)) // Clamp to 0...1
-    }
-    
-    // Calculate total XP in this domain
-    var totalXP: Int {
-        skills.reduce(0) { $0 + $1.currentXP }
     }
 }
 
