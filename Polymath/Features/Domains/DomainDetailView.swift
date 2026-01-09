@@ -6,6 +6,9 @@ struct DomainDetailView: View {
     
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
+#if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+#endif
     @Query private var allTasks: [ProjectTask]
     @State private var selectedTab: DomainTab = .projects
     
@@ -389,7 +392,7 @@ struct DomainDetailView: View {
                 )
             } else {
                 LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 260, maximum: 360), spacing: AppSpacing.md)],
+                    columns: gridColumns,
                     alignment: .leading,
                     spacing: AppSpacing.md
                 ) {
@@ -495,13 +498,8 @@ struct DomainDetailView: View {
                     subtitle: "Create tasks for this domain or its projects"
                 )
             } else {
-                LazyVStack(spacing: AppSpacing.sm) {
-                    ForEach(domainTasks) { task in
-                        TaskRow(task: task, accentColor: domain.type.accentColor)
-                            .onTapGesture {
-                                selectedTaskItem = SelectedTaskItem(task: task)
-                            }
-                    }
+                ResponsiveTaskList(tasks: domainTasks, accentColor: domain.type.accentColor) { task in
+                    selectedTaskItem = SelectedTaskItem(task: task)
                 }
             }
         }
@@ -631,6 +629,20 @@ private extension DomainDetailView {
             let bDate = b.scheduledDate ?? Date.distantFuture
             return aDate < bDate
         }
+    }
+
+    // Grid columns tuned per platform to stay centered on iPhone
+    var gridColumns: [GridItem] {
+        #if os(iOS)
+        if horizontalSizeClass == .compact {
+            // Single full-width column on iPhone
+            return [GridItem(.flexible(minimum: 0), spacing: AppSpacing.md, alignment: .top)]
+        } else {
+            return [GridItem(.adaptive(minimum: 240, maximum: 340), spacing: AppSpacing.md, alignment: .top)]
+        }
+        #else
+        return [GridItem(.adaptive(minimum: 260, maximum: 360), spacing: AppSpacing.md, alignment: .top)]
+        #endif
     }
     
     var latestMetricSubtitle: String {
@@ -826,6 +838,45 @@ struct ProjectCard: View {
         case .completed: return AppColors.success
         case .cancelled: return AppColors.error
         }
+    }
+
+}
+
+// MARK: - Responsive Task List/Grid for iPhone/iPad/Mac
+
+private struct ResponsiveTaskList: View {
+    let tasks: [ProjectTask]
+    let accentColor: Color
+    let onTap: (ProjectTask) -> Void
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    
+    var body: some View {
+        #if os(iOS)
+        if horizontalSizeClass == .compact {
+            List(tasks) { task in
+                TaskRow(task: task, accentColor: accentColor)
+                    .contentShape(Rectangle())
+                    .onTapGesture { onTap(task) }
+            }
+            .listStyle(.plain)
+        } else {
+            LazyVStack(spacing: AppSpacing.sm) {
+                ForEach(tasks) { task in
+                    TaskRow(task: task, accentColor: accentColor)
+                        .onTapGesture { onTap(task) }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+        #else
+        LazyVStack(spacing: AppSpacing.sm) {
+            ForEach(tasks) { task in
+                TaskRow(task: task, accentColor: accentColor)
+                    .onTapGesture { onTap(task) }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        #endif
     }
 }
 
