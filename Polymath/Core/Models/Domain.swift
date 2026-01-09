@@ -33,6 +33,10 @@ final class Domain {
         set { typeRaw = newValue.rawValue }
     }
     
+    var displayIcon: String {
+        icon.isEmpty ? "folder.fill" : icon
+    }
+    
     init(
         name: String,
         type: DomainType,

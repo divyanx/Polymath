@@ -551,7 +551,7 @@ struct DomainMetricCard: View {
             VStack(alignment: .leading, spacing: AppSpacing.sm) {
                 // Header
                 HStack {
-                    Image(systemName: domain.icon)
+                    Image(systemName: domain.displayIcon)
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(domain.type.accentColor)
                     

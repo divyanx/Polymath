@@ -17,6 +17,7 @@ struct DomainDetailView: View {
     @State private var showEditDomain = false
     @State private var showLogMetric = false
     @State private var showMetricHistory = false
+    @State private var selectedTaskItem: SelectedTaskItem?
     @State private var projectToEdit: Project?
     @State private var showProgressInfo = false
     
@@ -93,6 +94,11 @@ struct DomainDetailView: View {
         .sheet(isPresented: $showMetricHistory) {
             DomainMetricHistorySheet(domain: domain, showLogMetric: $showLogMetric)
         }
+        .sheet(item: $selectedTaskItem, onDismiss: {
+            // refresh if needed
+        }) { item in
+            SimpleTaskEditSheet(task: item.task, selectedDate: item.task.scheduledDate ?? Date())
+        }
         .alert("Domain Progress", isPresented: $showProgressInfo) {
             Button("OK", role: .cancel) { }
         } message: {
@@ -145,7 +151,7 @@ struct DomainDetailView: View {
                         Circle().strokeBorder(.white.opacity(0.2), lineWidth: 1)
                     )
                     .overlay(
-                        Image(systemName: domain.icon)
+                        Image(systemName: domain.displayIcon)
                             .font(.system(size: 28))
                             .foregroundStyle(.white)
                     )
@@ -199,22 +205,37 @@ struct DomainDetailView: View {
                         .stroke(AppColors.borderSubtle, lineWidth: 6)
                         .frame(width: 70, height: 70)
                     
-                    Circle()
-                        .trim(from: 0, to: hasProgressData ? domain.progress : 0)
-                        .stroke(
-                            domain.type.accentColor,
-                            style: StrokeStyle(lineWidth: 6, lineCap: .round)
-                        )
-                        .frame(width: 70, height: 70)
-                        .rotationEffect(.degrees(-90))
+                    if hasProgressData {
+                        Circle()
+                            .trim(from: 0, to: domain.progress)
+                            .stroke(
+                                domain.type.accentColor,
+                                style: StrokeStyle(lineWidth: 6, lineCap: .round)
+                            )
+                            .frame(width: 70, height: 70)
+                            .rotationEffect(.degrees(-90))
+                    } else {
+                        Circle()
+                            .stroke(AppColors.borderSubtle.opacity(0.5), lineWidth: 6)
+                            .frame(width: 70, height: 70)
+                    }
                     
-                    VStack(spacing: 0) {
-                        Text(progressPercentText)
+                    if hasProgressData {
+                        VStack(spacing: 0) {
+                            Text(progressPercentText)
+                                .font(.system(size: 16, weight: .bold))
+                                .foregroundStyle(AppColors.textPrimary)
+                            Text(progressSubtext)
+                                .font(AppTypography.caption2)
+                                .foregroundStyle(AppColors.textTertiary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                                .frame(width: 72)
+                        }
+                    } else {
+                        Text("N/A")
                             .font(.system(size: 16, weight: .bold))
-                            .foregroundStyle(AppColors.textPrimary)
-                        Text(progressSubtext)
-                            .font(AppTypography.caption2)
-                            .foregroundStyle(AppColors.textTertiary)
+                            .foregroundStyle(AppColors.textTertiary.opacity(0.8))
                     }
                 }
                 .onTapGesture {
@@ -306,6 +327,8 @@ struct DomainDetailView: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .padding(.vertical, 8)
+                .contentShape(Rectangle())
                 .frame(maxWidth: .infinity)
             }
         }
@@ -366,16 +389,23 @@ struct DomainDetailView: View {
                 )
             } else {
                 LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 250, maximum: 350), spacing: AppSpacing.md)],
+                    columns: [GridItem(.adaptive(minimum: 260, maximum: 360), spacing: AppSpacing.md)],
+                    alignment: .leading,
                     spacing: AppSpacing.md
                 ) {
                     ForEach(domain.projects) { project in
-                        ProjectCard(
-                            project: project,
-                            accentColor: domain.type.accentColor,
-                            onDelete: { projectToDelete = project },
-                            onTap: { projectToEdit = project }
-                        )
+                        NavigationLink {
+                            ProjectDetailView(project: project)
+                        } label: {
+                            ProjectCard(
+                                project: project,
+                                accentColor: domain.type.accentColor,
+                                onDelete: { projectToDelete = project },
+                                onEdit: { projectToEdit = project }
+                            )
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -468,6 +498,9 @@ struct DomainDetailView: View {
                 LazyVStack(spacing: AppSpacing.sm) {
                     ForEach(domainTasks) { task in
                         TaskRow(task: task, accentColor: domain.type.accentColor)
+                            .onTapGesture {
+                                selectedTaskItem = SelectedTaskItem(task: task)
+                            }
                     }
                 }
             }
@@ -515,6 +548,11 @@ struct DomainDetailView: View {
             }
         }
     }
+    
+    struct SelectedTaskItem: Identifiable {
+        let id = UUID()
+        let task: ProjectTask
+    }
 }
 
 private func formattedValue(_ value: Double?) -> String {
@@ -534,11 +572,11 @@ private extension DomainDetailView {
     }
     
     var progressPercentText: String {
-        hasProgressData ? "\(Int(domain.progress * 100))%" : "N/A"
+        hasProgressData ? "\(Int(domain.progress * 100))%" : ""
     }
     
     var progressSubtext: String {
-        hasProgressData ? "of goal" : "Add projects or habits"
+        hasProgressData ? "of goal" : ""
     }
     
     var projectAverage: Double? {
@@ -677,10 +715,11 @@ struct ProjectCard: View {
     let accentColor: Color
     var onDelete: (() -> Void)? = nil
     var onTap: (() -> Void)? = nil
+    var onEdit: (() -> Void)? = nil
     @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+        let card = VStack(alignment: .leading, spacing: AppSpacing.sm) {
             HStack {
                 Text(project.status.rawValue)
                     .font(.system(size: 10, weight: .medium))
@@ -702,6 +741,15 @@ struct ProjectCard: View {
                             .font(AppTypography.caption2)
                     }
                     .foregroundStyle(AppColors.textTertiary)
+                }
+                
+                if let onEdit = onEdit {
+                    Button { onEdit() } label: {
+                        Image(systemName: "pencil")
+                            .font(.system(size: 12))
+                            .foregroundStyle(AppColors.textTertiary)
+                    }
+                    .buttonStyle(.plain)
                 }
                 
                 if let onDelete = onDelete {
@@ -760,7 +808,14 @@ struct ProjectCard: View {
                 )
         )
         .contentShape(Rectangle())
-        .onTapGesture { onTap?() }
+        
+        return Group {
+            if let onTap = onTap {
+                card.onTapGesture { onTap() }
+            } else {
+                card
+            }
+        }
     }
     
     private var statusColor: Color {
@@ -937,6 +992,7 @@ struct DomainAddProjectSheet: View {
 
 struct DomainAddHabitSheet: View {
     let domain: Domain
+    let preselectedProject: Project?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Query private var projects: [Project]
@@ -945,6 +1001,12 @@ struct DomainAddHabitSheet: View {
     @State private var frequency: HabitFrequency = .daily
     @State private var targetCount = 1
     @State private var selectedProject: Project?
+    
+    init(domain: Domain, preselectedProject: Project? = nil) {
+        self.domain = domain
+        self.preselectedProject = preselectedProject
+        _selectedProject = State(initialValue: preselectedProject)
+    }
     
     var body: some View {
         NavigationStack {

@@ -224,7 +224,6 @@ struct DataSettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @ObservedObject private var dataManager = DataManager.shared
     @ObservedObject private var authManager = AuthManager.shared
-    @Environment(\.colorScheme) private var colorScheme
     
     @State private var showExportSheet = false
     @State private var showClearConfirmation = false
@@ -232,119 +231,88 @@ struct DataSettingsView: View {
     @State private var exportedFileURL: URL?
     @State private var exportError: String?
     
+    @ViewBuilder
     var body: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.lg) {
-            // Header
-            HStack {
-                Image(systemName: "externaldrive.fill")
-                    .font(.system(size: 20))
-                    .foregroundStyle(AppColors.careerAccent)
-                
-                Text("Data Management")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(AppColors.textPrimary)
-            }
-            
-            VStack(alignment: .leading, spacing: 12) {
-                // Export Data
-                Button {
-                    exportData()
-                } label: {
-                    HStack {
-                        Image(systemName: "square.and.arrow.up")
-                            .foregroundStyle(AppColors.careerAccent)
-                        Text("Export Data")
-                            .font(.system(size: 15))
-                        Spacer()
+        VStack(spacing: AppSpacing.lg) {
+            SettingsSectionCard(
+                title: "Data & Privacy",
+                subtitle: "Export a JSON backup or reset what's stored on this device. iCloud data stays intact."
+            ) {
+                VStack(spacing: 0) {
+                    SettingsRow(
+                        title: "Export Data",
+                        caption: "Save a portable JSON backup of your workspace.",
+                        icon: "square.and.arrow.up",
+                        iconTint: AppColors.academicAccent,
+                        showsChevron: false
+                    ) {
                         if dataManager.isExporting {
                             ProgressView()
-                                .scaleEffect(0.8)
-                        } else {
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(AppColors.textTertiary)
+                                .controlSize(.small)
                         }
+                    } action: {
+                        exportData()
                     }
-                    .foregroundStyle(AppColors.textPrimary)
-                }
-                .buttonStyle(.plain)
-                .disabled(dataManager.isExporting)
-                
-                Text("Export all your data as JSON for backup or transfer.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(AppColors.textTertiary)
-                
-                if let lastExport = dataManager.lastExportDate {
-                    Text("Last export: \(lastExport.formatted(date: .abbreviated, time: .shortened))")
-                        .font(.system(size: 11))
-                        .foregroundStyle(AppColors.textTertiary)
-                }
-                
-                Divider()
-                
-                // Clear Local Data
-                Button {
-                    showClearConfirmation = true
-                } label: {
-                    HStack {
-                        Image(systemName: "trash")
-                            .foregroundStyle(.orange)
-                        Text("Clear Local Data")
-                            .font(.system(size: 15))
-                        Spacer()
+                    .disabled(dataManager.isExporting)
+                    
+                    if let lastExport = dataManager.lastExportDate {
+                        Divider().overlay(AppColors.divider)
+                        
+                        SettingsRow(
+                            title: "Last Export",
+                            detail: lastExport.formatted(date: .abbreviated, time: .shortened),
+                            caption: "Backups are saved to the Files picker location you choose.",
+                            icon: "clock.arrow.circlepath",
+                            iconTint: AppColors.textSecondary,
+                            showsChevron: false
+                        )
+                    }
+                    
+                    Divider().overlay(AppColors.divider)
+                    
+                    SettingsRow(
+                        title: "Clear Local Data",
+                        caption: "Removes cached data on this device. Sync will restore if you're signed in.",
+                        icon: "trash",
+                        iconTint: AppColors.error,
+                        showsChevron: false,
+                        role: .destructive
+                    ) {
                         if dataManager.isClearing {
                             ProgressView()
-                                .scaleEffect(0.8)
+                                .controlSize(.small)
                         }
+                    } action: {
+                        showClearConfirmation = true
                     }
-                    .foregroundStyle(AppColors.textPrimary)
+                    .disabled(dataManager.isClearing)
                 }
-                .buttonStyle(.plain)
-                .disabled(dataManager.isClearing)
-                
-                Text("Clears data on this device. iCloud data remains unaffected.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(AppColors.textTertiary)
-                
-                if authManager.isAuthenticated {
-                    Divider()
-                    
-                    // Delete Account
-                    Button {
+            }
+            
+            if let error = exportError {
+                Text(error)
+                    .font(AppTypography.footnote)
+                    .foregroundStyle(AppColors.error)
+            }
+            
+            if authManager.isAuthenticated {
+                SettingsSectionCard(
+                    title: "Account Actions",
+                    subtitle: "Delete your account and remove synced data."
+                ) {
+                    SettingsRow(
+                        title: "Delete Account",
+                        caption: "This signs you out and clears synced data. Cannot be undone.",
+                        icon: "person.crop.circle.badge.xmark",
+                        iconTint: AppColors.error,
+                        showsChevron: false,
+                        role: .destructive
+                    ) {
                         showDeleteAccountConfirmation = true
-                    } label: {
-                        HStack {
-                            Image(systemName: "person.crop.circle.badge.xmark")
-                                .foregroundStyle(.red)
-                            Text("Delete Account")
-                                .font(.system(size: 15))
-                            Spacer()
-                        }
-                        .foregroundStyle(.red)
                     }
-                    .buttonStyle(.plain)
-                    
-                    Text("Permanently delete your account and all synced data.")
-                        .font(.system(size: 12))
-                        .foregroundStyle(AppColors.textTertiary)
-                }
-                
-                if let error = exportError {
-                    Text(error)
-                        .font(.system(size: 12))
-                        .foregroundStyle(.red)
                 }
             }
         }
-        .padding()
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(colorScheme == .dark ? Color.white.opacity(0.05) : Color.white)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .stroke(colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.05), lineWidth: 1)
-        )
         .onAppear {
             dataManager.setContext(modelContext)
         }

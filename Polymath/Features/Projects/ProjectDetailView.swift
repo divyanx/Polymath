@@ -1,0 +1,216 @@
+import SwiftUI
+import SwiftData
+
+struct ProjectDetailView: View {
+    let project: Project
+    
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) private var colorScheme
+    @Query private var allTasks: [ProjectTask]
+    
+    @State private var showAddTask = false
+    @State private var showAddHabit = false
+    @State private var selectedTaskItem: SelectedTaskItem?
+    
+    private var accentColor: Color { project.domain?.type.accentColor ?? AppColors.careerAccent }
+    
+    private var projectTasks: [ProjectTask] {
+        allTasks
+            .filter { $0.project?.id == project.id }
+            .sorted { ($0.scheduledDate ?? Date.distantFuture) < ($1.scheduledDate ?? Date.distantFuture) }
+    }
+    
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                header
+                tasksSection
+                habitsSection
+            }
+            .padding(AppSpacing.lg)
+        }
+        .background(AppColors.background)
+        .navigationTitle(project.title)
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .sheet(isPresented: $showAddTask, onDismiss: {
+            // refresh handled by Query
+        }) {
+            AddScheduledTaskSheet(selectedDate: Date())
+        }
+        .sheet(isPresented: $showAddHabit) {
+            if let domain = project.domain {
+                DomainAddHabitSheet(domain: domain, preselectedProject: project)
+            } else {
+                // fallback without domain
+                DomainAddHabitSheet(domain: Domain(name: "General", type: .custom))
+            }
+        }
+        .sheet(item: $selectedTaskItem) { item in
+            SimpleTaskEditSheet(task: item.task, selectedDate: item.task.scheduledDate ?? Date())
+        }
+    }
+    
+    // MARK: - Sections
+    
+    private var header: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.md) {
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(project.status.rawValue)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(accentColor)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Capsule().fill(accentColor.opacity(0.12)))
+                    
+                    if !project.details.isEmpty {
+                        Text(project.details)
+                            .font(AppTypography.subheadline)
+                            .foregroundStyle(AppColors.textSecondary)
+                    }
+                    
+                    HStack(spacing: AppSpacing.sm) {
+                        miniPill(icon: "checkmark.circle", text: "\(Int(project.progress * 100))%")
+                        miniPill(icon: "list.clipboard", text: "\(project.tasks.count) tasks")
+                        if let domain = project.domain {
+                        miniPill(icon: domain.displayIcon, text: domain.name)
+                        }
+                    }
+                }
+                
+                Spacer()
+                
+                if let deadline = project.deadline {
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Image(systemName: "calendar")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(AppColors.textSecondary)
+                        Text(deadline, style: .date)
+                            .font(AppTypography.caption)
+                            .foregroundStyle(AppColors.textSecondary)
+                    }
+                }
+            }
+        }
+        .padding()
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.3) : Color.white)
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppRadius.lg)
+                        .stroke(accentColor.opacity(0.15), lineWidth: 1)
+                )
+                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
+        )
+    }
+    
+    private var tasksSection: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.md) {
+            HStack {
+                Text("Tasks")
+                    .font(AppTypography.headline)
+                    .foregroundStyle(AppColors.textPrimary)
+                Spacer()
+                Button {
+                    showAddTask = true
+                } label: {
+                    Label("Add Task", systemImage: "plus.circle.fill")
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(accentColor)
+                .controlSize(.small)
+            }
+            
+            if projectTasks.isEmpty {
+                Text("No tasks yet.")
+                    .foregroundStyle(AppColors.textSecondary)
+                    .padding(.vertical, AppSpacing.sm)
+            } else {
+                LazyVStack(spacing: AppSpacing.sm) {
+                    ForEach(projectTasks) { task in
+                        TaskRow(task: task, accentColor: accentColor)
+                            .onTapGesture {
+                                selectedTaskItem = SelectedTaskItem(task: task)
+                            }
+                    }
+                }
+            }
+        }
+        .padding()
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.md)
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.25) : Color.white)
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppRadius.md)
+                        .stroke(colorScheme == .dark ? Color.white.opacity(0.05) : Color.black.opacity(0.05), lineWidth: 1)
+                )
+        )
+    }
+    
+    private var habitsSection: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.md) {
+            HStack {
+                Text("Habits")
+                    .font(AppTypography.headline)
+                    .foregroundStyle(AppColors.textPrimary)
+                Spacer()
+                Button {
+                    showAddHabit = true
+                } label: {
+                    Label("Add Habit", systemImage: "plus.circle.fill")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+            
+            if project.habits.isEmpty {
+                Text("No habits linked to this project.")
+                    .foregroundStyle(AppColors.textSecondary)
+                    .padding(.vertical, AppSpacing.sm)
+            } else {
+                LazyVStack(spacing: AppSpacing.sm) {
+                    ForEach(project.habits) { habit in
+                        HabitRow(habit: habit, accentColor: accentColor)
+                    }
+                }
+            }
+        }
+        .padding()
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.md)
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.25) : Color.white)
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppRadius.md)
+                        .stroke(colorScheme == .dark ? Color.white.opacity(0.05) : Color.black.opacity(0.05), lineWidth: 1)
+                )
+        )
+    }
+    
+    private func miniPill(icon: String, text: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: icon)
+            Text(text)
+        }
+        .font(AppTypography.caption2)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(
+            Capsule().fill(accentColor.opacity(colorScheme == .dark ? 0.16 : 0.12))
+        )
+        .foregroundStyle(accentColor)
+    }
+    
+    struct SelectedTaskItem: Identifiable {
+        let id = UUID()
+        let task: ProjectTask
+    }
+}
+
+#Preview {
+    NavigationStack {
+        ProjectDetailView(project: Project.preview)
+    }
+    .modelContainer(SampleDataProvider.previewContainer)
+}

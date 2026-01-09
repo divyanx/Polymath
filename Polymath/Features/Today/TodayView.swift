@@ -1312,7 +1312,7 @@ struct TodayHabitRow: View {
     var body: some View {
         HStack(spacing: 12) {
             // Habit icon
-            Image(systemName: habit.icon)
+            Image(systemName: habit.displayIcon)
                 .font(.system(size: 18))
                 .foregroundStyle(AppColors.healthAccent)
                 .frame(width: 28, height: 28)

@@ -1,19 +1,273 @@
 import SwiftUI
+import SwiftData
 
 struct SettingsView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #endif
+    @AppStorage("appTheme") private var appTheme = 0 // 0 system, 1 light, 2 dark
+    @AppStorage("profileNickname") private var profileNickname = ""
+    @AppStorage("hapticsEnabled") private var hapticsEnabled = true
+    @AppStorage("soundEnabled") private var soundEnabled = true
+    
+    @ObservedObject private var authManager = AuthManager.shared
+    @ObservedObject private var syncManager = SyncManager.shared
+    
+    @Query private var domains: [Domain]
+    @Query private var projects: [Project]
+    @Query private var tasks: [ProjectTask]
+    @Query private var habits: [Habit]
+    
     var body: some View {
         NavigationStack {
-            Form {
-                Section("Data") {
-                    Text("Skills support has been removed. Settings are simplified.")
-                        .foregroundStyle(AppColors.textSecondary)
+            ZStack {
+                AppColors.background
+                    .ignoresSafeArea()
+                
+                ScrollView {
+                    VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                        header
+                        
+                        accountSection
+                        dataOverviewSection
+                        preferencesSection
+                        
+                        DataSettingsView()
+                        
+                        if shouldShowDoneButton {
+                            doneButton
+                        }
+                    }
+                    .padding(.vertical, AppSpacing.xl)
+                    .padding(.horizontal, AppSpacing.lg)
+                    .frame(maxWidth: 900)
+                    .frame(maxWidth: .infinity)
                 }
             }
             .navigationTitle("Settings")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
         }
+    }
+    
+    // MARK: - Sections
+    
+    private var header: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.xs) {
+            Text("Account Settings")
+                .font(AppTypography.title2.weight(.bold))
+                .foregroundStyle(AppColors.textPrimary)
+            Text("Tune your account, sync, and workspace preferences across iPhone, iPad, and Mac.")
+                .font(AppTypography.subheadline)
+                .foregroundStyle(AppColors.textSecondary)
+        }
+    }
+    
+    private var accountSection: some View {
+        SettingsSectionCard(
+            title: "Account",
+            subtitle: SyncManager.isCloudKitEnabled
+            ? "Stay signed in with Apple to keep your workspace in sync."
+            : "Cloud sync is disabled in debug builds. Enable it in release to sync with iCloud."
+        ) {
+            VStack(spacing: 0) {
+                SettingsRow(
+                    title: "Apple Account",
+                    detail: authManager.userEmail ?? "Not signed in",
+                    caption: authManager.userName ?? "Sign in to personalize Polymath",
+                    icon: "applelogo",
+                    iconTint: .white,
+                    showsChevron: false
+                )
+                
+                Divider().overlay(AppColors.divider)
+                
+                SettingsRow(
+                    title: "Sync",
+                    detail: syncDetail,
+                    caption: syncCaption,
+                    icon: syncManager.syncStatus.icon,
+                    iconTint: syncManager.syncStatus.color,
+                    showsChevron: false
+                )
+                
+                if authManager.isAuthenticated {
+                    Divider().overlay(AppColors.divider)
+                    
+                    SettingsRow(
+                        title: "Sign Out",
+                        caption: "Remove credentials from this device",
+                        icon: "rectangle.portrait.and.arrow.right",
+                        iconTint: AppColors.error,
+                        showsChevron: false,
+                        role: .destructive
+                    ) {
+                        authManager.signOut()
+                    }
+                } else {
+                    Divider().overlay(AppColors.divider)
+                    
+                    SignInWithAppleButton()
+                        .frame(height: 50)
+                        .frame(maxWidth: 360)
+                        .padding(.horizontal, AppSpacing.md)
+                        .padding(.vertical, AppSpacing.sm)
+                }
+            }
+        }
+    }
+    
+    private var dataOverviewSection: some View {
+        SettingsSectionCard(
+            title: "Workspace Snapshot",
+            subtitle: "A quick view of what's inside your account."
+        ) {
+            VStack(spacing: 0) {
+                SettingsMetricRow(
+                    title: "Domains",
+                    value: domains.count,
+                    icon: "folder.fill",
+                    tint: AppColors.careerAccent
+                )
+                
+                Divider().overlay(AppColors.divider)
+                
+                SettingsMetricRow(
+                    title: "Projects",
+                    value: projects.count,
+                    icon: "briefcase.fill",
+                    tint: AppColors.academicAccent
+                )
+                
+                Divider().overlay(AppColors.divider)
+                
+                SettingsMetricRow(
+                    title: "Tasks",
+                    value: tasks.count,
+                    icon: "checkmark.circle.fill",
+                    tint: AppColors.healthAccent
+                )
+                
+                Divider().overlay(AppColors.divider)
+                
+                SettingsMetricRow(
+                    title: "Habits",
+                    value: habits.count,
+                    icon: "repeat.circle.fill",
+                    tint: AppColors.creativeAccent
+                )
+            }
+        }
+    }
+    
+    private var preferencesSection: some View {
+        SettingsSectionCard(
+            title: "Personalization",
+            subtitle: "Choose your appearance and quick feedback preferences."
+        ) {
+            VStack(spacing: 0) {
+                SettingsRow(
+                    title: "Appearance",
+                    caption: "Follow system or lock a look you prefer.",
+                    icon: "circle.lefthalf.filled",
+                    iconTint: AppColors.careerAccent,
+                    showsChevron: false,
+                    trailing: {
+                    Picker("", selection: $appTheme) {
+                        Text("System").tag(0)
+                        Text("Light").tag(1)
+                        Text("Dark").tag(2)
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .frame(maxWidth: 280)
+                })
+                
+                Divider().overlay(AppColors.divider)
+                
+                SettingsRow(
+                    title: "Nickname",
+                    caption: "Shown in dashboards and streak celebrations.",
+                    icon: "person.text.rectangle",
+                    iconTint: AppColors.masteryAccent,
+                    showsChevron: false,
+                    trailing: {
+                    TextField("Add nickname", text: $profileNickname)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(maxWidth: 200)
+                })
+                
+                Divider().overlay(AppColors.divider)
+                
+                SettingsRow(
+                    title: "Haptics",
+                    caption: "Tap feedback for actions and streaks.",
+                    icon: "waveform.path",
+                    iconTint: AppColors.healthAccent,
+                    showsChevron: false,
+                    trailing: {
+                    Toggle("", isOn: $hapticsEnabled)
+                        .labelsHidden()
+                })
+                
+                Divider().overlay(AppColors.divider)
+                
+                SettingsRow(
+                    title: "Sound",
+                    caption: "Soft cues for focus and confirmations.",
+                    icon: "speaker.wave.2.fill",
+                    iconTint: AppColors.creativeAccent,
+                    showsChevron: false,
+                    trailing: {
+                    Toggle("", isOn: $soundEnabled)
+                        .labelsHidden()
+                })
+            }
+        }
+    }
+    
+    private var doneButton: some View {
+        HStack {
+            Spacer()
+            Button("Done") {
+                dismiss()
+            }
+            .buttonStyle(.borderedProminent)
+        }
+        .padding(.top, AppSpacing.sm)
+    }
+    
+    // MARK: - Helpers
+    
+    private var syncDetail: String {
+        guard SyncManager.isCloudKitEnabled else { return "Disabled" }
+        return syncManager.syncStatus.description
+    }
+    
+    private var syncCaption: String {
+        guard SyncManager.isCloudKitEnabled else {
+            return "Turn on CloudKit in release builds to sync across devices."
+        }
+        if let date = syncManager.lastSyncDate {
+            return "Last sync \(date.formatted(date: .abbreviated, time: .shortened))"
+        }
+        return "iCloud keeps tasks, habits, and projects aligned."
+    }
+    
+    private var shouldShowDoneButton: Bool {
+        #if os(iOS)
+        // Show when presented as a sheet on compact devices (iPhone)
+        return horizontalSizeClass == .compact
+        #else
+        return false
+        #endif
     }
 }
 
 #Preview {
     SettingsView()
+        .modelContainer(SampleDataProvider.previewContainer)
 }

@@ -100,7 +100,7 @@ struct GoalReviewSheet: View {
                 .fill(domain.type.accentColor.opacity(0.15))
                 .frame(width: 36, height: 36)
                 .overlay(
-                    Image(systemName: domain.icon)
+                    Image(systemName: domain.displayIcon)
                         .font(AppTypography.subheadline)
                         .foregroundStyle(domain.type.accentColor)
                 )
@@ -185,4 +185,3 @@ struct GoalReviewSheet: View {
     GoalReviewSheet()
         .modelContainer(SampleDataProvider.previewContainer)
 }
-

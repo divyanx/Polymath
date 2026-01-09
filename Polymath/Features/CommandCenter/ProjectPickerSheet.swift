@@ -57,7 +57,7 @@ struct ProjectPickerRow: View {
                         .fill(domain.type.gradient)
                         .frame(width: 40, height: 40)
                     
-                    Image(systemName: domain.icon)
+                    Image(systemName: domain.displayIcon)
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(.white)
                 }

@@ -11,7 +11,12 @@ enum SidebarSelection: Hashable {
 struct SidebarView: View {
     @Binding var selectedTab: AppTab
     @Query(sort: \Domain.sortOrder) private var domains: [Domain]
-    @State private var selection: SidebarSelection? = .tab(.commandCenter)
+    @State private var selection: SidebarSelection?
+    
+    init(selectedTab: Binding<AppTab>) {
+        _selectedTab = selectedTab
+        _selection = State(initialValue: .tab(selectedTab.wrappedValue))
+    }
     
     var body: some View {
         List(selection: $selection) {
@@ -33,7 +38,7 @@ struct SidebarView: View {
                         Label {
                             Text(domain.name)
                         } icon: {
-                            Image(systemName: domain.icon)
+                            Image(systemName: domain.displayIcon)
                                 .foregroundStyle(domain.type.accentColor)
                         }
                     }
@@ -57,7 +62,7 @@ struct SidebarView: View {
             
             // Settings
             Section {
-                NavigationLink(value: SidebarSelection.tab(.profile)) {
+                NavigationLink(value: SidebarSelection.tab(.settings)) {
                     Label("Settings", systemImage: "gearshape.fill")
                 }
             }
@@ -72,6 +77,14 @@ struct SidebarView: View {
             if case .tab(let tab) = newValue {
                 selectedTab = tab
             }
+        }
+        .onChange(of: selectedTab) { _, newValue in
+            // Keep sidebar selection in sync when tab changes externally
+            selection = .tab(newValue)
+        }
+        .onAppear {
+            // Ensure selection matches current tab (prevents jump to command center)
+            selection = .tab(selectedTab)
         }
     }
     
@@ -88,8 +101,8 @@ struct SidebarView: View {
                 TodayView()
             case .tools:
                 ToolsView()
-            case .profile:
-                ProfileView()
+            case .settings:
+                SettingsView()
             }
         case .domain(let id):
             if let domain = domains.first(where: { $0.id == id }) {

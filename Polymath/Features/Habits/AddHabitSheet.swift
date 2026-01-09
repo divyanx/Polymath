@@ -68,7 +68,7 @@ struct AddHabitSheet: View {
                 
                 ForEach(domains) { domain in
                     HStack {
-                        Image(systemName: domain.icon)
+                        Image(systemName: domain.displayIcon)
                             .foregroundStyle(domain.type.accentColor)
                         Text(domain.name)
                     }

@@ -6,7 +6,7 @@ import UIKit
 
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
-    @State private var selectedTab: AppTab = .commandCenter
+    @AppStorage("selectedTab") private var selectedTabRaw: String = AppTab.commandCenter.rawValue
     @State private var showOnboarding = false
 #if os(iOS)
     @State private var didSetMinWindowSize = false
@@ -40,7 +40,7 @@ struct RootView: View {
     
     // MARK: - iPhone Layout (Tab Bar)
     private var iPhoneLayout: some View {
-        TabView(selection: $selectedTab) {
+        TabView(selection: selectedTabBinding) {
             CommandCenterView()
                 .tabItem {
                     Label("Command", systemImage: "square.grid.2x2.fill")
@@ -65,11 +65,11 @@ struct RootView: View {
                 }
                 .tag(AppTab.tools)
             
-            ProfileView()
+            SettingsView()
                 .tabItem {
-                    Label("Profile", systemImage: "person.fill")
+                    Label("Settings", systemImage: "gearshape.fill")
                 }
-                .tag(AppTab.profile)
+                .tag(AppTab.settings)
         }
         .tint(AppColors.careerAccent)
     }
@@ -77,7 +77,7 @@ struct RootView: View {
     // MARK: - iPad Layout (Sidebar + Tab Bar hybrid)
     private var iPadLayout: some View {
         NavigationSplitView {
-            SidebarView(selectedTab: $selectedTab)
+            SidebarView(selectedTab: selectedTabBinding)
                 .navigationSplitViewColumnWidth(min: 260, ideal: 280, max: 320)
         } detail: {
             detailView
@@ -88,11 +88,11 @@ struct RootView: View {
     // MARK: - macOS Layout (Native Sidebar)
     private var macOSLayout: some View {
         NavigationSplitView {
-            SidebarView(selectedTab: $selectedTab)
+            SidebarView(selectedTab: selectedTabBinding)
                 .navigationSplitViewColumnWidth(min: 260, ideal: 280, max: 320)
         } detail: {
-            // Detail is handled by navigationDestination in SidebarView
-            CommandCenterView()
+            // Mirror iPad behavior so selected tab drives the detail view
+            detailView
         }
         .tint(AppColors.careerAccent)
     }
@@ -108,9 +108,20 @@ struct RootView: View {
             TodayView()
         case .tools:
             ToolsView()
-        case .profile:
-            ProfileView()
+        case .settings:
+            SettingsView()
         }
+    }
+    
+    private var selectedTabBinding: Binding<AppTab> {
+        Binding(
+            get: { AppTab(rawValue: selectedTabRaw) ?? .commandCenter },
+            set: { newValue in selectedTabRaw = newValue.rawValue }
+        )
+    }
+    
+    private var selectedTab: AppTab {
+        AppTab(rawValue: selectedTabRaw) ?? .commandCenter
     }
     
     private func checkFirstLaunch() {
@@ -150,7 +161,7 @@ enum AppTab: String, CaseIterable {
     case domains = "Domains"
     case today = "Today"
     case tools = "Tools"
-    case profile = "Profile"
+    case settings = "Settings"
     
     var icon: String {
         switch self {
@@ -158,7 +169,7 @@ enum AppTab: String, CaseIterable {
         case .domains: return "folder.fill"
         case .today: return "calendar"
         case .tools: return "hammer"
-        case .profile: return "person.fill"
+        case .settings: return "gearshape.fill"
         }
     }
 }

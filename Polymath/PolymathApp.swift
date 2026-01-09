@@ -1,5 +1,10 @@
 import SwiftUI
 import SwiftData
+#if os(iOS)
+import UIKit
+#elseif os(macOS)
+import AppKit
+#endif
 
 @main
 struct PolymathApp: App {
@@ -78,6 +83,7 @@ struct PolymathApp: App {
         Settings {
             SettingsView()
         }
+        .modelContainer(modelContainer)
         #endif
     }
     
@@ -169,7 +175,6 @@ struct ThemedRootView: View {
     
     var body: some View {
         RootView()
-            .preferredColorScheme(colorScheme)
             .task {
                 // Defer sample data work to AFTER first frame renders
                 guard !hasInitializedData else { return }
@@ -181,15 +186,40 @@ struct ThemedRootView: View {
                     }
                     PolymathApp.populateSampleDataIfNeeded(container: container)
                 }
+                applyAppearanceOverride()
+            }
+            .onChange(of: appTheme) { _ in
+                applyAppearanceOverride()
             }
     }
     
-    private var colorScheme: ColorScheme? {
-        switch appTheme {
-        case 1: return .light
-        case 2: return .dark
-        default: return nil // System
-        }
+    // MARK: - Appearance Overrides
+    private func applyAppearanceOverride() {
+        #if os(iOS)
+        let style: UIUserInterfaceStyle = {
+            switch appTheme {
+            case 1: return .light
+            case 2: return .dark
+            default: return .unspecified
+            }
+        }()
+        
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+            .forEach { window in
+                window.overrideUserInterfaceStyle = style
+            }
+        #elseif os(macOS)
+        let appearance: NSAppearance? = {
+            switch appTheme {
+            case 1: return NSAppearance(named: .aqua)
+            case 2: return NSAppearance(named: .darkAqua)
+            default: return nil
+            }
+        }()
+        NSApp.appearance = appearance
+        #endif
     }
 }
 

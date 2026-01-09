@@ -34,7 +34,7 @@ struct HabitCheckRow: View {
                             .font(.system(size: 20, weight: .bold))
                             .foregroundStyle(.white)
                     } else {
-                        Image(systemName: habit.icon)
+                        Image(systemName: habit.displayIcon)
                             .font(.system(size: 18, weight: .medium))
                             .foregroundStyle(AppColors.textTertiary)
                     }
@@ -154,7 +154,7 @@ struct StreakCard: View {
                     .fill(habit.domain?.type.gradient ?? AppColors.healthGradient)
                     .frame(width: 50, height: 50)
                 
-                Image(systemName: habit.icon)
+                Image(systemName: habit.displayIcon)
                     .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(.white)
             }
@@ -228,7 +228,7 @@ struct HabitWeekView: View {
         HStack(spacing: AppSpacing.xs) {
             // Habit info
             HStack(spacing: AppSpacing.xs) {
-                Image(systemName: habit.icon)
+                Image(systemName: habit.displayIcon)
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(habit.domain?.type.accentColor ?? AppColors.healthAccent)
                     .frame(width: 20)

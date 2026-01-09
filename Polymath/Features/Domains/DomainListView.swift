@@ -198,7 +198,7 @@ struct DomainCard: View {
                     .fill(domain.type.accentColor.opacity(0.15))
                     .frame(width: 44, height: 44)
                     .overlay(
-                        Image(systemName: domain.icon)
+                        Image(systemName: domain.displayIcon)
                             .font(.system(size: 18))
                             .foregroundStyle(domain.type.accentColor)
                     )

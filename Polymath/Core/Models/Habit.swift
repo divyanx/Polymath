@@ -82,6 +82,10 @@ final class Habit {
         let calendar = Calendar.current
         return completions.contains { calendar.isDateInToday($0.completedAt) }
     }
+    
+    var displayIcon: String {
+        icon.isEmpty ? "checkmark.circle" : icon
+    }
 }
 
 enum HabitFrequency: String, CaseIterable, Codable {
