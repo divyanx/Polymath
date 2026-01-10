@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import os.signpost
 
 // MARK: - Cached DateFormatters (expensive to create)
 private enum TodayViewFormatters {
@@ -32,6 +33,8 @@ struct TodayView: View {
     @State private var selectedTaskItem: SelectedTaskItem?
     @State private var isLoading = false
     @State private var refreshTask: Task<Void, Never>?
+    
+    private let refreshLog = OSLog(subsystem: "com.polymath.app", category: "TodayRefresh")
     
     // Filter state
     @State private var selectedContextFilter: ContextTag? = nil
@@ -168,6 +171,8 @@ struct TodayView: View {
         isLoading = true
         
         let delay: UInt64 = debounce ? 200_000_000 : 0 // nanoseconds
+        let signpostID = OSSignpostID(log: refreshLog)
+        os_signpost(.begin, log: refreshLog, name: "CacheRefresh", signpostID: signpostID)
         refreshTask = Task { @MainActor in
             if delay > 0 { try? await Task.sleep(nanoseconds: delay) }
             
@@ -267,6 +272,7 @@ struct TodayView: View {
             cachedTodaysHabits = result.habitIds.compactMap { habitById[$0] }
             cachedWeekEventDays = result.eventDays
             isLoading = false
+            os_signpost(.end, log: refreshLog, name: "CacheRefresh", signpostID: signpostID)
         }
     }
     

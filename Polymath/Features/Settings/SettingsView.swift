@@ -20,6 +20,7 @@ struct SettingsView: View {
     @State private var countsTask: Task<Void, Never>?
     @State private var nicknameDraft: String = ""
     @State private var nicknameSaveTask: Task<Void, Never>?
+    @FocusState private var nicknameFocused: Bool
     
     var body: some View {
         NavigationStack {
@@ -37,14 +38,15 @@ struct SettingsView: View {
                         
                         DataSettingsView()
                         
-                        if shouldShowDoneButton {
-                            doneButton
-                        }
                     }
                     .padding(.vertical, AppSpacing.xl)
                     .padding(.horizontal, AppSpacing.lg)
                     .frame(maxWidth: 900)
                     .frame(maxWidth: .infinity)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .onTapGesture {
+                    endEditing()
                 }
             }
             .navigationTitle("Settings")
@@ -58,6 +60,15 @@ struct SettingsView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave, object: modelContext)) { _ in
             refreshSnapshotCounts()
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") {
+                    profileNickname = nicknameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+                    nicknameFocused = false
+                }
+            }
         }
     }
     
@@ -205,6 +216,7 @@ struct SettingsView: View {
                     showsChevron: false,
                     trailing: {
                         TextField("Add nickname", text: $nicknameDraft)
+                            .focused($nicknameFocused)
                             .textFieldStyle(.plain)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 10)
@@ -221,6 +233,7 @@ struct SettingsView: View {
                             .frame(maxWidth: 220)
                             .onSubmit {
                                 profileNickname = nicknameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+                                nicknameFocused = false
                             }
                             .onChange(of: nicknameDraft) { _, newValue in
                                 nicknameSaveTask?.cancel()
@@ -262,19 +275,7 @@ struct SettingsView: View {
             }
         }
     }
-    
-    private var doneButton: some View {
-        HStack {
-            Spacer()
-            Button("Done") {
-                dismiss()
-            }
-            .buttonStyle(.borderedProminent)
-        }
-        .padding(.top, AppSpacing.sm)
-    }
-    
-    // MARK: - Helpers
+        // MARK: - Helpers
     
     private var syncDetail: String {
         guard SyncManager.isCloudKitEnabled else { return "Disabled" }
@@ -297,6 +298,12 @@ struct SettingsView: View {
         return horizontalSizeClass == .compact
         #else
         return false
+        #endif
+    }
+    
+    private func endEditing() {
+        #if os(iOS)
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         #endif
     }
     

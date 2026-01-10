@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import os.signpost
 import UniformTypeIdentifiers
 
 // MARK: - Cached DateFormatters
@@ -852,6 +853,8 @@ struct SimpleTaskEditSheet: View {
     @State private var selectedContext: ContextTag = .shallow
     @State private var selectedPriority: Priority = .medium
     
+    private let taskEditLog = OSLog(subsystem: "com.polymath.app", category: "TaskEdit")
+    
     init(task: ProjectTask, selectedDate: Date) {
         self.task = task
         self.selectedDate = selectedDate
@@ -896,8 +899,11 @@ struct SimpleTaskEditSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
+                        let signpostID = OSSignpostID(log: taskEditLog)
+                        os_signpost(.begin, log: taskEditLog, name: "SaveTask", signpostID: signpostID)
                         saveChanges()
                         dismiss()
+                        os_signpost(.end, log: taskEditLog, name: "SaveTask", signpostID: signpostID)
                     }
                     .fontWeight(.semibold)
                 }

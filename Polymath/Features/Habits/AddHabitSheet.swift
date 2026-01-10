@@ -14,10 +14,11 @@ struct AddHabitSheet: View {
     @State private var targetCount = 1
     
     private let commonIcons = [
-        "checkmark.circle", "star.circle", "heart.circle", "plus.circle",
-        "book.circle", "dumbbell", "leaf.circle", "water.waves.slash",
-        "moon.circle", "sun.max.circle", "figure.walk", "brain.head.profile",
-        "paintbrush.pointed", "camera.circle", "music.note.circle", "gamecontroller"
+        "checkmark.circle", "star.fill", "heart.fill", "bolt.fill",
+        "book.fill", "dumbbell", "leaf.fill", "flame.fill",
+        "moon.fill", "sun.max.fill", "figure.walk", "figure.run",
+        "brain.head.profile", "paintbrush", "camera.fill", "music.note",
+        "gamecontroller.fill"
     ]
     
     var body: some View {
@@ -57,7 +58,9 @@ struct AddHabitSheet: View {
     private var basicDetailsSection: some View {
         Section("Habit Details") {
             TextField("Habit Name", text: $name)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.plain)
+                .textInputAutocapitalization(.words)
+                .autocorrectionDisabled()
         }
     }
     
@@ -135,18 +138,6 @@ struct AddHabitSheet: View {
                 }
             }
             .padding(.vertical, AppSpacing.sm)
-            
-            // Custom icon input
-            HStack {
-                Text("Custom Icon:")
-                TextField("SF Symbol name", text: $selectedIcon)
-                    .textFieldStyle(.roundedBorder)
-                
-                Image(systemName: selectedIcon)
-                    .font(.system(size: 18))
-                    .foregroundStyle(selectedDomain?.type.accentColor ?? AppColors.healthAccent)
-                    .frame(width: 30, height: 30)
-            }
         }
     }
     
@@ -183,6 +174,14 @@ struct HabitEditSheet: View {
     @State private var selectedIcon: String
     @State private var targetCount: Int
     
+    private let commonIcons = [
+        "checkmark.circle", "star.fill", "heart.fill", "bolt.fill",
+        "book.fill", "dumbbell", "leaf.fill", "flame.fill",
+        "moon.fill", "sun.max.fill", "figure.walk", "figure.run",
+        "brain.head.profile", "paintbrush", "camera.fill", "music.note",
+        "gamecontroller.fill"
+    ]
+    
     init(habit: Habit) {
         self.habit = habit
         _name = State(initialValue: habit.name)
@@ -198,7 +197,9 @@ struct HabitEditSheet: View {
             Form {
                 Section("Habit Details") {
                     TextField("Habit Name", text: $name)
-                        .textFieldStyle(.roundedBorder)
+                        .textFieldStyle(.plain)
+                        .textInputAutocapitalization(.words)
+                        .autocorrectionDisabled()
                 }
                 
                 Section("Domain") {
@@ -250,17 +251,24 @@ struct HabitEditSheet: View {
                 }
                 
                 Section("Icon") {
-                    HStack {
-                        Text("Icon")
-                        Spacer()
-                        TextField("SF Symbol name", text: $selectedIcon)
-                            .textFieldStyle(.roundedBorder)
-                            .frame(maxWidth: 200)
-                        Image(systemName: selectedIcon)
-                            .font(.system(size: 18))
-                            .foregroundStyle(selectedDomain?.type.accentColor ?? AppColors.healthAccent)
-                            .frame(width: 30, height: 30)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 8), spacing: 12) {
+                        ForEach(commonIcons, id: \.self) { icon in
+                            Button {
+                                selectedIcon = icon
+                            } label: {
+                                Image(systemName: icon)
+                                    .font(.system(size: 20))
+                                    .foregroundStyle(selectedIcon == icon ? .white : AppColors.textSecondary)
+                                    .frame(width: 36, height: 36)
+                                    .background(
+                                        Circle()
+                                            .fill(selectedIcon == icon ? (selectedDomain?.type.accentColor ?? AppColors.healthAccent) : AppColors.surface.opacity(0.3))
+                                    )
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
+                    .padding(.vertical, AppSpacing.sm)
                 }
             }
             .navigationTitle("Edit Habit")
