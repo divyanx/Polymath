@@ -44,7 +44,7 @@ struct WeeklyView: View {
             
             Spacer()
         }
-        .background(colorScheme == .dark ? Color.black : AppColors.background)
+        .background((colorScheme == .dark ? Color.black : AppColors.background).ignoresSafeArea())
         .sheet(item: $selectedDayItem) { item in
             DayDetailSheet(date: item.date, tasks: tasksForDay(item.date))
         }
@@ -551,4 +551,3 @@ extension Date {
     WeeklyView()
         .modelContainer(for: [ProjectTask.self, Habit.self])
 }
-

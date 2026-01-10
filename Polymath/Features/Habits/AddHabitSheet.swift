@@ -59,8 +59,10 @@ struct AddHabitSheet: View {
         Section("Habit Details") {
             TextField("Habit Name", text: $name)
                 .textFieldStyle(.plain)
+                #if os(iOS)
                 .textInputAutocapitalization(.words)
                 .autocorrectionDisabled()
+                #endif
         }
     }
     
@@ -198,8 +200,10 @@ struct HabitEditSheet: View {
                 Section("Habit Details") {
                     TextField("Habit Name", text: $name)
                         .textFieldStyle(.plain)
+                        #if os(iOS)
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
+                        #endif
                 }
                 
                 Section("Domain") {

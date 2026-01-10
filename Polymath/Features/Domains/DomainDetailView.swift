@@ -444,6 +444,7 @@ struct DomainDetailView: View {
                         HabitRow(
                             habit: habit,
                             accentColor: domain.type.accentColor,
+                            onToggleCompletion: { toggleHabitCompletion(habit) },
                             onDelete: { habitToDelete = habit }
                         )
                     }
@@ -487,11 +488,19 @@ struct DomainDetailView: View {
                     subtitle: "Create tasks for this domain or its projects"
                 )
             } else {
-                ResponsiveTaskList(tasks: domainTasks, accentColor: domain.type.accentColor) { task in
-                    selectedTaskItem = SelectedTaskItem(task: task)
-                } onDelete: { task in
-                    taskToDelete = task
-                }
+                ResponsiveTaskList(
+                    tasks: domainTasks,
+                    accentColor: domain.type.accentColor,
+                    onTap: { task in
+                        selectedTaskItem = SelectedTaskItem(task: task)
+                    },
+                    onDelete: { task in
+                        taskToDelete = task
+                    },
+                    onToggleCompletion: { task in
+                        toggleTaskCompletion(task)
+                    }
+                )
             }
         }
         .padding(AppSpacing.lg)
@@ -674,6 +683,32 @@ private extension DomainDetailView {
         project.habits.forEach { modelContext.delete($0) }
         modelContext.delete(project)
         try? modelContext.save()
+    }
+
+    // Completion helpers
+    func toggleTaskCompletion(_ task: ProjectTask) {
+        task.isCompleted.toggle()
+        task.completedAt = task.isCompleted ? Date() : nil
+        try? modelContext.save()
+        HapticsManager.shared.play(task.isCompleted ? .taskComplete : .selection)
+    }
+
+    func toggleHabitCompletion(_ habit: Habit) {
+        let calendar = Calendar.current
+        if let completion = habit.completions.first(where: { calendar.isDateInToday($0.completedAt) }) {
+            modelContext.delete(completion)
+            habit.currentStreak = max(0, habit.currentStreak - 1)
+        } else {
+            let completion = HabitCompletion()
+            completion.habit = habit
+            modelContext.insert(completion)
+            habit.currentStreak += 1
+            if habit.currentStreak > habit.bestStreak {
+                habit.bestStreak = habit.currentStreak
+            }
+        }
+        try? modelContext.save()
+        HapticsManager.shared.play(.selection)
     }
 
     // Grid columns tuned per platform to stay centered on iPhone
@@ -894,13 +929,18 @@ private struct ResponsiveTaskList: View {
     let accentColor: Color
     let onTap: (ProjectTask) -> Void
     var onDelete: ((ProjectTask) -> Void)? = nil
+    var onToggleCompletion: ((ProjectTask) -> Void)? = nil
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     
     var body: some View {
         #if os(iOS)
         if horizontalSizeClass == .compact {
             List(tasks) { task in
-                TaskRow(task: task, accentColor: accentColor)
+                TaskRow(
+                    task: task,
+                    accentColor: accentColor,
+                    onToggleCompletion: { onToggleCompletion?(task) }
+                )
                     .contentShape(Rectangle())
                     .onTapGesture { onTap(task) }
                     .swipeActions {
@@ -917,7 +957,11 @@ private struct ResponsiveTaskList: View {
         } else {
             LazyVStack(spacing: AppSpacing.sm) {
                 ForEach(tasks) { task in
-                    TaskRow(task: task, accentColor: accentColor)
+                    TaskRow(
+                        task: task,
+                        accentColor: accentColor,
+                        onToggleCompletion: { onToggleCompletion?(task) }
+                    )
                         .onTapGesture { onTap(task) }
                         .contextMenu {
                             if let onDelete {
@@ -935,7 +979,11 @@ private struct ResponsiveTaskList: View {
         #else
         LazyVStack(spacing: AppSpacing.sm) {
             ForEach(tasks) { task in
-                TaskRow(task: task, accentColor: accentColor)
+                TaskRow(
+                    task: task,
+                    accentColor: accentColor,
+                    onToggleCompletion: { onToggleCompletion?(task) }
+                )
                     .onTapGesture { onTap(task) }
                     .contextMenu {
                         if let onDelete {
@@ -958,19 +1006,25 @@ private struct ResponsiveTaskList: View {
 struct HabitRow: View {
     let habit: Habit
     let accentColor: Color
+    var onToggleCompletion: (() -> Void)? = nil
     var onDelete: (() -> Void)? = nil
     @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
         HStack(spacing: AppSpacing.md) {
-            Circle()
-                .fill(habit.isCompletedToday ? AppColors.success : (colorScheme == .dark ? AppColors.surface.opacity(0.3) : Color.gray.opacity(0.2)))
-                .frame(width: 24, height: 24)
-                .overlay(
-                    Image(systemName: habit.isCompletedToday ? "checkmark" : "")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(.white)
-                )
+            Button {
+                onToggleCompletion?()
+            } label: {
+                Circle()
+                    .fill(habit.isCompletedToday ? AppColors.success : (colorScheme == .dark ? AppColors.surface.opacity(0.3) : Color.gray.opacity(0.2)))
+                    .frame(width: 24, height: 24)
+                    .overlay(
+                        Image(systemName: habit.isCompletedToday ? "checkmark" : "")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(.white)
+                    )
+            }
+            .buttonStyle(.plain)
             
             VStack(alignment: .leading, spacing: 2) {
                 Text(habit.name)
@@ -1043,7 +1097,25 @@ struct HabitRow: View {
                     lineWidth: 1
                 )
         )
+        .contextMenu {
+            if let onToggleCompletion {
+                Button {
+                    onToggleCompletion()
+                } label: {
+                    Label(habit.isCompletedToday ? "Mark Incomplete" : "Mark Complete",
+                          systemImage: habit.isCompletedToday ? "arrow.uturn.backward" : "checkmark.circle")
+                }
+            }
+            if let onDelete {
+                Button(role: .destructive) {
+                    onDelete()
+                } label: {
+                    Label("Delete Habit", systemImage: "trash")
+                }
+            }
+        }
     }
+
 }
 
 // MARK: - Add Sheets

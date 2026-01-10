@@ -95,6 +95,10 @@ struct RootView: View {
             detailView
         }
         .tint(AppColors.careerAccent)
+        #if os(macOS)
+        .toolbar(.hidden, for: .windowToolbar)
+        #endif
+        .background(AppColors.background.ignoresSafeArea())
     }
     
     @ViewBuilder

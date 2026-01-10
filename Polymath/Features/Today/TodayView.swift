@@ -1,6 +1,9 @@
 import SwiftUI
 import SwiftData
 import os.signpost
+#if os(iOS)
+import UIKit
+#endif
 
 // MARK: - Cached DateFormatters (expensive to create)
 private enum TodayViewFormatters {
@@ -47,6 +50,12 @@ struct TodayView: View {
     
     // Initialization flag
     @State private var hasInitializedCaches = false
+
+    #if os(iOS)
+    private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+    #else
+    private var isPhone: Bool { false }
+    #endif
     
     // MARK: - Cached Computed Data
     // Cache expensive computations to avoid recalculating on every render
@@ -196,8 +205,8 @@ struct TodayView: View {
             let showCompletedSnapshot = showCompletedTasks
             let contextFilterSnapshot = selectedContextFilter
             let priorityFilterSnapshot = selectedPriorityFilter
-            
-            let result = await Task.detached(priority: .userInitiated) { () -> (todayIds: [UUID], filteredIds: [UUID], unscheduledIds: [UUID], overdueIds: [UUID], habitIds: [UUID], eventDays: Set<Int>) in
+            let computeTask = Task(priority: .userInitiated) { () -> (todayIds: [UUID], filteredIds: [UUID], unscheduledIds: [UUID], overdueIds: [UUID], habitIds: [UUID], eventDays: Set<Int>) in
+                try Task.checkCancellation()
                 let calendar = Calendar.current
                 let startOfSelectedDay = calendar.startOfDay(for: selectedDateSnapshot)
                 let startTimes: [UUID: Date] = Dictionary(uniqueKeysWithValues: taskSnapshots.map { ($0.id, $0.scheduledStartTime ?? Date.distantFuture) })
@@ -208,6 +217,7 @@ struct TodayView: View {
                 var overdue: [UUID] = []
                 
                 for task in taskSnapshots {
+                    if Task.isCancelled { break }
                     let isCompleted = task.isCompleted
                     let passesCompletionFilter = showCompletedSnapshot || !isCompleted
                     
@@ -241,7 +251,8 @@ struct TodayView: View {
                     }
                 }
                 
-                // Sort by start time
+                if Task.isCancelled { throw CancellationError() }
+                
                 let sortedToday = todays.sorted { (startTimes[$0] ?? Date.distantFuture) < (startTimes[$1] ?? Date.distantFuture) }
                 let sortedFiltered = filteredToday.sorted { (startTimes[$0] ?? Date.distantFuture) < (startTimes[$1] ?? Date.distantFuture) }
                 
@@ -262,15 +273,22 @@ struct TodayView: View {
                 }
                 
                 return (sortedToday, sortedFiltered, unscheduled, overdue, habitsToday, eventDays)
-            }.value
+            }
             
-            // Publish results on main
-            cachedTodaysTasks = result.todayIds.compactMap { taskById[$0] }
-            cachedFilteredTasks = result.filteredIds.compactMap { taskById[$0] }
-            cachedUnscheduledTasks = result.unscheduledIds.compactMap { taskById[$0] }
-            cachedOverdueTasks = result.overdueIds.compactMap { taskById[$0] }
-            cachedTodaysHabits = result.habitIds.compactMap { habitById[$0] }
-            cachedWeekEventDays = result.eventDays
+            do {
+                let result = try await computeTask.value
+                
+                // Publish results on main
+                cachedTodaysTasks = result.todayIds.compactMap { taskById[$0] }
+                cachedFilteredTasks = result.filteredIds.compactMap { taskById[$0] }
+                cachedUnscheduledTasks = result.unscheduledIds.compactMap { taskById[$0] }
+                cachedOverdueTasks = result.overdueIds.compactMap { taskById[$0] }
+                cachedTodaysHabits = result.habitIds.compactMap { habitById[$0] }
+                cachedWeekEventDays = result.eventDays
+            } catch {
+                // Cancelled; no updates
+            }
+            
             isLoading = false
             os_signpost(.end, log: refreshLog, name: "CacheRefresh", signpostID: signpostID)
         }
@@ -280,6 +298,15 @@ struct TodayView: View {
         Group {
             if showWeeklyView {
                 WeeklyView()
+                    .overlay(alignment: .topTrailing) {
+                        #if os(iOS)
+                        if isPhone {
+                            viewModeSelector
+                                .padding(.trailing, 16)
+                                .padding(.top, 8)
+                        }
+                        #endif
+                    }
             } else {
                 dailyContent
             }
@@ -310,7 +337,7 @@ struct TodayView: View {
     // MARK: - View Mode Selector
     
     private var viewModeSelector: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 8) {
             Button {
                 withAnimation(.spring(response: 0.3)) {
                     showWeeklyView = false
@@ -318,11 +345,11 @@ struct TodayView: View {
                 }
             } label: {
                 Image(systemName: "calendar.day.timeline.left")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(!showWeeklyView ? Color.white : AppColors.textSecondary)
-                    .frame(width: 32, height: 28)
+                    .frame(width: 38, height: 32)
                     .background(
-                        RoundedRectangle(cornerRadius: 6)
+                        RoundedRectangle(cornerRadius: 8)
                             .fill(!showWeeklyView ? AppColors.careerAccent : Color.clear)
                     )
             }
@@ -336,18 +363,19 @@ struct TodayView: View {
                 }
             } label: {
                 Image(systemName: "calendar")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(showWeeklyView ? Color.white : AppColors.textSecondary)
-                    .frame(width: 32, height: 28)
+                    .frame(width: 38, height: 32)
                     .background(
-                        RoundedRectangle(cornerRadius: 6)
+                        RoundedRectangle(cornerRadius: 8)
                             .fill(showWeeklyView ? AppColors.careerAccent : Color.clear)
                     )
             }
             .buttonStyle(.plain)
             .help("Week View")
         }
-        .padding(3)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
         .background(glassToggleBackground)
     }
     
@@ -409,6 +437,7 @@ struct TodayView: View {
                 startPoint: .top,
                 endPoint: .bottom
             )
+            .ignoresSafeArea()
         )
         .sheet(isPresented: $showAddTask, onDismiss: {
             // Refresh caches after adding a task
@@ -478,40 +507,48 @@ struct TodayView: View {
                 
                 Spacer()
                 
-                // Date navigation
-                HStack(spacing: AppSpacing.sm) {
-                    Button {
-                        withAnimation { selectedDate = Calendar.current.date(byAdding: .day, value: -1, to: selectedDate) ?? selectedDate }
-                    } label: {
-                        Image(systemName: "chevron.left")
-                            .font(AppTypography.subheadline)
-                            .fontWeight(.medium)
-                            .foregroundStyle(AppColors.textSecondary)
-                            .frame(width: 32, height: 32)
-                            .background(Circle().fill(AppColors.surface.opacity(0.2)))
+                VStack(alignment: .trailing, spacing: AppSpacing.sm) {
+                    #if os(iOS)
+                    if isPhone {
+                        viewModeSelector
                     }
-                    .buttonStyle(.plain)
-                    
-                    Button {
-                        withAnimation { selectedDate = Date() }
-                    } label: {
-                        Text("Today")
-                            .font(AppTypography.caption).fontWeight(.medium)
-                            .foregroundStyle(Calendar.current.isDateInToday(selectedDate) ? AppColors.textTertiary : AppColors.careerAccent)
+                    #endif
+
+                    // Date navigation
+                    HStack(spacing: AppSpacing.sm) {
+                        Button {
+                            withAnimation { selectedDate = Calendar.current.date(byAdding: .day, value: -1, to: selectedDate) ?? selectedDate }
+                        } label: {
+                            Image(systemName: "chevron.left")
+                                .font(AppTypography.subheadline)
+                                .fontWeight(.medium)
+                                .foregroundStyle(AppColors.textSecondary)
+                                .frame(width: 32, height: 32)
+                                .background(Circle().fill(AppColors.surface.opacity(0.2)))
+                        }
+                        .buttonStyle(.plain)
+                        
+                        Button {
+                            withAnimation { selectedDate = Date() }
+                        } label: {
+                            Text("Today")
+                                .font(AppTypography.caption).fontWeight(.medium)
+                                .foregroundStyle(Calendar.current.isDateInToday(selectedDate) ? AppColors.textTertiary : AppColors.careerAccent)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(Calendar.current.isDateInToday(selectedDate))
+                        
+                        Button {
+                            withAnimation { selectedDate = Calendar.current.date(byAdding: .day, value: 1, to: selectedDate) ?? selectedDate }
+                        } label: {
+                            Image(systemName: "chevron.right")
+                                .font(AppTypography.subheadline).fontWeight(.medium)
+                                .foregroundStyle(AppColors.textSecondary)
+                                .frame(width: 32, height: 32)
+                                .background(Circle().fill(AppColors.surface.opacity(0.2)))
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
-                    .disabled(Calendar.current.isDateInToday(selectedDate))
-                    
-                    Button {
-                        withAnimation { selectedDate = Calendar.current.date(byAdding: .day, value: 1, to: selectedDate) ?? selectedDate }
-                    } label: {
-                        Image(systemName: "chevron.right")
-                            .font(AppTypography.subheadline).fontWeight(.medium)
-                            .foregroundStyle(AppColors.textSecondary)
-                            .frame(width: 32, height: 32)
-                            .background(Circle().fill(AppColors.surface.opacity(0.2)))
-                    }
-                    .buttonStyle(.plain)
                 }
             }
             

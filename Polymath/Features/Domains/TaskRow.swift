@@ -3,18 +3,24 @@ import SwiftUI
 struct TaskRow: View {
     let task: ProjectTask
     let accentColor: Color
+    var onToggleCompletion: (() -> Void)? = nil
     @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
         HStack(alignment: .center, spacing: AppSpacing.md) {
-            Circle()
-                .strokeBorder(task.isCompleted ? AppColors.success : accentColor.opacity(0.6), lineWidth: 2)
-                .frame(width: 22, height: 22)
-                .overlay(
-                    Image(systemName: task.isCompleted ? "checkmark" : "")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(AppColors.success)
-                )
+            Button {
+                onToggleCompletion?()
+            } label: {
+                Circle()
+                    .strokeBorder(task.isCompleted ? AppColors.success : accentColor.opacity(0.6), lineWidth: 2)
+                    .frame(width: 22, height: 22)
+                    .overlay(
+                        Image(systemName: task.isCompleted ? "checkmark" : "")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(AppColors.success)
+                    )
+            }
+            .buttonStyle(.plain)
             
             VStack(alignment: .leading, spacing: 4) {
                 Text(task.title)

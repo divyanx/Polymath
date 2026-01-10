@@ -217,10 +217,7 @@ struct GlassButtonStyle: ButtonStyle {
             )
             .onChange(of: configuration.isPressed) {
                 if configuration.isPressed {
-                    #if os(iOS)
-                    let generator = UIImpactFeedbackGenerator(style: .light)
-                    generator.impactOccurred()
-                    #endif
+                    HapticsManager.shared.play(.selection)
                 }
             }
     }

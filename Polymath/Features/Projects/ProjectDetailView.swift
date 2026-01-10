@@ -21,6 +21,31 @@ struct ProjectDetailView: View {
             .filter { $0.project?.id == project.id }
             .sorted { ($0.scheduledDate ?? Date.distantFuture) < ($1.scheduledDate ?? Date.distantFuture) }
     }
+
+    private func toggleTaskCompletion(_ task: ProjectTask) {
+        task.isCompleted.toggle()
+        task.completedAt = task.isCompleted ? Date() : nil
+        try? modelContext.save()
+        HapticsManager.shared.play(task.isCompleted ? .taskComplete : .selection)
+    }
+
+    private func toggleHabitCompletion(_ habit: Habit) {
+        let calendar = Calendar.current
+        if let completion = habit.completions.first(where: { calendar.isDateInToday($0.completedAt) }) {
+            modelContext.delete(completion)
+            habit.currentStreak = max(0, habit.currentStreak - 1)
+        } else {
+            let completion = HabitCompletion()
+            completion.habit = habit
+            modelContext.insert(completion)
+            habit.currentStreak += 1
+            if habit.currentStreak > habit.bestStreak {
+                habit.bestStreak = habit.currentStreak
+            }
+        }
+        try? modelContext.save()
+        HapticsManager.shared.play(.selection)
+    }
     
     var body: some View {
         ScrollView {
@@ -179,7 +204,11 @@ struct ProjectDetailView: View {
             } else {
                 LazyVStack(spacing: AppSpacing.sm) {
                     ForEach(projectTasks) { task in
-                        TaskRow(task: task, accentColor: accentColor)
+                        TaskRow(
+                            task: task,
+                            accentColor: accentColor,
+                            onToggleCompletion: { toggleTaskCompletion(task) }
+                        )
                             .onTapGesture {
                                 selectedTaskItem = SelectedTaskItem(task: task)
                             }
@@ -235,9 +264,14 @@ struct ProjectDetailView: View {
             } else {
                 LazyVStack(spacing: AppSpacing.sm) {
                     ForEach(project.habits) { habit in
-                        HabitRow(habit: habit, accentColor: accentColor, onDelete: {
-                            habitToDelete = habit
-                        })
+                        HabitRow(
+                            habit: habit,
+                            accentColor: accentColor,
+                            onToggleCompletion: { toggleHabitCompletion(habit) },
+                            onDelete: {
+                                habitToDelete = habit
+                            }
+                        )
                         .contextMenu {
                             Button(role: .destructive) {
                                 habitToDelete = habit
