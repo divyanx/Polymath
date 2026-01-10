@@ -297,16 +297,7 @@ struct TodayView: View {
     var body: some View {
         Group {
             if showWeeklyView {
-                WeeklyView()
-                    .overlay(alignment: .topTrailing) {
-                        #if os(iOS)
-                        if isPhone {
-                            viewModeSelector
-                                .padding(.trailing, 16)
-                                .padding(.top, 8)
-                        }
-                        #endif
-                    }
+                WeeklyView(showWeeklyView: $showWeeklyView)
             } else {
                 dailyContent
             }
@@ -321,11 +312,6 @@ struct TodayView: View {
                     )
             }
         }
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                viewModeSelector
-            }
-        }
         .onAppear {
             if !hasInitializedCaches {
                 triggerCacheRefresh()
@@ -337,46 +323,36 @@ struct TodayView: View {
     // MARK: - View Mode Selector
     
     private var viewModeSelector: some View {
-        HStack(spacing: 8) {
-            Button {
-                withAnimation(.spring(response: 0.3)) {
+        let currentTitle = showWeeklyView ? "Weekly" : "Daily"
+        
+        return Menu {
+            Button("Daily") {
+                withAnimation(.spring(response: 0.25)) {
                     showWeeklyView = false
                     triggerCacheRefresh(debounce: true)
                 }
-            } label: {
-                Image(systemName: "calendar.day.timeline.left")
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(!showWeeklyView ? Color.white : AppColors.textSecondary)
-                    .frame(width: 38, height: 32)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(!showWeeklyView ? AppColors.careerAccent : Color.clear)
-                    )
             }
-            .buttonStyle(.plain)
-            .help("Day View")
+            .disabled(!showWeeklyView)
             
-            Button {
-                withAnimation(.spring(response: 0.3)) {
+            Button("Weekly") {
+                withAnimation(.spring(response: 0.25)) {
                     showWeeklyView = true
                     triggerCacheRefresh(debounce: true)
                 }
-            } label: {
-                Image(systemName: "calendar")
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(showWeeklyView ? Color.white : AppColors.textSecondary)
-                    .frame(width: 38, height: 32)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(showWeeklyView ? AppColors.careerAccent : Color.clear)
-                    )
             }
-            .buttonStyle(.plain)
-            .help("Week View")
+            .disabled(showWeeklyView)
+        } label: {
+            Text(currentTitle)
+                .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(AppColors.textPrimary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(AppColors.surface.opacity(0.28))
+            )
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
-        .background(glassToggleBackground)
+        .menuStyle(.borderlessButton)
     }
     
     @ViewBuilder
@@ -506,51 +482,46 @@ struct TodayView: View {
                 }
                 
                 Spacer()
-                
-                VStack(alignment: .trailing, spacing: AppSpacing.sm) {
-                    #if os(iOS)
-                    if isPhone {
-                        viewModeSelector
-                    }
-                    #endif
-
-                    // Date navigation
-                    HStack(spacing: AppSpacing.sm) {
-                        Button {
-                            withAnimation { selectedDate = Calendar.current.date(byAdding: .day, value: -1, to: selectedDate) ?? selectedDate }
-                        } label: {
-                            Image(systemName: "chevron.left")
-                                .font(AppTypography.subheadline)
-                                .fontWeight(.medium)
-                                .foregroundStyle(AppColors.textSecondary)
-                                .frame(width: 32, height: 32)
-                                .background(Circle().fill(AppColors.surface.opacity(0.2)))
-                        }
-                        .buttonStyle(.plain)
-                        
-                        Button {
-                            withAnimation { selectedDate = Date() }
-                        } label: {
-                            Text("Today")
-                                .font(AppTypography.caption).fontWeight(.medium)
-                                .foregroundStyle(Calendar.current.isDateInToday(selectedDate) ? AppColors.textTertiary : AppColors.careerAccent)
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(Calendar.current.isDateInToday(selectedDate))
-                        
-                        Button {
-                            withAnimation { selectedDate = Calendar.current.date(byAdding: .day, value: 1, to: selectedDate) ?? selectedDate }
-                        } label: {
-                            Image(systemName: "chevron.right")
-                                .font(AppTypography.subheadline).fontWeight(.medium)
-                                .foregroundStyle(AppColors.textSecondary)
-                                .frame(width: 32, height: 32)
-                                .background(Circle().fill(AppColors.surface.opacity(0.2)))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
             }
+            
+            // View mode dropdown + date navigation, right aligned
+            HStack(spacing: AppSpacing.sm) {
+                viewModeSelector
+                
+                Button {
+                    withAnimation { selectedDate = Calendar.current.date(byAdding: .day, value: -1, to: selectedDate) ?? selectedDate }
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .font(AppTypography.subheadline)
+                        .fontWeight(.medium)
+                        .foregroundStyle(AppColors.textSecondary)
+                        .frame(width: 32, height: 32)
+                        .background(Circle().fill(AppColors.surface.opacity(0.2)))
+                }
+                .buttonStyle(.plain)
+                
+                Button {
+                    withAnimation { selectedDate = Date() }
+                } label: {
+                    Text("Today")
+                        .font(AppTypography.caption).fontWeight(.medium)
+                        .foregroundStyle(Calendar.current.isDateInToday(selectedDate) ? AppColors.textTertiary : AppColors.careerAccent)
+                }
+                .buttonStyle(.plain)
+                .disabled(Calendar.current.isDateInToday(selectedDate))
+                
+                Button {
+                    withAnimation { selectedDate = Calendar.current.date(byAdding: .day, value: 1, to: selectedDate) ?? selectedDate }
+                } label: {
+                    Image(systemName: "chevron.right")
+                        .font(AppTypography.subheadline).fontWeight(.medium)
+                        .foregroundStyle(AppColors.textSecondary)
+                        .frame(width: 32, height: 32)
+                        .background(Circle().fill(AppColors.surface.opacity(0.2)))
+                }
+                .buttonStyle(.plain)
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
             
             // Week strip
             weekStrip

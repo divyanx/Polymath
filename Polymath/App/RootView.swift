@@ -96,7 +96,8 @@ struct RootView: View {
         }
         .tint(AppColors.careerAccent)
         #if os(macOS)
-        .toolbar(.hidden, for: .windowToolbar)
+        // Keep toolbar items (edit/plus and Today toggle) but remove the chrome background
+        .toolbarBackground(.hidden, for: .windowToolbar)
         #endif
         .background(AppColors.background.ignoresSafeArea())
     }

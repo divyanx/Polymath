@@ -5,6 +5,7 @@ import SwiftData
 /// Calendar-style week overview with task distribution
 
 struct WeeklyView: View {
+    @Binding var showWeeklyView: Bool
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
     @Query private var allTasks: [ProjectTask]
@@ -53,7 +54,7 @@ struct WeeklyView: View {
     // MARK: - Week Header
     
     private var weekHeader: some View {
-        HStack {
+        HStack(spacing: AppSpacing.md) {
             Button {
                 withAnimation(.spring(response: 0.3)) {
                     selectedWeekStart = Calendar.current.date(byAdding: .weekOfYear, value: -1, to: selectedWeekStart) ?? selectedWeekStart
@@ -85,6 +86,31 @@ struct WeeklyView: View {
             }
             
             Spacer()
+            
+            // Mode switch (allows returning to Daily)
+            Menu {
+                Button("Daily") {
+                    withAnimation(.spring(response: 0.3)) {
+                        showWeeklyView = false
+                    }
+                }
+                .disabled(!showWeeklyView)
+                
+                Button("Weekly") {
+                    // No-op; already here
+                }
+            } label: {
+                Text("Weekly")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(AppColors.textPrimary)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12)
+                            .fill(colorScheme == .dark ? Color.white.opacity(0.06) : Color.black.opacity(0.05))
+                    )
+            }
+            .menuStyle(.borderlessButton)
             
             Button {
                 withAnimation(.spring(response: 0.3)) {
@@ -395,6 +421,7 @@ struct DayDetailSheet: View {
     
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @State private var taskToEdit: ProjectTask?
     
     private var dateFormatter: DateFormatter {
         let formatter = DateFormatter()
@@ -426,6 +453,9 @@ struct DayDetailSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
+            }
+            .sheet(item: $taskToEdit) { task in
+                SimpleTaskEditSheet(task: task, selectedDate: task.scheduledDate ?? date)
             }
         }
         .presentationDetents([.medium, .large])
@@ -478,6 +508,10 @@ struct DayDetailSheet: View {
         VStack(spacing: 8) {
             ForEach(tasks) { task in
                 dayTaskRow(task)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        taskToEdit = task
+                    }
             }
         }
     }
@@ -548,6 +582,6 @@ extension Date {
 // MARK: - Preview
 
 #Preview {
-    WeeklyView()
+    WeeklyView(showWeeklyView: .constant(true))
         .modelContainer(for: [ProjectTask.self, Habit.self])
 }
