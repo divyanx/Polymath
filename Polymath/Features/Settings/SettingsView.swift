@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import CoreData
 
 struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
@@ -15,11 +16,10 @@ struct SettingsView: View {
     
     @ObservedObject private var authManager = AuthManager.shared
     @ObservedObject private var syncManager = SyncManager.shared
-    
-    @Query private var domains: [Domain]
-    @Query private var projects: [Project]
-    @Query private var tasks: [ProjectTask]
-    @Query private var habits: [Habit]
+    @State private var snapshotCounts = SnapshotCounts()
+    @State private var countsTask: Task<Void, Never>?
+    @State private var nicknameDraft: String = ""
+    @State private var nicknameSaveTask: Task<Void, Never>?
     
     var body: some View {
         NavigationStack {
@@ -51,6 +51,13 @@ struct SettingsView: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
+        }
+        .onAppear {
+            nicknameDraft = profileNickname
+            refreshSnapshotCounts()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave, object: modelContext)) { _ in
+            refreshSnapshotCounts()
         }
     }
     
@@ -129,7 +136,7 @@ struct SettingsView: View {
             VStack(spacing: 0) {
                 SettingsMetricRow(
                     title: "Domains",
-                    value: domains.count,
+                    value: snapshotCounts.domains,
                     icon: "folder.fill",
                     tint: AppColors.careerAccent
                 )
@@ -138,7 +145,7 @@ struct SettingsView: View {
                 
                 SettingsMetricRow(
                     title: "Projects",
-                    value: projects.count,
+                    value: snapshotCounts.projects,
                     icon: "briefcase.fill",
                     tint: AppColors.academicAccent
                 )
@@ -147,7 +154,7 @@ struct SettingsView: View {
                 
                 SettingsMetricRow(
                     title: "Tasks",
-                    value: tasks.count,
+                    value: snapshotCounts.tasks,
                     icon: "checkmark.circle.fill",
                     tint: AppColors.healthAccent
                 )
@@ -156,7 +163,7 @@ struct SettingsView: View {
                 
                 SettingsMetricRow(
                     title: "Habits",
-                    value: habits.count,
+                    value: snapshotCounts.habits,
                     icon: "repeat.circle.fill",
                     tint: AppColors.creativeAccent
                 )
@@ -197,7 +204,7 @@ struct SettingsView: View {
                     iconTint: AppColors.masteryAccent,
                     showsChevron: false,
                     trailing: {
-                        TextField("Add nickname", text: $profileNickname)
+                        TextField("Add nickname", text: $nicknameDraft)
                             .textFieldStyle(.plain)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 10)
@@ -212,6 +219,19 @@ struct SettingsView: View {
                             .foregroundStyle(AppColors.textPrimary)
                             .tint(AppColors.masteryAccent)
                             .frame(maxWidth: 220)
+                            .onSubmit {
+                                profileNickname = nicknameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+                            }
+                            .onChange(of: nicknameDraft) { _, newValue in
+                                nicknameSaveTask?.cancel()
+                                let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+                                nicknameSaveTask = Task {
+                                    try? await Task.sleep(nanoseconds: 350_000_000)
+                                    await MainActor.run {
+                                        profileNickname = trimmed
+                                    }
+                                }
+                            }
                     })
                 
                 Divider().overlay(AppColors.divider)
@@ -279,6 +299,29 @@ struct SettingsView: View {
         return false
         #endif
     }
+    
+    private func refreshSnapshotCounts() {
+        countsTask?.cancel()
+        countsTask = Task { @MainActor in
+            let domainCount = (try? modelContext.fetchCount(FetchDescriptor<Domain>())) ?? 0
+            let projectCount = (try? modelContext.fetchCount(FetchDescriptor<Project>())) ?? 0
+            let taskCount = (try? modelContext.fetchCount(FetchDescriptor<ProjectTask>())) ?? 0
+            let habitCount = (try? modelContext.fetchCount(FetchDescriptor<Habit>())) ?? 0
+            snapshotCounts = SnapshotCounts(
+                domains: domainCount,
+                projects: projectCount,
+                tasks: taskCount,
+                habits: habitCount
+            )
+        }
+    }
+}
+
+private struct SnapshotCounts {
+    var domains: Int = 0
+    var projects: Int = 0
+    var tasks: Int = 0
+    var habits: Int = 0
 }
 
 #Preview {

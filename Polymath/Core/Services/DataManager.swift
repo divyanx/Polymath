@@ -12,6 +12,7 @@ final class DataManager: ObservableObject {
     
     @Published var isExporting = false
     @Published var isClearing = false
+    @Published var isSeedingSampleData = false
     @Published var lastExportDate: Date?
     @Published var exportError: Error?
     
@@ -88,6 +89,26 @@ final class DataManager: ObservableObject {
         try context.save()
         
         print("🗑️ All local data cleared")
+    }
+    
+    // MARK: - Sample Data (manual, background-safe)
+    
+    func seedSampleData(resetExisting: Bool = true) async throws {
+        guard let context = modelContext else {
+            throw DataError.noContext
+        }
+        
+        isSeedingSampleData = true
+        defer { isSeedingSampleData = false }
+        
+        if resetExisting {
+            try await clearLocalData()
+        }
+        
+        // Populate sample data on the main actor for this context
+        try await MainActor.run {
+            try SampleDataProvider.shared.populate(context: context)
+        }
     }
     
     enum DataError: LocalizedError {
@@ -227,6 +248,7 @@ struct DataSettingsView: View {
     
     @State private var showExportSheet = false
     @State private var showClearConfirmation = false
+    @State private var showSeedConfirmation = false
     @State private var showDeleteAccountConfirmation = false
     @State private var exportedFileURL: URL?
     @State private var exportError: String?
@@ -286,6 +308,24 @@ struct DataSettingsView: View {
                         showClearConfirmation = true
                     }
                     .disabled(dataManager.isClearing)
+                    
+                    Divider().overlay(AppColors.divider)
+                    
+                    SettingsRow(
+                        title: "Load Sample Data",
+                        caption: "Reset and populate demo content on this device.",
+                        icon: "sparkles",
+                        iconTint: AppColors.creativeAccent,
+                        showsChevron: false
+                    ) {
+                        if dataManager.isSeedingSampleData {
+                            ProgressView()
+                                .controlSize(.small)
+                        }
+                    } action: {
+                        showSeedConfirmation = true
+                    }
+                    .disabled(dataManager.isSeedingSampleData)
                 }
             }
             
@@ -325,6 +365,16 @@ struct DataSettingsView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This will remove all data from this device. If you're signed in, your data will re-sync from iCloud.")
+        }
+        .confirmationDialog("Load Sample Data?", isPresented: $showSeedConfirmation) {
+            Button("Reset & Load Sample Data", role: .destructive) {
+                Task {
+                    try? await dataManager.seedSampleData(resetExisting: true)
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This will reset local data and load fresh sample content.")
         }
         .confirmationDialog("Delete Account?", isPresented: $showDeleteAccountConfirmation) {
             Button("Delete Account", role: .destructive) {

@@ -40,6 +40,22 @@ struct TimeBlockView: View {
         self.cachedAccentColor = task.project?.domain?.type.accentColor ?? AppColors.careerAccent
     }
     
+    private func pillLabel(icon: String, text: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.system(size: 14, weight: .semibold))
+            Text(text)
+                .font(.system(size: 14, weight: .semibold))
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 12)
+                .fill(AppColors.surface.opacity(0.35))
+        )
+        .foregroundStyle(AppColors.textPrimary)
+    }
+    
     private var blockHeight: CGFloat {
         guard let duration = task.scheduledDuration else { return hourHeight / 2 }
         return CGFloat(duration / 3600) * hourHeight
@@ -833,6 +849,8 @@ struct SimpleTaskEditSheet: View {
     @State private var durationMinutes: Int = 30
     @State private var isScheduled: Bool = false
     @State private var showDeleteConfirmation = false
+    @State private var selectedContext: ContextTag = .shallow
+    @State private var selectedPriority: Priority = .medium
     
     init(task: ProjectTask, selectedDate: Date) {
         self.task = task
@@ -851,13 +869,17 @@ struct SimpleTaskEditSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 0) {
-                    // Task info header
-                    taskHeader
-                    
-                    Divider()
-                    
-                    // Scheduling section
-                    schedulingSection
+                // Task info header
+                taskHeader
+                
+                Divider()
+                
+                contextAndPrioritySection
+                
+                Divider()
+                
+                // Scheduling section
+                schedulingSection
                     
                     // Action buttons
                     actionButtons
@@ -899,6 +921,8 @@ struct SimpleTaskEditSheet: View {
             }
             .onAppear {
                 editedTitle = task.title
+                selectedContext = task.contextTag
+                selectedPriority = task.priority
                 if let startTime = task.scheduledStartTime {
                     selectedHour = Calendar.current.component(.hour, from: startTime)
                     isScheduled = true
@@ -960,6 +984,55 @@ struct SimpleTaskEditSheet: View {
         .background(accentColor.opacity(0.1))
     }
     
+    private var contextAndPrioritySection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                pillLabel(icon: selectedContext.icon, text: selectedContext.rawValue)
+                Spacer()
+                Menu {
+                    ForEach(ContextTag.allCases, id: \.self) { tag in
+                        Button {
+                            selectedContext = tag
+                        } label: {
+                            Label(tag.rawValue, systemImage: tag.icon)
+                        }
+                    }
+                } label: {
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(AppColors.textSecondary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(AppColors.surface.opacity(0.35)))
+                }
+                .buttonStyle(.plain)
+            }
+            
+            HStack(spacing: 12) {
+                pillLabel(icon: "exclamationmark.circle", text: selectedPriority.rawValue)
+                Spacer()
+                Menu {
+                    ForEach(Priority.allCases, id: \.self) { p in
+                        Button {
+                            selectedPriority = p
+                        } label: {
+                            Text(p.rawValue)
+                        }
+                    }
+                } label: {
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(AppColors.textSecondary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(AppColors.surface.opacity(0.35)))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding()
+    }
+    
     private var schedulingSection: some View {
         VStack(alignment: .leading, spacing: 16) {
             // Schedule toggle
@@ -1002,6 +1075,22 @@ struct SimpleTaskEditSheet: View {
             }
         }
         .padding()
+    }
+    
+    private func pillLabel(icon: String, text: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.system(size: 14, weight: .semibold))
+            Text(text)
+                .font(.system(size: 14, weight: .semibold))
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 12)
+                .fill(AppColors.surface.opacity(0.35))
+        )
+        .foregroundStyle(AppColors.textPrimary)
     }
     
     private func hourPill(_ hour: Int) -> some View {
@@ -1097,6 +1186,8 @@ struct SimpleTaskEditSheet: View {
     
     private func saveChanges() {
         task.title = editedTitle
+        task.contextTag = selectedContext
+        task.priority = selectedPriority
         
         if isScheduled {
             let calendar = Calendar.current

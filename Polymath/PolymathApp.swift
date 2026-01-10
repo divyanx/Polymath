@@ -11,7 +11,7 @@ struct PolymathApp: App {
     let modelContainer: ModelContainer
     
     // Set to true for development with sample data
-    private static let useDevelopmentData = true
+    private static let useDevelopmentData = false
     // Optional: richer sample data for screenshots/demos
     private static let useScreenshotData = false
     // Toggle to nuke the existing local store and re-seed sample/screenshot data
@@ -172,7 +172,6 @@ struct ThemedRootView: View {
     
     @AppStorage("appTheme") private var appTheme = 0 // 0: System, 1: Light, 2: Dark
     @State private var hasInitializedData = false
-    @AppStorage("hasWipedSampleDataV2") private var hasWipedSampleData = false
     
     var body: some View {
         RootView()
@@ -182,10 +181,7 @@ struct ThemedRootView: View {
                 hasInitializedData = true
                 
                 if useDevelopmentData {
-                    if !hasWipedSampleData {
-                        PolymathApp.resetSampleData(container: container)
-                        hasWipedSampleData = true
-                    } else if PolymathApp.resetSampleDataOnLaunch {
+                    if PolymathApp.resetSampleDataOnLaunch {
                         PolymathApp.resetSampleData(container: container)
                     }
                     PolymathApp.populateSampleDataIfNeeded(container: container)

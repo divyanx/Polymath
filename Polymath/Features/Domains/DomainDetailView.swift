@@ -415,35 +415,16 @@ struct DomainDetailView: View {
             }
         }
         .padding(AppSpacing.lg)
-        .confirmationDialog(
-            "Delete Project?",
-            isPresented: Binding(
-                get: { projectToDelete != nil },
-                set: { if !$0 { projectToDelete = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button("Move Tasks & Habits to Domain") {
-                if let project = projectToDelete {
-                    withAnimation {
-                        moveProjectContentsToDomain(project)
-                    }
+        .sheet(item: $projectToDelete) { project in
+            ProjectDeleteOptionsSheet(
+                project: project,
+                onMoveToDomain: {
+                    withAnimation { moveProjectContentsToDomain(project) }
+                },
+                onDelete: {
+                    withAnimation { deleteProjectAndChildren(project) }
                 }
-                projectToDelete = nil
-            }
-            Button("Delete", role: .destructive) {
-                if let project = projectToDelete {
-                    withAnimation {
-                        deleteProjectAndChildren(project)
-                    }
-                }
-                projectToDelete = nil
-            }
-            Button("Cancel", role: .cancel) {
-                projectToDelete = nil
-            }
-        } message: {
-            Text("Choose whether to delete everything or move the tasks and habits up to the domain.")
+            )
         }
     }
     
@@ -1571,6 +1552,59 @@ struct DomainMetricHistorySheet: View {
         let formatter = DateFormatter()
         formatter.dateStyle = .medium
         return formatter.string(from: date)
+    }
+}
+
+// MARK: - Project Delete Options Sheet
+
+private struct ProjectDeleteOptionsSheet: View {
+    let project: Project
+    let onMoveToDomain: () -> Void
+    let onDelete: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: AppSpacing.md) {
+                Text("Delete Project?")
+                    .font(AppTypography.title3.weight(.semibold))
+                    .foregroundStyle(AppColors.textPrimary)
+                
+                Text("Choose whether to keep tasks and habits by moving them to the domain, or delete everything.")
+                    .font(AppTypography.callout)
+                    .foregroundStyle(AppColors.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal)
+                
+                VStack(spacing: AppSpacing.sm) {
+                    Button {
+                        onMoveToDomain()
+                        dismiss()
+                    } label: {
+                        Label("Move Tasks & Habits to Domain", systemImage: "arrow.turn.down.left")
+                            .font(.system(size: 15, weight: .semibold))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(AppColors.careerAccent)
+                    
+                    Button(role: .destructive) {
+                        onDelete()
+                        dismiss()
+                    } label: {
+                        Label("Delete Project & Children", systemImage: "trash")
+                            .font(.system(size: 15, weight: .semibold))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                }
+                
+                Button("Cancel", role: .cancel) { dismiss() }
+                    .padding(.top, AppSpacing.sm)
+            }
+            .padding(AppSpacing.lg)
+            .frame(maxWidth: 420)
+        }
     }
 }
 
