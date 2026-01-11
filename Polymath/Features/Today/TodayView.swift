@@ -320,68 +320,6 @@ struct TodayView: View {
         }
     }
     
-    // MARK: - View Mode Selector
-    
-    private var viewModeSelector: some View {
-        let currentTitle = showWeeklyView ? "Weekly" : "Daily"
-        
-        return Menu {
-            Button("Daily") {
-                withAnimation(.spring(response: 0.25)) {
-                    showWeeklyView = false
-                    triggerCacheRefresh(debounce: true)
-                }
-            }
-            .disabled(!showWeeklyView)
-            
-            Button("Weekly") {
-                withAnimation(.spring(response: 0.25)) {
-                    showWeeklyView = true
-                    triggerCacheRefresh(debounce: true)
-                }
-            }
-            .disabled(showWeeklyView)
-        } label: {
-            Text(currentTitle)
-                .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(AppColors.textPrimary)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(AppColors.surface.opacity(0.28))
-            )
-        }
-        .menuStyle(.borderlessButton)
-    }
-    
-    @ViewBuilder
-    private var glassToggleBackground: some View {
-        if #available(iOS 26.0, macOS 26.0, *) {
-            // Native Liquid Glass
-            RoundedRectangle(cornerRadius: 10)
-                .glassEffect(
-                    .regular,
-                    in: .rect(cornerRadius: 10)
-                )
-        } else if #available(iOS 15.0, macOS 12.0, *) {
-            // Fallback: Material
-            RoundedRectangle(cornerRadius: 10)
-                .fill(.ultraThinMaterial)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(Color.white.opacity(0.2), lineWidth: 0.5)
-                )
-        } else {
-            // Older OS fallback
-            RoundedRectangle(cornerRadius: 10)
-                .fill(colorScheme == .dark 
-                    ? Color.white.opacity(0.1)
-                    : Color.black.opacity(0.05)
-                )
-        }
-    }
-    
     // MARK: - Daily Content
     
     private var dailyContent: some View {
@@ -486,7 +424,14 @@ struct TodayView: View {
             
             // View mode dropdown + date navigation, right aligned
             HStack(spacing: AppSpacing.sm) {
-                viewModeSelector
+                ViewModeToggle(
+                    showWeekly: $showWeeklyView,
+                    onChange: { isWeekly in
+                        if !isWeekly {
+                            triggerCacheRefresh(debounce: true)
+                        }
+                    }
+                )
                 
                 Button {
                     withAnimation { selectedDate = Calendar.current.date(byAdding: .day, value: -1, to: selectedDate) ?? selectedDate }

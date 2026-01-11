@@ -86,47 +86,26 @@ struct WeeklyView: View {
             }
             
             Spacer()
-            
-            // Mode switch (allows returning to Daily)
-            Menu {
-                Button("Daily") {
-                    withAnimation(.spring(response: 0.3)) {
-                        showWeeklyView = false
-                    }
-                }
-                .disabled(!showWeeklyView)
+
+            HStack(spacing: AppSpacing.sm) {
+                ViewModeToggle(showWeekly: $showWeeklyView)
                 
-                Button("Weekly") {
-                    // No-op; already here
+                Button {
+                    withAnimation(.spring(response: 0.3)) {
+                        selectedWeekStart = Calendar.current.date(byAdding: .weekOfYear, value: 1, to: selectedWeekStart) ?? selectedWeekStart
+                    }
+                } label: {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(AppColors.textSecondary)
+                        .frame(width: 36, height: 36)
+                        .background(
+                            Circle()
+                                .fill(colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.05))
+                        )
                 }
-            } label: {
-                Text("Weekly")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(AppColors.textPrimary)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12)
-                            .fill(colorScheme == .dark ? Color.white.opacity(0.06) : Color.black.opacity(0.05))
-                    )
+                .buttonStyle(.plain)
             }
-            .menuStyle(.borderlessButton)
-            
-            Button {
-                withAnimation(.spring(response: 0.3)) {
-                    selectedWeekStart = Calendar.current.date(byAdding: .weekOfYear, value: 1, to: selectedWeekStart) ?? selectedWeekStart
-                }
-            } label: {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(AppColors.textSecondary)
-                    .frame(width: 36, height: 36)
-                    .background(
-                        Circle()
-                            .fill(colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.05))
-                    )
-            }
-            .buttonStyle(.plain)
         }
         .padding(.horizontal, AppSpacing.lg)
         .padding(.vertical, AppSpacing.md)
