@@ -69,22 +69,30 @@ final class DataManager: ObservableObject {
         
         isClearing = true
         defer { isClearing = false }
+
+        // Batch deletes can violate mandatory inverses; delete sequentially to honor relationships.
+        func deleteAll<T: PersistentModel>(_ type: T.Type) throws {
+            let items = try context.fetch(FetchDescriptor<T>())
+            for item in items {
+                context.delete(item)
+            }
+        }
         
-        // Delete all entities
-        try context.delete(model: HabitCompletion.self)
-        try context.delete(model: Habit.self)
-        try context.delete(model: ProjectTask.self)
-        try context.delete(model: Project.self)
-        try context.delete(model: Domain.self)
-        try context.delete(model: Vision.self)
-        try context.delete(model: Course.self)
-        try context.delete(model: Assignment.self)
-        try context.delete(model: Workout.self)
-        try context.delete(model: Exercise.self)
-        try context.delete(model: ExerciseSet.self)
-        try context.delete(model: WeightEntry.self)
-        try context.delete(model: CreativeWork.self)
-        try context.delete(model: CreativeMilestone.self)
+        // Order matters: child records first, then parents.
+        try deleteAll(HabitCompletion.self)
+        try deleteAll(Habit.self)
+        try deleteAll(ProjectTask.self)
+        try deleteAll(Project.self)
+        try deleteAll(Domain.self)
+        try deleteAll(Vision.self)
+        try deleteAll(Course.self)
+        try deleteAll(Assignment.self)
+        try deleteAll(Workout.self)
+        try deleteAll(Exercise.self)
+        try deleteAll(ExerciseSet.self)
+        try deleteAll(WeightEntry.self)
+        try deleteAll(CreativeWork.self)
+        try deleteAll(CreativeMilestone.self)
         
         try context.save()
         

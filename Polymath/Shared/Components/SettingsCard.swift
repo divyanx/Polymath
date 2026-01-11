@@ -154,6 +154,9 @@ struct SettingsRow<Trailing: View>: View {
         }
         .padding(.horizontal, AppSpacing.md)
         .padding(.vertical, AppSpacing.sm + 2)
+        // Make the entire row tappable, not just the text
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
     }
     
     private func iconBadge(systemName: String, tint: Color) -> some View {
