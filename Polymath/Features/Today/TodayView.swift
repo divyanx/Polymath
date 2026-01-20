@@ -45,9 +45,6 @@ struct TodayView: View {
     @State private var showCompletedTasks = false
     @AppStorage("todayViewFilter") private var savedFilter: String = ""
     
-    // View mode (daily vs weekly)
-    @State private var showWeeklyView = false
-    
     // Initialization flag
     @State private var hasInitializedCaches = false
 
@@ -295,13 +292,7 @@ struct TodayView: View {
     }
     
     var body: some View {
-        Group {
-            if showWeeklyView {
-                WeeklyView(showWeeklyView: $showWeeklyView)
-            } else {
-                dailyContent
-            }
-        }
+        dailyContent
         .overlay(alignment: .center) {
             if isLoading {
                 ProgressView("Refreshing...")
@@ -422,17 +413,8 @@ struct TodayView: View {
                 Spacer()
             }
             
-            // View mode dropdown + date navigation, right aligned
+            // Date navigation, right aligned
             HStack(spacing: AppSpacing.sm) {
-                ViewModeToggle(
-                    showWeekly: $showWeeklyView,
-                    onChange: { isWeekly in
-                        if !isWeekly {
-                            triggerCacheRefresh(debounce: true)
-                        }
-                    }
-                )
-                
                 Button {
                     withAnimation { selectedDate = Calendar.current.date(byAdding: .day, value: -1, to: selectedDate) ?? selectedDate }
                 } label: {

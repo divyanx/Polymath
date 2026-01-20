@@ -174,8 +174,10 @@ final class CalendarManager: ObservableObject {
     
     func fetchWeekEvents() -> [EKEvent] {
         let calendar = Calendar.current
-        let startOfWeek = Date().startOfWeek
-        let endOfWeek = calendar.date(byAdding: .day, value: 7, to: startOfWeek)!
+        guard let startOfWeek = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: Date())) else {
+            return []
+        }
+        let endOfWeek = calendar.date(byAdding: .day, value: 7, to: startOfWeek) ?? startOfWeek
         return fetchEvents(from: startOfWeek, to: endOfWeek)
     }
     
@@ -567,4 +569,3 @@ struct CalendarSettingsView: View {
     CalendarSettingsView()
         .padding()
 }
-
