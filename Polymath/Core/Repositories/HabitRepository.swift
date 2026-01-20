@@ -97,7 +97,7 @@ final class HabitRepository {
         let today = calendar.startOfDay(for: Date())
         
         // Sort completions by date descending
-        let sortedCompletions = habit.completions
+        let sortedCompletions = (habit.completions ?? [])
             .map { calendar.startOfDay(for: $0.completedAt) }
             .sorted(by: >)
         
@@ -134,4 +134,3 @@ final class HabitRepository {
         try modelContext.save()
     }
 }
-

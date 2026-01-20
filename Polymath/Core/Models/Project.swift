@@ -4,15 +4,15 @@ import SwiftUI
 
 @Model
 final class Project {
-    var id: UUID
-    var title: String
-    var details: String
+    var id: UUID = UUID()
+    var title: String = ""
+    var details: String = ""
     var deadline: Date?
-    var statusRaw: String
-    var priorityRaw: String
-    var isInActiveStack: Bool // Max 3 can be true
-    var createdAt: Date
-    var updatedAt: Date
+    var statusRaw: String = ProjectStatus.planning.rawValue
+    var priorityRaw: String = Priority.medium.rawValue
+    var isInActiveStack: Bool = false // Max 3 can be true
+    var createdAt: Date = Date()
+    var updatedAt: Date = Date()
     var completedAt: Date?
     
     // For Creative projects: phase tracking
@@ -22,10 +22,10 @@ final class Project {
     var domain: Domain?
     
     @Relationship(deleteRule: .cascade, inverse: \ProjectTask.project)
-    var tasks: [ProjectTask] = []
+    var tasks: [ProjectTask]?
     
     @Relationship(deleteRule: .nullify, inverse: \Habit.project)
-    var habits: [Habit] = []
+    var habits: [Habit]?
     
     // Enums stored as strings for SwiftData compatibility
     var status: ProjectStatus {
@@ -63,9 +63,10 @@ final class Project {
     
     // Progress based on completed tasks
     var progress: Double {
-        guard !tasks.isEmpty else { return 0 }
-        let completed = tasks.filter { $0.isCompleted }.count
-        let progress = Double(completed) / Double(tasks.count)
+        let taskList = tasks ?? []
+        guard !taskList.isEmpty else { return 0 }
+        let completed = taskList.filter { $0.isCompleted }.count
+        let progress = Double(completed) / Double(taskList.count)
         return max(0, min(progress, 1.0)) // Clamp to 0...1
     }
     

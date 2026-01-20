@@ -31,7 +31,7 @@ struct ProjectDetailView: View {
 
     private func toggleHabitCompletion(_ habit: Habit) {
         let calendar = Calendar.current
-        if let completion = habit.completions.first(where: { calendar.isDateInToday($0.completedAt) }) {
+        if let completion = (habit.completions ?? []).first(where: { calendar.isDateInToday($0.completedAt) }) {
             modelContext.delete(completion)
             habit.currentStreak = max(0, habit.currentStreak - 1)
         } else {
@@ -147,7 +147,7 @@ struct ProjectDetailView: View {
                     
                     HStack(spacing: AppSpacing.sm) {
                         miniPill(icon: "checkmark.circle", text: "\(Int(project.progress * 100))%")
-                        miniPill(icon: "list.clipboard", text: "\(project.tasks.count) tasks")
+                        miniPill(icon: "list.clipboard", text: "\((project.tasks?.count ?? 0)) tasks")
                         if let domain = project.domain {
                         miniPill(icon: domain.displayIcon, text: domain.name)
                         }
@@ -257,13 +257,13 @@ struct ProjectDetailView: View {
                 .controlSize(.small)
             }
             
-            if project.habits.isEmpty {
+            if (project.habits ?? []).isEmpty {
                 Text("No habits linked to this project.")
                     .foregroundStyle(AppColors.textSecondary)
                     .padding(.vertical, AppSpacing.sm)
             } else {
                 LazyVStack(spacing: AppSpacing.sm) {
-                    ForEach(project.habits) { habit in
+                    ForEach(project.habits ?? []) { habit in
                         HabitRow(
                             habit: habit,
                             accentColor: accentColor,

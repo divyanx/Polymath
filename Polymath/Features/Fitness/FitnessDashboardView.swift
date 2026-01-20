@@ -439,6 +439,7 @@ struct WorkoutRow: View {
     let onTap: () -> Void
     
     var body: some View {
+        let exercises = workout.exercises ?? []
         Button(action: onTap) {
             HStack(spacing: AppSpacing.sm) {
                 // Type icon
@@ -464,11 +465,11 @@ struct WorkoutRow: View {
                             .font(AppTypography.caption2)
                             .foregroundStyle(AppColors.textTertiary)
                         
-                        if workout.exercises.count > 0 {
+                        if exercises.count > 0 {
                             Text("•")
                                 .font(AppTypography.caption2)
                                 .foregroundStyle(AppColors.textTertiary)
-                            Text("\(workout.exercises.count) exercises")
+                            Text("\(exercises.count) exercises")
                                 .font(AppTypography.caption2)
                                 .foregroundStyle(AppColors.textTertiary)
                         }
@@ -678,6 +679,7 @@ struct WorkoutDetailSheet: View {
     @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
+        let exercises = workout.exercises ?? []
         NavigationStack {
             ScrollView {
                 VStack(spacing: AppSpacing.lg) {
@@ -734,7 +736,7 @@ struct WorkoutDetailSheet: View {
                         }
                         
                         VStack {
-                            Text("\(workout.exercises.count)")
+                            Text("\(exercises.count)")
                                 .font(AppTypography.title3).fontWeight(.bold)
                                 .foregroundStyle(AppColors.textPrimary)
                             Text("Exercises")
@@ -763,13 +765,13 @@ struct WorkoutDetailSheet: View {
                     }
                     
                     // Exercises
-                    if !workout.exercises.isEmpty {
+                    if !exercises.isEmpty {
                         VStack(alignment: .leading, spacing: AppSpacing.sm) {
                             Text("Exercises")
                                 .font(AppTypography.subheadline).fontWeight(.medium)
                                 .foregroundStyle(AppColors.textSecondary)
                             
-                            ForEach(workout.exercises.sorted { $0.order < $1.order }) { exercise in
+                            ForEach(exercises.sorted { $0.order < $1.order }) { exercise in
                                 HStack {
                                     Text(exercise.name)
                                         .font(AppTypography.footnote)
@@ -777,7 +779,7 @@ struct WorkoutDetailSheet: View {
                                     
                                     Spacer()
                                     
-                                    Text("\(exercise.sets.count) sets")
+                                    Text("\((exercise.sets ?? []).count) sets")
                                         .font(AppTypography.caption)
                                         .foregroundStyle(AppColors.textTertiary)
                                 }

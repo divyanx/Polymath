@@ -3,24 +3,27 @@ import SwiftData
 
 @Model
 final class Habit {
-    var id: UUID
-    var name: String
-    var icon: String
-    var frequencyRaw: String
-    var targetCount: Int // e.g., 3 times per week
+    var id: UUID = UUID()
+    var name: String = ""
+    var icon: String = "checkmark.circle"
+    var frequencyRaw: String = HabitFrequency.daily.rawValue
+    var targetCount: Int = 1 // e.g., 3 times per week
     var durationMinutes: Int? // For time-based habits
-    var currentStreak: Int
-    var bestStreak: Int
-    var isActive: Bool
-    var createdAt: Date
-    var updatedAt: Date
+    var currentStreak: Int = 0
+    var bestStreak: Int = 0
+    var isActive: Bool = true
+    var createdAt: Date = Date()
+    var updatedAt: Date = Date()
     
     // Relationships
     var domain: Domain?
     var project: Project?
     
     @Relationship(deleteRule: .cascade, inverse: \HabitCompletion.habit)
-    var completions: [HabitCompletion] = []
+    var completions: [HabitCompletion]?
+
+    @Relationship(deleteRule: .nullify, inverse: \ProjectTask.habit)
+    var tasks: [ProjectTask]?
     
     var frequency: HabitFrequency {
         get { HabitFrequency(rawValue: frequencyRaw) ?? .daily }
@@ -51,6 +54,7 @@ final class Habit {
     var completionRate: Double {
         let calendar = Calendar.current
         let now = Date()
+        let completions = completions ?? []
         
         let recentCompletions: [HabitCompletion]
         let expectedCount: Int
@@ -80,7 +84,7 @@ final class Habit {
     // Check if completed today
     var isCompletedToday: Bool {
         let calendar = Calendar.current
-        return completions.contains { calendar.isDateInToday($0.completedAt) }
+        return (completions ?? []).contains { calendar.isDateInToday($0.completedAt) }
     }
     
     var displayIcon: String {
@@ -96,8 +100,8 @@ enum HabitFrequency: String, CaseIterable, Codable {
 
 @Model
 final class HabitCompletion {
-    var id: UUID
-    var completedAt: Date
+    var id: UUID = UUID()
+    var completedAt: Date = Date()
     var notes: String?
     var durationMinutes: Int?
     

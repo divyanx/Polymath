@@ -1492,7 +1492,7 @@ struct TodayHabitRow: View {
     private func toggleHabitCompletion() {
         // Check completion status once (cache the result)
         let calendar = Calendar.current
-        let todayCompletion = habit.completions.first { calendar.isDateInToday($0.completedAt) }
+        let todayCompletion = (habit.completions ?? []).first { calendar.isDateInToday($0.completedAt) }
         let wasCompleted = todayCompletion != nil
         
         // Play haptic IMMEDIATELY (before any DB work)

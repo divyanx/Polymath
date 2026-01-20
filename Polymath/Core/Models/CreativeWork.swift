@@ -4,28 +4,28 @@ import SwiftUI
 
 @Model
 final class CreativeWork {
-    var id: UUID
-    var title: String
-    var details: String
-    var mediumRaw: String
-    var phaseRaw: String
-    var startDate: Date
+    var id: UUID = UUID()
+    var title: String = ""
+    var details: String = ""
+    var mediumRaw: String = CreativeMedium.other.rawValue
+    var phaseRaw: String = CreativeWorkPhase.ideation.rawValue
+    var startDate: Date = Date()
     var targetCompletionDate: Date?
     var completedDate: Date?
     var thumbnailData: Data?
-    var rating: Int // Personal satisfaction 1-5
-    var isPublished: Bool
+    var rating: Int = 0 // Personal satisfaction 1-5
+    var isPublished: Bool = false
     var publishedURL: String?
-    var inspirationNotes: String
-    var lessonsLearned: String
-    var createdAt: Date
-    var updatedAt: Date
+    var inspirationNotes: String = ""
+    var lessonsLearned: String = ""
+    var createdAt: Date = Date()
+    var updatedAt: Date = Date()
     
     // Relationship
     var domain: Domain?
     
     @Relationship(deleteRule: .cascade, inverse: \CreativeMilestone.work)
-    var milestones: [CreativeMilestone] = []
+    var milestones: [CreativeMilestone]?
     
     init(
         title: String,
@@ -186,13 +186,13 @@ enum CreativeMedium: String, CaseIterable, Codable {
 
 @Model
 final class CreativeMilestone {
-    var id: UUID
-    var title: String
-    var details: String
-    var phaseRaw: String
-    var isCompleted: Bool
+    var id: UUID = UUID()
+    var title: String = ""
+    var details: String = ""
+    var phaseRaw: String = CreativeWorkPhase.creation.rawValue
+    var isCompleted: Bool = false
     var completedDate: Date?
-    var createdAt: Date
+    var createdAt: Date = Date()
     
     // Relationship
     var work: CreativeWork?
@@ -211,4 +211,3 @@ final class CreativeMilestone {
         set { phaseRaw = newValue.rawValue }
     }
 }
-

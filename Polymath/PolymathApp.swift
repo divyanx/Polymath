@@ -17,12 +17,10 @@ struct PolymathApp: App {
     // Toggle to nuke the existing local store and re-seed sample/screenshot data
     static let resetSampleDataOnLaunch = false
     
-    // CloudKit is automatically disabled in Debug builds (to avoid lag)
-    // and enabled in Release builds (for production)
-    // Make sure to configure CloudKit in Xcode before Release:
+    // CloudKit on for release (iCloud-only sync). Keep debug off to avoid simulator lag:
     // Target → Signing & Capabilities → + iCloud → Check CloudKit → Add Container
     #if DEBUG
-    private static let enableCloudKitSync = false
+    private static let enableCloudKitSync = true
     #else
     private static let enableCloudKitSync = true
     #endif

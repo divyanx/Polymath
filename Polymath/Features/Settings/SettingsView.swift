@@ -14,7 +14,6 @@ struct SettingsView: View {
     @AppStorage("hapticsEnabled") private var hapticsEnabled = true
     @AppStorage("soundEnabled") private var soundEnabled = true
     
-    @ObservedObject private var authManager = AuthManager.shared
     @ObservedObject private var syncManager = SyncManager.shared
     @State private var snapshotCounts = SnapshotCounts()
     @State private var countsTask: Task<Void, Never>?
@@ -57,6 +56,7 @@ struct SettingsView: View {
         .onAppear {
             nicknameDraft = profileNickname
             refreshSnapshotCounts()
+            syncManager.checkAccountStatusIfNeeded()
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave, object: modelContext)) { _ in
             refreshSnapshotCounts()
@@ -76,10 +76,10 @@ struct SettingsView: View {
     
     private var header: some View {
         VStack(alignment: .leading, spacing: AppSpacing.xs) {
-            Text("Account Settings")
+            Text("Settings")
                 .font(AppTypography.title2.weight(.bold))
                 .foregroundStyle(AppColors.textPrimary)
-            Text("Tune your account, sync, and workspace preferences across iPhone, iPad, and Mac.")
+            Text("Tune your sync and workspace preferences across iPhone, iPad, and Mac.")
                 .font(AppTypography.subheadline)
                 .foregroundStyle(AppColors.textSecondary)
         }
@@ -87,23 +87,12 @@ struct SettingsView: View {
     
     private var accountSection: some View {
         SettingsSectionCard(
-            title: "Account",
+            title: "iCloud",
             subtitle: SyncManager.isCloudKitEnabled
-            ? "Stay signed in with Apple to keep your workspace in sync."
-            : "Cloud sync is disabled in debug builds. Enable it in release to sync with iCloud."
+            ? "Keep your workspace synced across devices with iCloud."
+            : "Cloud sync is off in debug builds. Enable it in release to sync with iCloud."
         ) {
             VStack(spacing: 0) {
-                SettingsRow(
-                    title: "Apple Account",
-                    detail: authManager.userEmail ?? "Not signed in",
-                    caption: authManager.userName ?? "Sign in to personalize Polymath",
-                    icon: "applelogo",
-                    iconTint: .white,
-                    showsChevron: false
-                )
-                
-                Divider().overlay(AppColors.divider)
-                
                 SettingsRow(
                     title: "Sync",
                     detail: syncDetail,
@@ -112,29 +101,6 @@ struct SettingsView: View {
                     iconTint: syncManager.syncStatus.color,
                     showsChevron: false
                 )
-                
-                if authManager.isAuthenticated {
-                    Divider().overlay(AppColors.divider)
-                    
-                    SettingsRow(
-                        title: "Sign Out",
-                        caption: "Remove credentials from this device",
-                        icon: "rectangle.portrait.and.arrow.right",
-                        iconTint: AppColors.error,
-                        showsChevron: false,
-                        role: .destructive
-                    ) {
-                        authManager.signOut()
-                    }
-                } else {
-                    Divider().overlay(AppColors.divider)
-                    
-                    SignInWithAppleButton()
-                        .frame(height: 50)
-                        .frame(maxWidth: 360)
-                        .padding(.horizontal, AppSpacing.md)
-                        .padding(.vertical, AppSpacing.sm)
-                }
             }
         }
     }
@@ -284,12 +250,12 @@ struct SettingsView: View {
     
     private var syncCaption: String {
         guard SyncManager.isCloudKitEnabled else {
-            return "Turn on CloudKit in release builds to sync across devices."
+            return "Data stays local in debug builds. Release uses iCloud sync."
         }
         if let date = syncManager.lastSyncDate {
             return "Last sync \(date.formatted(date: .abbreviated, time: .shortened))"
         }
-        return "iCloud keeps tasks, habits, and projects aligned."
+        return "iCloud keeps tasks, habits, and projects aligned across devices."
     }
     
     private var shouldShowDoneButton: Bool {

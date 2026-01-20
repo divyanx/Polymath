@@ -3,11 +3,11 @@ import SwiftData
 
 @Model
 final class DomainMetricEntry {
-    var id: UUID
-    var value: Double
-    var note: String
-    var date: Date
-    var createdAt: Date
+    var id: UUID = UUID()
+    var value: Double = 0
+    var note: String = ""
+    var date: Date = Date()
+    var createdAt: Date = Date()
     
     // Relationship
     var domain: Domain?

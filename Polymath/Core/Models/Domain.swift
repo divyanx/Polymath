@@ -3,32 +3,44 @@ import SwiftData
 
 @Model
 final class Domain {
-    var id: UUID
-    var name: String
-    var icon: String // SF Symbol name
-    var typeRaw: String // Store DomainType as string
-    var successMetric: String // e.g., "GPA", "Body Fat %", "Hours Practiced"
+    var id: UUID = UUID()
+    var name: String = ""
+    var icon: String = "" // SF Symbol name
+    var typeRaw: String = DomainType.custom.rawValue // Store DomainType as string
+    var successMetric: String = "" // e.g., "GPA", "Body Fat %", "Hours Practiced"
     var targetValue: Double?
     var currentValue: Double?
-    var sortOrder: Int
-    var isActive: Bool
-    var createdAt: Date
-    var updatedAt: Date
+    var sortOrder: Int = 0
+    var isActive: Bool = true
+    var createdAt: Date = Date()
+    var updatedAt: Date = Date()
     
     // Relationships
     var vision: Vision?
     
     @Relationship(deleteRule: .cascade, inverse: \Project.domain)
-    var projects: [Project] = []
+    var projects: [Project]?
     
     @Relationship(deleteRule: .cascade, inverse: \Habit.domain)
-    var habits: [Habit] = []
+    var habits: [Habit]?
     
     @Relationship(deleteRule: .cascade, inverse: \DomainMetricEntry.domain)
-    var metricEntries: [DomainMetricEntry] = []
+    var metricEntries: [DomainMetricEntry]?
 
     @Relationship(deleteRule: .cascade, inverse: \ProjectTask.domain)
-    var tasks: [ProjectTask] = []
+    var tasks: [ProjectTask]?
+
+    @Relationship(deleteRule: .cascade, inverse: \Course.domain)
+    var courses: [Course]?
+
+    @Relationship(deleteRule: .cascade, inverse: \CreativeWork.domain)
+    var creativeWorks: [CreativeWork]?
+
+    @Relationship(deleteRule: .cascade, inverse: \Workout.domain)
+    var workouts: [Workout]?
+
+    @Relationship(deleteRule: .cascade, inverse: \WeightEntry.domain)
+    var weightEntries: [WeightEntry]?
     
     // Computed property for type
     var type: DomainType {
@@ -60,15 +72,17 @@ final class Domain {
     
     // Calculate domain progress based on projects and habits
     var progress: Double {
-        let projectProgress = projects.isEmpty ? 0 : projects.map(\.progress).reduce(0, +) / Double(projects.count)
-        let habitProgress = habits.isEmpty ? 0 : habits.map(\.completionRate).reduce(0, +) / Double(habits.count)
+        let projectList = projects ?? []
+        let habitList = habits ?? []
+        let projectProgress = projectList.isEmpty ? 0 : projectList.map(\.progress).reduce(0, +) / Double(projectList.count)
+        let habitProgress = habitList.isEmpty ? 0 : habitList.map(\.completionRate).reduce(0, +) / Double(habitList.count)
         
         let result: Double
-        if projects.isEmpty && habits.isEmpty {
+        if projectList.isEmpty && habitList.isEmpty {
             result = 0
-        } else if projects.isEmpty {
+        } else if projectList.isEmpty {
             result = habitProgress
-        } else if habits.isEmpty {
+        } else if habitList.isEmpty {
             result = projectProgress
         } else {
             result = (projectProgress + habitProgress) / 2
@@ -93,7 +107,7 @@ extension Domain {
 
 extension Domain {
     var latestMetricEntry: DomainMetricEntry? {
-        metricEntries.sorted { $0.date > $1.date }.first
+        (metricEntries ?? []).sorted { $0.date > $1.date }.first
     }
     
     var latestMetricValue: Double? {
@@ -101,7 +115,7 @@ extension Domain {
     }
     
     var priorMetricEntry: DomainMetricEntry? {
-        let sorted = metricEntries.sorted { $0.date > $1.date }
+        let sorted = (metricEntries ?? []).sorted { $0.date > $1.date }
         guard sorted.count > 1 else { return nil }
         return sorted[1]
     }

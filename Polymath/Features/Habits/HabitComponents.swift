@@ -153,7 +153,7 @@ struct HabitCheckRow: View {
             #endif
         } else {
             // Remove today's completion
-            if let todayCompletion = habit.completions.first(where: { Calendar.current.isDateInToday($0.completedAt) }) {
+            if let todayCompletion = (habit.completions ?? []).first(where: { Calendar.current.isDateInToday($0.completedAt) }) {
                 modelContext.delete(todayCompletion)
                 try? modelContext.save()
             }
@@ -264,7 +264,7 @@ struct HabitWeekView: View {
             // 7-day completion grid
             HStack(spacing: 4) {
                 ForEach(last7Days, id: \.self) { date in
-                    let isCompleted = habit.completions.contains { completion in
+                    let isCompleted = (habit.completions ?? []).contains { completion in
                         Calendar.current.isDate(completion.completedAt, inSameDayAs: date)
                     }
                     

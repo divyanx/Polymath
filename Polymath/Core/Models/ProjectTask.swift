@@ -4,12 +4,12 @@ import SwiftUI
 
 @Model
 final class ProjectTask {
-    var id: UUID
-    var title: String
-    var details: String
-    var isCompleted: Bool
-    var priorityRaw: String
-    var contextTagRaw: String
+    var id: UUID = UUID()
+    var title: String = ""
+    var details: String = ""
+    var isCompleted: Bool = false
+    var priorityRaw: String = Priority.medium.rawValue
+    var contextTagRaw: String = ContextTag.shallow.rawValue
     var estimatedMinutes: Int?
     var actualMinutes: Int?
     var scheduledDate: Date?
@@ -17,12 +17,12 @@ final class ProjectTask {
     var scheduledEndTime: Date?
     var dueDate: Date?
     var completedAt: Date?
-    var createdAt: Date
-    var updatedAt: Date
+    var createdAt: Date = Date()
+    var updatedAt: Date = Date()
     var domain: Domain?
     
     // Recurrence
-    var recurrenceRaw: String?
+    var recurrenceRaw: String? = TaskRecurrence.none.rawValue
     var targetCountPerPeriod: Int?
 
     // Relationships

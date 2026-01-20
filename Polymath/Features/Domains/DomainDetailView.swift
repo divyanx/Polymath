@@ -249,7 +249,7 @@ struct DomainDetailView: View {
             
             HStack(spacing: 0) {
                 statItem(
-                    value: "\(domain.projects.count)",
+                    value: "\(domainProjects.count)",
                     label: "Projects",
                     icon: "folder.fill"
                 )
@@ -259,7 +259,7 @@ struct DomainDetailView: View {
                     .background(AppColors.borderSubtle)
                 
                 statItem(
-                    value: "\(domain.habits.count)",
+                    value: "\(domainHabits.count)",
                     label: "Habits",
                     icon: "repeat.circle.fill"
                 )
@@ -385,7 +385,7 @@ struct DomainDetailView: View {
     
     private var projectsTab: some View {
         VStack(spacing: AppSpacing.md) {
-            if domain.projects.isEmpty {
+            if domainProjects.isEmpty {
                 emptyTabView(
                     icon: "folder.badge.plus",
                     title: "No Projects Yet",
@@ -397,7 +397,7 @@ struct DomainDetailView: View {
                     alignment: .leading,
                     spacing: AppSpacing.md
                 ) {
-                    ForEach(domain.projects) { project in
+                    ForEach(domainProjects) { project in
                         NavigationLink {
                             ProjectDetailView(project: project)
                         } label: {
@@ -432,7 +432,7 @@ struct DomainDetailView: View {
     
     private var habitsTab: some View {
         VStack(spacing: AppSpacing.md) {
-            if domain.habits.isEmpty {
+            if domainHabits.isEmpty {
                 emptyTabView(
                     icon: "repeat.circle",
                     title: "No Habits Yet",
@@ -440,7 +440,7 @@ struct DomainDetailView: View {
                 )
             } else {
                 LazyVStack(spacing: AppSpacing.sm) {
-                    ForEach(domain.habits) { habit in
+                    ForEach(domainHabits) { habit in
                         HabitRow(
                             habit: habit,
                             accentColor: domain.type.accentColor,
@@ -588,8 +588,16 @@ private func formattedValue(_ value: Double?) -> String {
 // MARK: - Progress helpers
 
 private extension DomainDetailView {
+    var domainProjects: [Project] {
+        domain.projects ?? []
+    }
+    
+    var domainHabits: [Habit] {
+        domain.habits ?? []
+    }
+    
     var hasProgressData: Bool {
-        !(domain.projects.isEmpty && domain.habits.isEmpty)
+        !(domainProjects.isEmpty && domainHabits.isEmpty)
     }
     
     var progressPercentText: String {
@@ -601,15 +609,15 @@ private extension DomainDetailView {
     }
     
     var projectAverage: Double? {
-        guard !domain.projects.isEmpty else { return nil }
-        let total = domain.projects.map(\.progress).reduce(0, +)
-        return total / Double(domain.projects.count)
+        guard !domainProjects.isEmpty else { return nil }
+        let total = domainProjects.map(\.progress).reduce(0, +)
+        return total / Double(domainProjects.count)
     }
     
     var habitAverage: Double? {
-        guard !domain.habits.isEmpty else { return nil }
-        let total = domain.habits.map(\.completionRate).reduce(0, +)
-        return total / Double(domain.habits.count)
+        guard !domainHabits.isEmpty else { return nil }
+        let total = domainHabits.map(\.completionRate).reduce(0, +)
+        return total / Double(domainHabits.count)
     }
     
     var progressInfoMessage: String {
@@ -619,10 +627,10 @@ private extension DomainDetailView {
         
         var lines: [String] = []
         if let projectAverage {
-            lines.append("Projects: average \(Int(projectAverage * 100))% across \(domain.projects.count) projects.")
+            lines.append("Projects: average \(Int(projectAverage * 100))% across \(domainProjects.count) projects.")
         }
         if let habitAverage {
-            lines.append("Habits: average \(Int(habitAverage * 100))% across \(domain.habits.count) habits.")
+            lines.append("Habits: average \(Int(habitAverage * 100))% across \(domainHabits.count) habits.")
         }
         
         if let projectAverage, let habitAverage {
@@ -637,7 +645,7 @@ private extension DomainDetailView {
     }
     
     var metricEntries: [DomainMetricEntry] {
-        domain.metricEntries.sorted { $0.date > $1.date }
+        (domain.metricEntries ?? []).sorted { $0.date > $1.date }
     }
     
     var domainTasks: [ProjectTask] {
@@ -657,14 +665,14 @@ private extension DomainDetailView {
     private func moveProjectContentsToDomain(_ project: Project) {
         let targetDomain = project.domain
         
-        for task in project.tasks {
+        for task in project.tasks ?? [] {
             task.project = nil
             if task.domain == nil {
                 task.domain = targetDomain
             }
         }
         
-        for habit in project.habits {
+        for habit in project.habits ?? [] {
             habit.project = nil
             if habit.domain == nil {
                 habit.domain = targetDomain
@@ -677,10 +685,10 @@ private extension DomainDetailView {
     
     private func deleteProjectAndChildren(_ project: Project) {
         project.isInActiveStack = false
-        project.tasks.forEach { task in
+        (project.tasks ?? []).forEach { task in
             modelContext.delete(task)
         }
-        project.habits.forEach { modelContext.delete($0) }
+        (project.habits ?? []).forEach { modelContext.delete($0) }
         modelContext.delete(project)
         try? modelContext.save()
     }
@@ -695,7 +703,7 @@ private extension DomainDetailView {
 
     func toggleHabitCompletion(_ habit: Habit) {
         let calendar = Calendar.current
-        if let completion = habit.completions.first(where: { calendar.isDateInToday($0.completedAt) }) {
+        if let completion = (habit.completions ?? []).first(where: { calendar.isDateInToday($0.completedAt) }) {
             modelContext.delete(completion)
             habit.currentStreak = max(0, habit.currentStreak - 1)
         } else {
@@ -811,6 +819,7 @@ struct ProjectCard: View {
     @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
+        let taskList = project.tasks ?? []
         let card = VStack(alignment: .leading, spacing: AppSpacing.sm) {
             HStack {
                 Text(project.status.rawValue)
@@ -880,7 +889,7 @@ struct ProjectCard: View {
                     
                     Spacer()
                     
-                    Text("\(project.tasks.filter { $0.isCompleted }.count)/\(project.tasks.count) tasks")
+                    Text("\(taskList.filter { $0.isCompleted }.count)/\(taskList.count) tasks")
                         .font(AppTypography.caption2)
                         .foregroundStyle(AppColors.textTertiary)
                 }
@@ -1491,7 +1500,7 @@ struct DomainMetricHistorySheet: View {
     @Environment(\.dismiss) private var dismiss
     
     private var entries: [DomainMetricEntry] {
-        domain.metricEntries.sorted { $0.date > $1.date }
+        (domain.metricEntries ?? []).sorted { $0.date > $1.date }
     }
     
     private var latest: DomainMetricEntry? { entries.first }

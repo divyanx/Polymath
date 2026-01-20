@@ -129,7 +129,7 @@ struct AnalyticsView: View {
                             Text("\(Int(domain.progress * 100))%")
                                 .font(AppTypography.caption)
                                 .foregroundStyle(AppColors.textSecondary)
-                            Text("\(domain.projects.count) projects · \(domain.habits.count) habits")
+                            Text("\((domain.projects?.count ?? 0)) projects · \((domain.habits?.count ?? 0)) habits")
                                 .font(AppTypography.caption2)
                                 .foregroundStyle(AppColors.textTertiary)
                         }

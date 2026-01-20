@@ -22,7 +22,16 @@ final class SampleDataProvider {
                 Project.self,
                 Habit.self,
                 HabitCompletion.self,
-                ProjectTask.self
+                ProjectTask.self,
+                Course.self,
+                Assignment.self,
+                Workout.self,
+                Exercise.self,
+                ExerciseSet.self,
+                WeightEntry.self,
+                CreativeWork.self,
+                CreativeMilestone.self,
+                DomainMetricEntry.self
             ])
             
             let config = ModelConfiguration(isStoredInMemoryOnly: true)

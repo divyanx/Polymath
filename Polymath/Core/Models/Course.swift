@@ -3,24 +3,24 @@ import SwiftData
 
 @Model
 final class Course {
-    var id: UUID
-    var name: String
-    var code: String // e.g., "CS 6400"
-    var credits: Int
-    var semester: String // e.g., "Fall 2025"
-    var gradeRaw: String
+    var id: UUID = UUID()
+    var name: String = ""
+    var code: String = "" // e.g., "CS 6400"
+    var credits: Int = 3
+    var semester: String = "" // e.g., "Fall 2025"
+    var gradeRaw: String = LetterGrade.none.rawValue
     var currentScore: Double? // Percentage score if available
     var professorName: String?
-    var notes: String
-    var isCompleted: Bool
-    var createdAt: Date
-    var updatedAt: Date
+    var notes: String = ""
+    var isCompleted: Bool = false
+    var createdAt: Date = Date()
+    var updatedAt: Date = Date()
     
     // Relationship
     var domain: Domain?
     
     @Relationship(deleteRule: .cascade, inverse: \Assignment.course)
-    var assignments: [Assignment] = []
+    var assignments: [Assignment]?
     
     init(
         name: String,
@@ -57,11 +57,11 @@ final class Course {
     }
     
     var pendingAssignments: Int {
-        assignments.filter { !$0.isCompleted && !$0.isOverdue }.count
+        (assignments ?? []).filter { !$0.isCompleted && !$0.isOverdue }.count
     }
     
     var overdueAssignments: Int {
-        assignments.filter { $0.isOverdue }.count
+        (assignments ?? []).filter { $0.isOverdue }.count
     }
 }
 
@@ -114,18 +114,18 @@ import SwiftUI
 
 @Model
 final class Assignment {
-    var id: UUID
-    var title: String
-    var details: String
-    var typeRaw: String
+    var id: UUID = UUID()
+    var title: String = ""
+    var details: String = ""
+    var typeRaw: String = AssignmentType.homework.rawValue
     var dueDate: Date?
-    var weight: Double // Percentage weight in final grade
-    var maxScore: Double
+    var weight: Double = 0 // Percentage weight in final grade
+    var maxScore: Double = 100
     var earnedScore: Double?
-    var isCompleted: Bool
+    var isCompleted: Bool = false
     var completedAt: Date?
-    var createdAt: Date
-    var updatedAt: Date
+    var createdAt: Date = Date()
+    var updatedAt: Date = Date()
     
     // Relationship
     var course: Course?
@@ -198,4 +198,3 @@ enum AssignmentType: String, CaseIterable, Codable {
         }
     }
 }
-

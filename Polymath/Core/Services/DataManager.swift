@@ -243,7 +243,7 @@ struct HabitExport: Codable {
         self.bestStreak = habit.bestStreak
         self.createdAt = habit.createdAt
         self.domainID = habit.domain?.id.uuidString
-        self.completions = habit.completions.map { $0.completedAt }
+        self.completions = (habit.completions ?? []).map { $0.completedAt }
     }
 }
 
@@ -252,12 +252,10 @@ struct HabitExport: Codable {
 struct DataSettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @ObservedObject private var dataManager = DataManager.shared
-    @ObservedObject private var authManager = AuthManager.shared
     
     @State private var showExportSheet = false
     @State private var showClearConfirmation = false
     @State private var showSeedConfirmation = false
-    @State private var showDeleteAccountConfirmation = false
     @State private var exportedFileURL: URL?
     @State private var exportError: String?
     
@@ -302,7 +300,7 @@ struct DataSettingsView: View {
                     
                     SettingsRow(
                         title: "Clear Local Data",
-                        caption: "Removes cached data on this device. Sync will restore if you're signed in.",
+                        caption: "Removes cached data on this device. iCloud sync will restore if available.",
                         icon: "trash",
                         iconTint: AppColors.error,
                         showsChevron: false,
@@ -342,24 +340,6 @@ struct DataSettingsView: View {
                     .font(AppTypography.footnote)
                     .foregroundStyle(AppColors.error)
             }
-            
-            if authManager.isAuthenticated {
-                SettingsSectionCard(
-                    title: "Account Actions",
-                    subtitle: "Delete your account and remove synced data."
-                ) {
-                    SettingsRow(
-                        title: "Delete Account",
-                        caption: "This signs you out and clears synced data. Cannot be undone.",
-                        icon: "person.crop.circle.badge.xmark",
-                        iconTint: AppColors.error,
-                        showsChevron: false,
-                        role: .destructive
-                    ) {
-                        showDeleteAccountConfirmation = true
-                    }
-                }
-            }
         }
         .onAppear {
             dataManager.setContext(modelContext)
@@ -372,7 +352,7 @@ struct DataSettingsView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This will remove all data from this device. If you're signed in, your data will re-sync from iCloud.")
+            Text("This will remove all data from this device. If iCloud sync is available, your data will re-sync.")
         }
         .confirmationDialog("Load Sample Data?", isPresented: $showSeedConfirmation) {
             Button("Reset & Load Sample Data", role: .destructive) {
@@ -383,17 +363,6 @@ struct DataSettingsView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This will reset local data and load fresh sample content.")
-        }
-        .confirmationDialog("Delete Account?", isPresented: $showDeleteAccountConfirmation) {
-            Button("Delete Account", role: .destructive) {
-                Task {
-                    try? await dataManager.clearLocalData()
-                    _ = await authManager.deleteAccount()
-                }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("This will permanently delete your account and all synced data. This cannot be undone.")
         }
         .fileExporter(
             isPresented: $showExportSheet,
