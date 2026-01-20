@@ -35,6 +35,43 @@ final class CalendarManager: ObservableObject {
     }
     
     // MARK: - Authorization
+
+    enum AccessLevel {
+        case full
+        case writeOnly
+        case notDetermined
+        case denied
+        case restricted
+        case unknown
+    }
+
+    var accessLevel: AccessLevel {
+        if #available(iOS 17.0, macOS 14.0, *) {
+            switch authorizationStatus {
+            case .fullAccess: return .full
+            case .writeOnly: return .writeOnly
+            case .notDetermined: return .notDetermined
+            case .denied: return .denied
+            case .restricted: return .restricted
+            @unknown default: return .unknown
+            }
+        } else {
+            switch authorizationStatus {
+            case .notDetermined: return .notDetermined
+            case .denied: return .denied
+            case .restricted: return .restricted
+            default: return .full
+            }
+        }
+    }
+
+    var hasReadAccess: Bool {
+        accessLevel == .full
+    }
+
+    var hasWriteAccess: Bool {
+        accessLevel == .full || accessLevel == .writeOnly
+    }
     
     func checkAuthorizationStatus() {
         #if os(iOS)
@@ -47,7 +84,7 @@ final class CalendarManager: ObservableObject {
         authorizationStatus = EKEventStore.authorizationStatus(for: .event)
         #endif
         
-        if authorizationStatus == .fullAccess || authorizationStatus == .authorized {
+        if hasReadAccess {
             loadCalendars()
         }
     }
@@ -58,14 +95,14 @@ final class CalendarManager: ObservableObject {
             if #available(iOS 17.0, *) {
                 let granted = try await eventStore.requestFullAccessToEvents()
                 await MainActor.run {
-                    authorizationStatus = granted ? .authorized : .denied
+                    authorizationStatus = EKEventStore.authorizationStatus(for: .event)
                     if granted { loadCalendars() }
                 }
                 return granted
             } else {
                 let granted = try await eventStore.requestAccess(to: .event)
                 await MainActor.run {
-                    authorizationStatus = granted ? .authorized : .denied
+                    authorizationStatus = EKEventStore.authorizationStatus(for: .event)
                     if granted { loadCalendars() }
                 }
                 return granted
@@ -73,7 +110,7 @@ final class CalendarManager: ObservableObject {
             #elseif os(macOS)
             let granted = try await eventStore.requestFullAccessToEvents()
             await MainActor.run {
-                authorizationStatus = granted ? .authorized : .denied
+                authorizationStatus = EKEventStore.authorizationStatus(for: .event)
                 if granted { loadCalendars() }
             }
             return granted
@@ -117,7 +154,7 @@ final class CalendarManager: ObservableObject {
     // MARK: - Export Task to Calendar
     
     func exportTask(_ task: ProjectTask) async throws {
-        guard authorizationStatus == .authorized else {
+        guard hasWriteAccess else {
             throw CalendarError.notAuthorized
         }
         
@@ -154,7 +191,7 @@ final class CalendarManager: ObservableObject {
     // MARK: - Import Events from Calendar
     
     func fetchEvents(from startDate: Date, to endDate: Date) -> [EKEvent] {
-        guard authorizationStatus == .fullAccess || authorizationStatus == .authorized else { return [] }
+        guard hasReadAccess else { return [] }
         
         let predicate = eventStore.predicateForEvents(
             withStart: startDate,
@@ -202,7 +239,7 @@ final class CalendarManager: ObservableObject {
     // MARK: - Sync Operations
     
     func syncToCalendar(tasks: [ProjectTask]) async {
-        guard syncEnabled, authorizationStatus == .authorized else { return }
+        guard syncEnabled, hasWriteAccess else { return }
         
         isLoading = true
         defer { isLoading = false }
@@ -223,7 +260,7 @@ final class CalendarManager: ObservableObject {
     
     /// Sync provided tasks to calendar (called from UI with actual tasks)
     func syncTasksToCalendar(_ tasks: [ProjectTask]) async {
-        guard authorizationStatus == .authorized else {
+        guard hasWriteAccess else {
             error = .notAuthorized
             print("❌ Calendar not authorized")
             return
@@ -277,7 +314,7 @@ final class CalendarManager: ObservableObject {
     
     /// Export a single task to calendar (call this when creating/updating tasks with scheduled times)
     func syncSingleTask(_ task: ProjectTask) async {
-        guard syncEnabled, authorizationStatus == .authorized, selectedCalendar != nil else { return }
+        guard syncEnabled, hasWriteAccess, selectedCalendar != nil else { return }
         
         do {
             try await exportTask(task)
@@ -339,11 +376,11 @@ struct CalendarSettingsView: View {
             // Authorization status
             authorizationSection
             
-            if calendarManager.authorizationStatus == .fullAccess || calendarManager.authorizationStatus == .authorized {
-                // Calendar selection
+            if calendarManager.hasReadAccess {
                 calendarSelectionSection
-                
-                // Sync toggle
+            }
+            
+            if calendarManager.hasWriteAccess {
                 syncToggleSection
             }
         }
@@ -360,7 +397,7 @@ struct CalendarSettingsView: View {
     
     private var authorizationSection: some View {
         Group {
-            switch calendarManager.authorizationStatus {
+            switch calendarManager.accessLevel {
             case .notDetermined:
                 Button {
                     Task {
@@ -377,7 +414,7 @@ struct CalendarSettingsView: View {
                 }
                 .buttonStyle(.plain)
                 
-            case .fullAccess, .authorized:
+            case .full:
                 HStack {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(AppColors.success)
@@ -420,7 +457,7 @@ struct CalendarSettingsView: View {
                     #endif
                 }
                 
-            @unknown default:
+            case .unknown:
                 EmptyView()
             }
         }

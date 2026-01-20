@@ -8,6 +8,7 @@ struct RootView: View {
     @Environment(\.modelContext) private var modelContext
     @AppStorage("selectedTab") private var selectedTabRaw: String = AppTab.commandCenter.rawValue
     @State private var showOnboarding = false
+    @State private var sidebarSelection: SidebarSelection?
 #if os(iOS)
     @State private var didSetMinWindowSize = false
 #endif
@@ -77,7 +78,7 @@ struct RootView: View {
     // MARK: - iPad Layout (Sidebar + Tab Bar hybrid)
     private var iPadLayout: some View {
         NavigationSplitView {
-            SidebarView(selectedTab: selectedTabBinding)
+            SidebarView(selectedTab: selectedTabBinding, selection: $sidebarSelection)
                 .navigationSplitViewColumnWidth(min: 260, ideal: 280, max: 320)
         } detail: {
             detailView
@@ -88,7 +89,7 @@ struct RootView: View {
     // MARK: - macOS Layout (Native Sidebar)
     private var macOSLayout: some View {
         NavigationSplitView {
-            SidebarView(selectedTab: selectedTabBinding)
+            SidebarView(selectedTab: selectedTabBinding, selection: $sidebarSelection)
                 .navigationSplitViewColumnWidth(min: 260, ideal: 280, max: 320)
         } detail: {
             // Mirror iPad behavior so selected tab drives the detail view
@@ -104,18 +105,38 @@ struct RootView: View {
     
     @ViewBuilder
     private var detailView: some View {
-        switch selectedTab {
-        case .commandCenter:
-            CommandCenterView()
-        case .domains:
-            DomainListView()
-        case .today:
-            TodayView()
-        case .tools:
-            ToolsView()
-        case .settings:
-            SettingsView()
+        let selection = sidebarSelection ?? .tab(selectedTab)
+        switch selection {
+        case .tab(let tab):
+            switch tab {
+            case .commandCenter:
+                CommandCenterView()
+            case .domains:
+                DomainListView()
+            case .today:
+                TodayView()
+            case .tools:
+                ToolsView()
+            case .settings:
+                SettingsView()
+            }
+        case .domain(let id):
+            if let domain = fetchDomain(id: id) {
+                DomainDetailView(domain: domain)
+            } else {
+                Text("Domain not found")
+            }
+        case .analytics:
+            AnalyticsView()
         }
+    }
+
+    private func fetchDomain(id: UUID) -> Domain? {
+        var descriptor = FetchDescriptor<Domain>(
+            predicate: #Predicate { $0.id == id }
+        )
+        descriptor.fetchLimit = 1
+        return (try? modelContext.fetch(descriptor))?.first
     }
     
     private var selectedTabBinding: Binding<AppTab> {
