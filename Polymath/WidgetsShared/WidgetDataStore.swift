@@ -1,0 +1,131 @@
+import Foundation
+
+#if canImport(SwiftData)
+import SwiftData
+#endif
+
+#if canImport(WidgetKit)
+import WidgetKit
+#endif
+
+struct WidgetSummary: Codable {
+    var tasksDueToday: Int
+    var tasksOverdue: Int
+    var habitsCompletedToday: Int
+    var activeHabits: Int
+    var lastUpdated: Date
+    
+    static let empty = WidgetSummary(
+        tasksDueToday: 0,
+        tasksOverdue: 0,
+        habitsCompletedToday: 0,
+        activeHabits: 0,
+        lastUpdated: Date.distantPast
+    )
+}
+
+enum WidgetDataStore {
+    static let appGroupID = "group.com.divyanx.Polymath"
+    private static let summaryKey = "widget.summary"
+    private static var pendingWorkItem: DispatchWorkItem?
+    
+    static func registerDefaults() {
+        let defaults = userDefaults()
+        guard defaults.data(forKey: summaryKey) == nil else { return }
+        saveSummary(.empty, defaults: defaults)
+    }
+    
+    static func loadSummary() -> WidgetSummary {
+        let defaults = userDefaults()
+        guard let data = defaults.data(forKey: summaryKey),
+              let summary = try? JSONDecoder().decode(WidgetSummary.self, from: data) else {
+            return .empty
+        }
+        return summary
+    }
+    
+#if canImport(SwiftData) && !WIDGET_EXTENSION
+    @MainActor
+    static func scheduleUpdate(modelContext: ModelContext, debounce: Bool = true) {
+        if debounce == false {
+            update(modelContext: modelContext)
+            return
+        }
+        
+        pendingWorkItem?.cancel()
+        let workItem = DispatchWorkItem {
+            update(modelContext: modelContext)
+        }
+        pendingWorkItem = workItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: workItem)
+    }
+    
+    @MainActor
+    private static func update(modelContext: ModelContext) {
+        let calendar = Calendar.current
+        let startOfDay = calendar.startOfDay(for: Date())
+        let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay)!
+        
+        let dueTodayDescriptor = FetchDescriptor<ProjectTask>(
+            predicate: #Predicate { task in
+                task.isCompleted == false &&
+                task.dueDate != nil &&
+                task.dueDate! >= startOfDay &&
+                task.dueDate! < endOfDay
+            }
+        )
+        
+        let overdueDescriptor = FetchDescriptor<ProjectTask>(
+            predicate: #Predicate { task in
+                task.isCompleted == false &&
+                task.dueDate != nil &&
+                task.dueDate! < startOfDay
+            }
+        )
+        
+        let activeHabitsDescriptor = FetchDescriptor<Habit>(
+            predicate: #Predicate { habit in
+                habit.isActive == true
+            }
+        )
+        
+        let completionsDescriptor = FetchDescriptor<HabitCompletion>(
+            predicate: #Predicate { completion in
+                completion.completedAt >= startOfDay &&
+                completion.completedAt < endOfDay
+            }
+        )
+        
+        let tasksDueToday = (try? modelContext.fetch(dueTodayDescriptor))?.count ?? 0
+        let tasksOverdue = (try? modelContext.fetch(overdueDescriptor))?.count ?? 0
+        let activeHabits = (try? modelContext.fetch(activeHabitsDescriptor))?.count ?? 0
+        let habitsCompletedToday = (try? modelContext.fetch(completionsDescriptor))?.count ?? 0
+        
+        let summary = WidgetSummary(
+            tasksDueToday: tasksDueToday,
+            tasksOverdue: tasksOverdue,
+            habitsCompletedToday: habitsCompletedToday,
+            activeHabits: activeHabits,
+            lastUpdated: Date()
+        )
+        saveSummary(summary, defaults: userDefaults())
+        reloadTimelines()
+    }
+#endif
+    
+    private static func userDefaults() -> UserDefaults {
+        UserDefaults(suiteName: appGroupID) ?? .standard
+    }
+    
+    private static func saveSummary(_ summary: WidgetSummary, defaults: UserDefaults) {
+        if let data = try? JSONEncoder().encode(summary) {
+            defaults.set(data, forKey: summaryKey)
+        }
+    }
+    
+    private static func reloadTimelines() {
+        #if canImport(WidgetKit)
+        WidgetCenter.shared.reloadAllTimelines()
+        #endif
+    }
+}

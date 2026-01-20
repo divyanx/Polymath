@@ -11,11 +11,17 @@ final class SyncManager: ObservableObject {
     
     // CloudKit on for release (iCloud-only sync). Keep debug off to avoid simulator lag:
     // Target → Signing & Capabilities → + iCloud → Check CloudKit → Add Container
-    #if DEBUG
-    static let isCloudKitEnabled = true
-    #else
-    static let isCloudKitEnabled = true
-    #endif
+    static let isCloudKitEnabled: Bool = {
+        #if targetEnvironment(simulator)
+        return false
+        #else
+        #if DEBUG
+        return false
+        #else
+        return true
+        #endif
+        #endif
+    }()
     
     @Published var syncStatus: SyncStatus = .unknown
     @Published var lastSyncDate: Date?

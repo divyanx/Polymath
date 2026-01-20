@@ -36,50 +36,59 @@ struct GlassCard<Content: View>: View {
         if reduceTransparency {
             RoundedRectangle(cornerRadius: cornerRadius)
                 .fill(colorScheme == .dark ? Color(hex: "1C1C1E") : Color.white)
-        } else if #available(iOS 26.0, macOS 26.0, *) {
+        } else {
+            #if os(iOS)
             // ✅ Native Liquid Glass - transparent with tint
             RoundedRectangle(cornerRadius: cornerRadius)
                 .glassEffect(
                     .regular.tint(tint.opacity(0.3)),
                     in: .rect(cornerRadius: cornerRadius)
                 )
-        } else if #available(iOS 15.0, macOS 12.0, *) {
-            // Fallback: subtle gradient fill - NO borders for cleaner look
+            #elseif os(macOS)
+            // ✅ Native Liquid Glass - transparent with tint
             RoundedRectangle(cornerRadius: cornerRadius)
-                .fill(
-                    colorScheme == .dark
-                        ? LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.08),
-                                Color.white.opacity(0.04)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                        : LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.9),
-                                Color.white.opacity(0.7)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
+                .glassEffect(
+                    .regular.tint(tint.opacity(0.3)),
+                    in: .rect(cornerRadius: cornerRadius)
                 )
-                .shadow(
-                    color: colorScheme == .dark 
-                        ? Color.black.opacity(0.3) 
-                        : Color.black.opacity(0.08),
-                    radius: 12,
-                    x: 0,
-                    y: 4
-                )
-        } else {
-            // iOS 14 fallback - subtle fill only
-            RoundedRectangle(cornerRadius: cornerRadius)
-                .fill(colorScheme == .dark 
-                    ? Color.white.opacity(0.06) 
-                    : Color.white.opacity(0.8)
-                )
+            #else
+            if #available(iOS 15.0, macOS 12.0, *) {
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .fill(
+                        colorScheme == .dark
+                            ? LinearGradient(
+                                colors: [
+                                    Color.white.opacity(0.08),
+                                    Color.white.opacity(0.04)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                            : LinearGradient(
+                                colors: [
+                                    Color.white.opacity(0.9),
+                                    Color.white.opacity(0.7)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                    )
+                    .shadow(
+                        color: colorScheme == .dark
+                            ? Color.black.opacity(0.3)
+                            : Color.black.opacity(0.08),
+                        radius: 12,
+                        x: 0,
+                        y: 4
+                    )
+            } else {
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .fill(colorScheme == .dark
+                        ? Color.white.opacity(0.06)
+                        : Color.white.opacity(0.8)
+                    )
+            }
+            #endif
         }
     }
 }
@@ -113,17 +122,26 @@ struct GlassCardElevated<Content: View>: View {
     
     @ViewBuilder
     private var elevatedGlassBackground: some View {
-        if #available(iOS 26.0, macOS 26.0, *) {
-            // ✅ Native Liquid Glass - transparent, tinted, interactive
-            RoundedRectangle(cornerRadius: cornerRadius)
-                .glassEffect(
-                    .regular
-                        .tint(tint.opacity(0.4))
-                        .interactive(),
-                    in: .rect(cornerRadius: cornerRadius)
-                )
-        } else if #available(iOS 15.0, macOS 12.0, *) {
-            // Fallback - subtle tinted gradient, no harsh borders
+        #if os(iOS)
+        // ✅ Native Liquid Glass - transparent, tinted, interactive
+        RoundedRectangle(cornerRadius: cornerRadius)
+            .glassEffect(
+                .regular
+                    .tint(tint.opacity(0.4))
+                    .interactive(),
+                in: .rect(cornerRadius: cornerRadius)
+            )
+        #elseif os(macOS)
+        // ✅ Native Liquid Glass - transparent, tinted, interactive
+        RoundedRectangle(cornerRadius: cornerRadius)
+            .glassEffect(
+                .regular
+                    .tint(tint.opacity(0.4))
+                    .interactive(),
+                in: .rect(cornerRadius: cornerRadius)
+            )
+        #else
+        if #available(iOS 15.0, macOS 12.0, *) {
             RoundedRectangle(cornerRadius: cornerRadius)
                 .fill(
                     LinearGradient(
@@ -136,10 +154,10 @@ struct GlassCardElevated<Content: View>: View {
                     )
                 )
         } else {
-            // iOS 14 fallback
             RoundedRectangle(cornerRadius: cornerRadius)
                 .fill(tint.opacity(0.12))
         }
+        #endif
     }
 }
 
@@ -171,21 +189,29 @@ struct GlassCardSubtle<Content: View>: View {
     
     @ViewBuilder
     private var subtleGlassBackground: some View {
-        if #available(iOS 26.0, macOS 26.0, *) {
-            // ✅ Ultra thin - nearly invisible, just a hint
-            RoundedRectangle(cornerRadius: cornerRadius)
-                .glassEffect(
-                    .regular.tint(tint.opacity(0.15)),
-                    in: .rect(cornerRadius: cornerRadius)
-                )
-        } else if #available(iOS 15.0, macOS 12.0, *) {
-            // Very subtle fill - almost invisible
+        #if os(iOS)
+        // ✅ Ultra thin - nearly invisible, just a hint
+        RoundedRectangle(cornerRadius: cornerRadius)
+            .glassEffect(
+                .regular.tint(tint.opacity(0.15)),
+                in: .rect(cornerRadius: cornerRadius)
+            )
+        #elseif os(macOS)
+        // ✅ Ultra thin - nearly invisible, just a hint
+        RoundedRectangle(cornerRadius: cornerRadius)
+            .glassEffect(
+                .regular.tint(tint.opacity(0.15)),
+                in: .rect(cornerRadius: cornerRadius)
+            )
+        #else
+        if #available(iOS 15.0, macOS 12.0, *) {
             RoundedRectangle(cornerRadius: cornerRadius)
                 .fill(tint.opacity(0.05))
         } else {
             RoundedRectangle(cornerRadius: cornerRadius)
                 .fill(tint.opacity(0.04))
         }
+        #endif
     }
 }
 
@@ -201,18 +227,26 @@ struct GlassButtonStyle: ButtonStyle {
             .animation(.spring(response: 0.3, dampingFraction: 0.6), value: configuration.isPressed)
             .background(
                 Group {
-                    if #available(iOS 26.0, macOS 26.0, *) {
-                        RoundedRectangle(cornerRadius: cornerRadius)
-                            .glassEffect(
-                                .regular
-                                    .tint(tint.opacity(configuration.isPressed ? 0.8 : 0.6))
-                                    .interactive(),
-                                in: .rect(cornerRadius: cornerRadius)
-                            )
-                    } else {
-                        RoundedRectangle(cornerRadius: cornerRadius)
-                            .fill(tint.opacity(configuration.isPressed ? 0.9 : 0.8))
-                    }
+                    #if os(iOS)
+                    RoundedRectangle(cornerRadius: cornerRadius)
+                        .glassEffect(
+                            .regular
+                                .tint(tint.opacity(configuration.isPressed ? 0.8 : 0.6))
+                                .interactive(),
+                            in: .rect(cornerRadius: cornerRadius)
+                        )
+                    #elseif os(macOS)
+                    RoundedRectangle(cornerRadius: cornerRadius)
+                        .glassEffect(
+                            .regular
+                                .tint(tint.opacity(configuration.isPressed ? 0.8 : 0.6))
+                                .interactive(),
+                            in: .rect(cornerRadius: cornerRadius)
+                        )
+                    #else
+                    RoundedRectangle(cornerRadius: cornerRadius)
+                        .fill(tint.opacity(configuration.isPressed ? 0.9 : 0.8))
+                    #endif
                 }
             )
             .onChange(of: configuration.isPressed) {

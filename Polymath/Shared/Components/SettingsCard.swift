@@ -195,9 +195,14 @@ struct SettingsMetricRow: View {
             VStack(spacing: 0) {
                 SettingsRow(title: "Apple Account", detail: "name@example.com", icon: "applelogo", iconTint: .white, showsChevron: true)
                 Divider().overlay(AppColors.divider)
-                SettingsRow(title: "Export Data", icon: "square.and.arrow.up", iconTint: AppColors.academicAccent) {
-                    ProgressView().controlSize(.small)
-                }
+                SettingsRow(
+                    title: "Export Data",
+                    icon: "square.and.arrow.up",
+                    iconTint: AppColors.academicAccent,
+                    trailing: {
+                        ProgressView().controlSize(.small)
+                    }
+                )
                 Divider().overlay(AppColors.divider)
                 SettingsRow(title: "Delete Account", icon: "trash", iconTint: AppColors.error, role: .destructive)
             }

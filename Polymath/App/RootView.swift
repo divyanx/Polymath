@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import CoreData
 #if os(iOS)
 import UIKit
 #endif
@@ -30,9 +31,20 @@ struct RootView: View {
         }
         .onAppear {
             checkFirstLaunch()
+#if os(iOS) || os(macOS)
+            NotificationService.shared.registerDefaults()
+            NotificationCoordinator.shared.setContext(modelContext)
+            NotificationCoordinator.shared.rescheduleAll(debounce: true)
+            WidgetDataStore.registerDefaults()
+            WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
+#endif
 #if os(iOS)
             applyMinimumWindowSizeIfNeeded()
 #endif
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave, object: modelContext)) { _ in
+            NotificationCoordinator.shared.rescheduleAll(debounce: true)
+            WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
         }
         .sheet(isPresented: $showOnboarding) {
             OnboardingView(isPresented: $showOnboarding)

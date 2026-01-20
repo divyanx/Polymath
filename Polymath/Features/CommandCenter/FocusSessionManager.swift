@@ -61,17 +61,21 @@ final class FocusSessionManager: ObservableObject {
         isPaused = false
         startDate = Date()
         startTimer()
+        scheduleSessionNotifications()
     }
     
     func pause() {
         isPaused = true
         timer?.invalidate()
         timer = nil
+        NotificationService.shared.cancelFocusSessionNotifications()
+        updateLiveActivity(isPaused: true)
     }
     
     func resume() {
         isPaused = false
         startTimer()
+        scheduleSessionNotifications()
     }
     
     func stop() {
@@ -80,6 +84,8 @@ final class FocusSessionManager: ObservableObject {
         isActive = false
         isPaused = false
         remainingSeconds = sessionType.duration
+        NotificationService.shared.cancelFocusSessionNotifications()
+        FocusLiveActivityManager.end()
     }
     
     func skip() {
@@ -88,8 +94,9 @@ final class FocusSessionManager: ObservableObject {
     
     private func startTimer() {
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            guard let self else { return }
             Task { @MainActor in
-                self?.tick()
+                self.tick()
             }
         }
     }
@@ -100,11 +107,15 @@ final class FocusSessionManager: ObservableObject {
             return
         }
         remainingSeconds -= 1
+        if remainingSeconds % 60 == 0 {
+            updateLiveActivity(isPaused: false)
+        }
     }
     
     private func completeSession() {
         timer?.invalidate()
         timer = nil
+        NotificationService.shared.cancelFocusSessionNotifications()
         
         if sessionType == .focus {
             completedSessions += 1
@@ -120,7 +131,28 @@ final class FocusSessionManager: ObservableObject {
             isPaused = false
             sessionType = .focus
             remainingSeconds = SessionType.focus.duration
+            FocusLiveActivityManager.end()
         }
     }
-}
 
+    private func scheduleSessionNotifications() {
+        let endDate = Date().addingTimeInterval(TimeInterval(remainingSeconds))
+        NotificationService.shared.scheduleFocusSessionEnd(
+            sessionName: sessionType.rawValue,
+            endDate: endDate,
+            allowDuringQuietHours: NotificationPreferences.allowTimeSensitiveDuringQuietHours
+        )
+        updateLiveActivity(isPaused: false)
+    }
+
+    private func updateLiveActivity(isPaused: Bool) {
+        let endDate = Date().addingTimeInterval(TimeInterval(remainingSeconds))
+        let state = FocusLiveActivityState(
+            sessionName: sessionType.rawValue,
+            endDate: endDate,
+            remainingSeconds: remainingSeconds,
+            isPaused: isPaused
+        )
+        FocusLiveActivityManager.startOrUpdate(state: state)
+    }
+}

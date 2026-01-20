@@ -78,7 +78,7 @@ final class HapticsManager {
             }
             
             // Handle engine stopped - mark for restart on next use
-            hapticEngine?.stoppedHandler = { [weak self] reason in
+            hapticEngine?.stoppedHandler = { reason in
                 print("Haptic engine stopped: \(reason)")
                 // Engine will be restarted on next haptic play
             }
@@ -493,4 +493,3 @@ extension ButtonStyle where Self == HapticButtonStyle {
         HapticButtonStyle(hapticType: type)
     }
 }
-

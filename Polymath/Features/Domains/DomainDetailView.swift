@@ -69,14 +69,23 @@ struct DomainDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                HStack(spacing: AppSpacing.sm) {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button {
+                    showEditDomain = true
+                } label: {
+                    Image(systemName: "pencil")
+                }
+                if selectedTab != .overview {
                     Button {
-                        showEditDomain = true
+                        switch selectedTab {
+                        case .overview: break
+                        case .projects: showAddProject = true
+                        case .habits: showAddHabit = true
+                        case .tasks: break
+                        }
                     } label: {
-                        Image(systemName: "pencil")
+                        Image(systemName: "plus")
                     }
-                    addButton
                 }
             }
         }
@@ -549,25 +558,6 @@ struct DomainDetailView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 60)
-    }
-    
-    // MARK: - Add Button
-    
-    private var addButton: some View {
-        Group {
-            if selectedTab != .overview {
-                Button {
-                    switch selectedTab {
-                    case .overview: break
-                    case .projects: showAddProject = true
-                    case .habits: showAddHabit = true
-                    case .tasks: break
-                    }
-                } label: {
-                    Image(systemName: "plus")
-                }
-            }
-        }
     }
     
     struct SelectedTaskItem: Identifiable {

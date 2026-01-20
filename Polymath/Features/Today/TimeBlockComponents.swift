@@ -1285,8 +1285,7 @@ struct TaskDetailSheet: View {
                     }
                     
                     Button {
-                        var mutableTask = task
-                        mutableTask.complete()
+                        task.complete()
                         dismiss()
                     } label: {
                         Label("Mark Complete", systemImage: "checkmark.circle.fill")

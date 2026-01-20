@@ -19,11 +19,17 @@ struct PolymathApp: App {
     
     // CloudKit on for release (iCloud-only sync). Keep debug off to avoid simulator lag:
     // Target → Signing & Capabilities → + iCloud → Check CloudKit → Add Container
-    #if DEBUG
-    private static let enableCloudKitSync = true
-    #else
-    private static let enableCloudKitSync = true
-    #endif
+    private static let enableCloudKitSync: Bool = {
+        #if targetEnvironment(simulator)
+        return false
+        #else
+        #if DEBUG
+        return false
+        #else
+        return true
+        #endif
+        #endif
+    }()
     
     init() {
         do {
@@ -120,7 +126,6 @@ struct PolymathApp: App {
     private static func refreshStaleTasks(context: ModelContext) {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
-        let yesterday = calendar.date(byAdding: .day, value: -1, to: today)!
         
         // Find tasks with scheduled dates in the past
         let descriptor = FetchDescriptor<ProjectTask>(
@@ -186,7 +191,7 @@ struct ThemedRootView: View {
                 }
                 applyAppearanceOverride()
             }
-            .onChange(of: appTheme) { _ in
+            .onChange(of: appTheme) { _, _ in
                 applyAppearanceOverride()
             }
     }
