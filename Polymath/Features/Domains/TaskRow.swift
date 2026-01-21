@@ -93,19 +93,9 @@ struct TaskRow: View {
         .overlay(
             RoundedRectangle(cornerRadius: AppRadius.md)
                 .stroke(
-                    isFocusActive ? accentColor.opacity(0.7) : (colorScheme == .dark ? Color.white.opacity(0.06) : Color.black.opacity(0.05)),
-                    lineWidth: isFocusActive ? 1.5 : 1
+                    isFocusActive ? accentColor.opacity(pulse ? 0.85 : 0.45) : (colorScheme == .dark ? Color.white.opacity(0.06) : Color.black.opacity(0.05)),
+                    lineWidth: isFocusActive ? 2.5 : 1
                 )
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.md)
-                .stroke(accentColor.opacity(pulse ? 0.6 : 0.2), lineWidth: 4)
-                .blur(radius: pulse ? 10 : 4)
-                .opacity(isFocusActive ? 1 : 0)
-        )
-        .shadow(
-            color: isFocusActive ? accentColor.opacity(pulse ? 0.55 : 0.25) : .clear,
-            radius: isFocusActive ? (pulse ? 16 : 8) : 0, x: 0, y: 4
         )
         .onAppear {
             if isFocusActive {

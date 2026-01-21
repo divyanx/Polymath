@@ -49,6 +49,7 @@ struct ProjectDetailView: View {
             }
         }
         try? modelContext.save()
+        WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
         HapticsManager.shared.play(.selection)
     }
     

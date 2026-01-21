@@ -1501,6 +1501,7 @@ struct TodayHabitRow: View {
         }
         
         try? modelContext.save()
+        WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
         onChange?()
     }
 }

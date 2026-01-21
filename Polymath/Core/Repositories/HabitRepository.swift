@@ -90,6 +90,7 @@ final class HabitRepository {
         updateStreak(for: habit)
         
         try modelContext.save()
+        WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
     }
     
     private func updateStreak(for habit: Habit) {
@@ -125,6 +126,7 @@ final class HabitRepository {
         habit.isActive.toggle()
         habit.updatedAt = Date()
         try modelContext.save()
+        WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
     }
     
     // MARK: - Delete Operations
@@ -132,5 +134,6 @@ final class HabitRepository {
     func delete(_ habit: Habit) throws {
         modelContext.delete(habit)
         try modelContext.save()
+        WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
     }
 }

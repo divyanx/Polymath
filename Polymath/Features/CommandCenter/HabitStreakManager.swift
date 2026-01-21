@@ -58,24 +58,20 @@ final class HabitStreakManager: ObservableObject {
         updateHabitStreak(habit)
         
         try? modelContext.save()
+        WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
         
         // XP gamification removed
-        
-        // Reload data
-        loadRecentCompletions()
+
+        // Update in-memory list to avoid a full refetch
+        recentCompletions.insert(completion, at: 0)
     }
     
     private func updateHabitStreak(_ habit: Habit) {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
         
-        // Get all completions for this habit, sorted by date
-        let descriptor = FetchDescriptor<HabitCompletion>(
-            sortBy: [SortDescriptor(\.completedAt, order: .reverse)]
-        )
-        
-        guard let allCompletions = try? modelContext.fetch(descriptor) else { return }
-        let habitCompletions = allCompletions.filter { $0.habit?.id == habit.id }
+        // Use the habit relationship to avoid fetching every completion in the store.
+        let habitCompletions = habit.completions ?? []
         
         // Group completions by day and count streak
         var streak = 0

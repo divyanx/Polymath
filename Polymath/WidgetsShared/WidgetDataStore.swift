@@ -53,6 +53,7 @@ enum WidgetDataStore {
     private static var pendingWorkItem: DispatchWorkItem?
     
     static func registerDefaults() {
+        ensureAppGroupDirectory()
         let defaults = userDefaults()
         if defaults.data(forKey: summaryKey) == nil {
             saveSummary(.empty, defaults: defaults)
@@ -150,7 +151,22 @@ enum WidgetDataStore {
 #endif
     
     private static func userDefaults() -> UserDefaults {
-        UserDefaults(suiteName: appGroupID) ?? .standard
+        guard appGroupContainerURL() != nil else {
+            return .standard
+        }
+        return UserDefaults(suiteName: appGroupID) ?? .standard
+    }
+
+    private static func appGroupContainerURL() -> URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID)
+    }
+
+    private static func ensureAppGroupDirectory() {
+        guard let containerURL = appGroupContainerURL() else { return }
+        let supportURL = containerURL.appendingPathComponent("Library/Application Support", isDirectory: true)
+        if !FileManager.default.fileExists(atPath: supportURL.path) {
+            try? FileManager.default.createDirectory(at: supportURL, withIntermediateDirectories: true)
+        }
     }
     
     private static func saveSummary(_ summary: WidgetSummary, defaults: UserDefaults) {

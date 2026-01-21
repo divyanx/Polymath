@@ -52,7 +52,14 @@ enum FocusLiveActivityStore {
     }
 
     private static func userDefaults() -> UserDefaults {
-        UserDefaults(suiteName: appGroupID) ?? .standard
+        guard appGroupContainerURL() != nil else {
+            return .standard
+        }
+        return UserDefaults(suiteName: appGroupID) ?? .standard
+    }
+
+    private static func appGroupContainerURL() -> URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID)
     }
 }
 

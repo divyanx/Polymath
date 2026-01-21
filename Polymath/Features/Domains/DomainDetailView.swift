@@ -740,6 +740,7 @@ private extension DomainDetailView {
             }
         }
         try? modelContext.save()
+        WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
         HapticsManager.shared.play(.selection)
     }
 
@@ -921,19 +922,9 @@ struct ProjectCard: View {
         .overlay(
             RoundedRectangle(cornerRadius: AppRadius.md)
                 .stroke(
-                    colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.1),
-                    lineWidth: 1
+                    isFocusActive ? accentColor.opacity(pulse ? 0.85 : 0.45) : (colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.1)),
+                    lineWidth: isFocusActive ? 2.5 : 1
                 )
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.md)
-                .stroke(accentColor.opacity(pulse ? 0.85 : 0.4), lineWidth: 4)
-                .blur(radius: pulse ? 14 : 8)
-                .opacity(isFocusActive ? 1 : 0)
-        )
-        .shadow(
-            color: isFocusActive ? accentColor.opacity(pulse ? 0.6 : 0.25) : .clear,
-            radius: isFocusActive ? (pulse ? 18 : 10) : 0, x: 0, y: 5
         )
         .contentShape(Rectangle())
         .onAppear {

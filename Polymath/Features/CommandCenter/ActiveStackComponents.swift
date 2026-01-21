@@ -34,10 +34,6 @@ struct ActiveProjectCard: View {
         .frame(minWidth: 150, idealWidth: 180, maxWidth: 210)
         .frame(minHeight: 100)
         .background(cardBackground)
-        .shadow(
-            color: isFocusActive ? focusShadowColor : .clear,
-            radius: isFocusActive ? (pulse ? 18 : 10) : 0, x: 0, y: 4
-        )
         .scaleEffect(isHovered ? 1.01 : 1.0)
         .animation(.easeOut(duration: 0.1), value: isHovered)
         .onHover { hovering in
@@ -72,11 +68,11 @@ struct ActiveProjectCard: View {
     }
 
     private var focusStrokeColor: Color {
-        accentColor.opacity(pulse ? 0.8 : 0.35)
+        accentColor.opacity(pulse ? 0.8 : 0.4)
     }
 
-    private var focusShadowColor: Color {
-        accentColor.opacity(pulse ? 0.7 : 0.35)
+    private var focusStrokeWidth: CGFloat {
+        isFocusActive ? 2.5 : 1
     }
 
     private var cardBackground: some View {
@@ -84,13 +80,7 @@ struct ActiveProjectCard: View {
             .fill(backgroundFill)
             .overlay(
                 RoundedRectangle(cornerRadius: AppRadius.lg)
-                    .stroke(borderStrokeColor, lineWidth: 1)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: AppRadius.lg)
-                    .stroke(focusStrokeColor, lineWidth: 5)
-                    .blur(radius: pulse ? 14 : 8)
-                    .opacity(isFocusActive ? 1 : 0)
+                    .stroke(isFocusActive ? focusStrokeColor : borderStrokeColor, lineWidth: focusStrokeWidth)
             )
     }
 
@@ -228,16 +218,12 @@ struct ActiveTaskCard: View {
             : (colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.08))
     }
 
-    private var glowOpacity: Double {
-        isActive ? (pulse ? 0.6 : 0.2) : 0
+    private var focusStrokeColor: Color {
+        accentColor.opacity(pulse ? 0.85 : 0.5)
     }
 
-    private var glowRadius: CGFloat {
-        isActive ? (pulse ? 16 : 8) : 0
-    }
-
-    private var glowColor: Color {
-        isActive ? accentColor.opacity(pulse ? 0.5 : 0.2) : .clear
+    private var focusStrokeWidth: CGFloat {
+        isActive ? 2.5 : 1
     }
     
     var body: some View {
@@ -318,19 +304,9 @@ struct ActiveTaskCard: View {
                 .overlay(
                     RoundedRectangle(cornerRadius: AppRadius.lg)
                         .stroke(
-                            borderStrokeColor,
-                            lineWidth: isActive ? 2 : 1
+                            isActive ? focusStrokeColor : borderStrokeColor,
+                            lineWidth: focusStrokeWidth
                         )
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: AppRadius.lg)
-                        .stroke(accentColor.opacity(glowOpacity), lineWidth: 4)
-                        .blur(radius: pulse ? 12 : 6)
-                        .opacity(isActive ? 1 : 0)
-                )
-                .shadow(
-                    color: glowColor,
-                    radius: glowRadius, x: 0, y: 4
                 )
         )
         .scaleEffect(isHovered ? 1.01 : 1.0)

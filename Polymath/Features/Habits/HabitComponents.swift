@@ -156,6 +156,7 @@ struct HabitCheckRow: View {
             if let todayCompletion = (habit.completions ?? []).first(where: { Calendar.current.isDateInToday($0.completedAt) }) {
                 modelContext.delete(todayCompletion)
                 try? modelContext.save()
+                WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
             }
         }
     }
