@@ -11,6 +11,9 @@ struct RootView: View {
     @State private var showOnboarding = false
     @State private var sidebarSelection: SidebarSelection?
 #if os(iOS)
+    @Environment(\.scenePhase) private var scenePhase
+#endif
+#if os(iOS)
     @State private var didSetMinWindowSize = false
 #endif
     
@@ -39,9 +42,19 @@ struct RootView: View {
             WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
 #endif
 #if os(iOS)
+            FocusSessionManager.shared.processPendingLiveActivityAction()
+#endif
+#if os(iOS)
             applyMinimumWindowSizeIfNeeded()
 #endif
         }
+#if os(iOS)
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                FocusSessionManager.shared.processPendingLiveActivityAction()
+            }
+        }
+#endif
         .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave, object: modelContext)) { _ in
             NotificationCoordinator.shared.rescheduleAll(debounce: true)
             WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
@@ -221,7 +234,7 @@ enum AppTab: String, CaseIterable {
 
 struct ToolsView: View {
     @Environment(\.colorScheme) private var colorScheme
-    @StateObject private var focusManager = FocusSessionManager()
+    @StateObject private var focusManager = FocusSessionManager.shared
     @State private var showFocusSession = false
     @State private var showQuickEntry = false
     @State private var showGoalReview = false

@@ -844,6 +844,10 @@ struct SimpleTaskEditSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
+#if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+#endif
+    @StateObject private var focusManager = FocusSessionManager.shared
     
     @State private var editedTitle: String = ""
     @State private var selectedHour: Int = 9
@@ -869,7 +873,9 @@ struct SimpleTaskEditSheet: View {
     private var durations: [Int] { [15, 30, 45, 60, 90, 120, 180] }
     
     var body: some View {
-        NavigationStack {
+        VStack(spacing: 0) {
+            sheetHeader
+            Divider()
             ScrollView {
                 VStack(spacing: 0) {
                 // Task info header
@@ -881,6 +887,10 @@ struct SimpleTaskEditSheet: View {
                 
                 Divider()
                 
+                expectedTimeSection
+                
+                Divider()
+                
                 // Scheduling section
                 schedulingSection
                     
@@ -889,73 +899,71 @@ struct SimpleTaskEditSheet: View {
                         .padding(.bottom, 24)
                 }
             }
-            .navigationTitle("Edit Task")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        let signpostID = OSSignpostID(log: taskEditLog)
-                        os_signpost(.begin, log: taskEditLog, name: "SaveTask", signpostID: signpostID)
-                        saveChanges()
-                        dismiss()
-                        os_signpost(.end, log: taskEditLog, name: "SaveTask", signpostID: signpostID)
-                    }
-                    .fontWeight(.semibold)
-                }
-                #if os(iOS)
-                ToolbarItem(placement: .bottomBar) {
-                    Button(role: .destructive) {
-                        showDeleteConfirmation = true
-                    } label: {
-                        Label("Delete Task", systemImage: "trash")
-                    }
-                }
-                #else
-                ToolbarItem {
-                    Button(role: .destructive) {
-                        showDeleteConfirmation = true
-                    } label: {
-                        Label("Delete Task", systemImage: "trash")
-                    }
-                }
-                #endif
+        }
+        .background(AppColors.background)
+        .onAppear {
+            editedTitle = task.title
+            selectedContext = task.contextTag
+            selectedPriority = task.priority
+            if let startTime = task.scheduledStartTime {
+                selectedHour = Calendar.current.component(.hour, from: startTime)
+                isScheduled = true
             }
-            .onAppear {
-                editedTitle = task.title
-                selectedContext = task.contextTag
-                selectedPriority = task.priority
-                if let startTime = task.scheduledStartTime {
-                    selectedHour = Calendar.current.component(.hour, from: startTime)
-                    isScheduled = true
-                }
-                if let duration = task.scheduledDuration {
-                    durationMinutes = Int(duration / 60)
-                } else {
-                    durationMinutes = task.estimatedMinutes ?? 30
-                }
-            }
-            .confirmationDialog(
-                "Delete Task?",
-                isPresented: $showDeleteConfirmation,
-                titleVisibility: .visible
-            ) {
-                Button("Delete", role: .destructive) {
-                    deleteTask()
-                }
-                Button("Cancel", role: .cancel) { }
-            } message: {
-                Text("This will permanently delete the task.")
+            if let duration = task.scheduledDuration {
+                durationMinutes = Int(duration / 60)
+            } else {
+                durationMinutes = task.estimatedMinutes ?? 30
             }
         }
-        .presentationDetents([.medium, .large])
+        .confirmationDialog(
+            "Delete Task?",
+            isPresented: $showDeleteConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) {
+                deleteTask()
+            }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("This will permanently delete the task.")
+        }
+        #if os(iOS)
+        .presentationDetents(horizontalSizeClass == .compact ? [.medium, .large] : [.large])
+        #else
+        .presentationDetents([.large])
+        #endif
         .safeAreaInset(edge: .bottom) {
             Color.clear.frame(height: 12)
         }
+    }
+
+    private var sheetHeader: some View {
+        HStack {
+            Button("Cancel") { dismiss() }
+                .foregroundStyle(AppColors.textSecondary)
+                .buttonStyle(.plain)
+            
+            Spacer()
+            
+            Text("Edit Task")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(AppColors.textPrimary)
+            
+            Spacer()
+            
+            Button("Save") {
+                let signpostID = OSSignpostID(log: taskEditLog)
+                os_signpost(.begin, log: taskEditLog, name: "SaveTask", signpostID: signpostID)
+                saveChanges()
+                dismiss()
+                os_signpost(.end, log: taskEditLog, name: "SaveTask", signpostID: signpostID)
+            }
+            .fontWeight(.semibold)
+            .foregroundStyle(accentColor)
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, AppSpacing.md)
+        .padding(.vertical, AppSpacing.sm)
     }
     
     private var taskHeader: some View {
@@ -1082,6 +1090,23 @@ struct SimpleTaskEditSheet: View {
         }
         .padding()
     }
+
+    private var expectedTimeSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Expected Time")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(AppColors.textSecondary)
+            
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(durations, id: \.self) { mins in
+                        durationPill(mins)
+                    }
+                }
+            }
+        }
+        .padding()
+    }
     
     private func pillLabel(icon: String, text: String) -> some View {
         HStack(spacing: 8) {
@@ -1142,9 +1167,28 @@ struct SimpleTaskEditSheet: View {
     
     private var actionButtons: some View {
         VStack(spacing: 12) {
+            if task.isCompleted == false {
+                Button {
+                    focusManager.startSession(type: .focus, task: task, modelContext: modelContext)
+                    dismiss()
+                } label: {
+                    Label("Start Focus", systemImage: "timer")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10)
+                                .fill(accentColor)
+                        )
+                }
+                .buttonStyle(.plain)
+            }
+            
             // Complete task button
             Button {
                 task.isCompleted = true
+                task.isInActiveStack = false
                 task.completedAt = Date()
                 try? modelContext.save()
                 
@@ -1186,6 +1230,21 @@ struct SimpleTaskEditSheet: View {
                 }
                 .buttonStyle(.plain)
             }
+            
+            Button(role: .destructive) {
+                showDeleteConfirmation = true
+            } label: {
+                Label("Delete Task", systemImage: "trash")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(AppColors.error)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10)
+                            .fill(AppColors.error.opacity(0.15))
+                    )
+            }
+            .buttonStyle(.plain)
         }
         .padding()
     }
@@ -1194,6 +1253,7 @@ struct SimpleTaskEditSheet: View {
         task.title = editedTitle
         task.contextTag = selectedContext
         task.priority = selectedPriority
+        task.estimatedMinutes = durationMinutes
         
         if isScheduled {
             let calendar = Calendar.current

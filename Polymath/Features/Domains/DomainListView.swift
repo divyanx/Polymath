@@ -360,6 +360,7 @@ struct DomainFormSheet: View {
     @State private var successMetric = ""
     @State private var currentValue: Double = 0
     @State private var targetValue: Double = 100
+    @State private var goalDirection: GoalDirection = .auto
     
     private var isEditing: Bool {
         if case .edit = mode { return true }
@@ -412,6 +413,12 @@ struct DomainFormSheet: View {
                             .multilineTextAlignment(.trailing)
                             .frame(width: 80)
                     }
+                    
+                    Picker("Goal Direction", selection: $goalDirection) {
+                        Text("Auto (metric-based)").tag(GoalDirection.auto)
+                        Text("Higher is better").tag(GoalDirection.higher)
+                        Text("Lower is better").tag(GoalDirection.lower)
+                    }
                 }
             }
             .formStyle(.grouped)
@@ -439,6 +446,7 @@ struct DomainFormSheet: View {
                     successMetric = domain.successMetric
                     currentValue = domain.currentValue ?? 0
                     targetValue = domain.targetValue ?? 100
+                    goalDirection = domain.goalDirection
                 }
             }
         }
@@ -487,6 +495,7 @@ struct DomainFormSheet: View {
             domain.successMetric = successMetric.isEmpty ? "Progress" : successMetric
             domain.currentValue = currentValue
             domain.targetValue = targetValue
+            domain.goalDirection = goalDirection
         } else {
             // Create new
             let domain = Domain(
@@ -497,6 +506,7 @@ struct DomainFormSheet: View {
             domain.icon = selectedIcon
             domain.currentValue = currentValue
             domain.targetValue = targetValue
+            domain.goalDirection = goalDirection
             domain.sortOrder = 999 // Will be sorted to end
             modelContext.insert(domain)
         }

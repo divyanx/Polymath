@@ -62,6 +62,9 @@ struct SidebarView: View {
         }
         .listStyle(.sidebar)
         .navigationTitle("Polymath")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
         .onChange(of: selection) { oldValue, newValue in
             // Sync with tab selection for main tabs
             if case .tab(let tab) = newValue {

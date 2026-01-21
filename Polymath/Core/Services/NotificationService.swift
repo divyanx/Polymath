@@ -144,7 +144,7 @@ final class NotificationService {
         }
     }
     
-    func scheduleFocusSessionEnd(sessionName: String, endDate: Date, allowDuringQuietHours: Bool) {
+    func scheduleFocusSessionEnd(sessionName: String, taskTitle: String?, endDate: Date, allowDuringQuietHours: Bool) {
         guard NotificationPreferences.notificationsEnabled, NotificationPreferences.focusEnabled else { return }
         
         cancelFocusSessionNotifications()
@@ -152,7 +152,11 @@ final class NotificationService {
         let fireDate = adjustedDate(endDate, allowDuringQuietHours: allowDuringQuietHours)
         let content = UNMutableNotificationContent()
         content.title = "\(sessionName) Complete"
-        content.body = "Great work! Take a moment before your next session."
+        if let taskTitle, taskTitle.isEmpty == false {
+            content.body = "Great work on \(taskTitle). Take a moment before your next session."
+        } else {
+            content.body = "Great work! Take a moment before your next session."
+        }
         content.sound = .default
         if #available(iOS 15.0, *) {
             content.interruptionLevel = .timeSensitive

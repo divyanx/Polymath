@@ -10,6 +10,7 @@ final class Domain {
     var successMetric: String = "" // e.g., "GPA", "Body Fat %", "Hours Practiced"
     var targetValue: Double?
     var currentValue: Double?
+    var goalDirectionRaw: String?
     var sortOrder: Int = 0
     var isActive: Bool = true
     var createdAt: Date = Date()
@@ -46,6 +47,11 @@ final class Domain {
     var type: DomainType {
         get { DomainType(rawValue: typeRaw) ?? .custom }
         set { typeRaw = newValue.rawValue }
+    }
+
+    var goalDirection: GoalDirection {
+        get { GoalDirection(rawValue: goalDirectionRaw ?? GoalDirection.auto.rawValue) ?? .auto }
+        set { goalDirectionRaw = newValue.rawValue }
     }
     
     var displayIcon: String {
@@ -89,6 +95,27 @@ final class Domain {
         }
         return max(0, min(result, 1.0)) // Clamp to 0...1
     }
+
+    var isHigherBetter: Bool {
+        switch goalDirection {
+        case .higher:
+            return true
+        case .lower:
+            return false
+        case .auto:
+            let metric = successMetric.lowercased()
+            if metric.contains("weight") || metric.contains("fat") || metric.contains("time") || metric.contains("pace") {
+                return false
+            }
+            return true
+        }
+    }
+}
+
+enum GoalDirection: String, CaseIterable, Codable {
+    case auto = "Auto"
+    case higher = "Higher"
+    case lower = "Lower"
 }
 
 extension Domain {

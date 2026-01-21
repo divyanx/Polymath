@@ -110,7 +110,12 @@ final class TaskRepository {
     func complete(_ task: ProjectTask, actualMinutes: Int? = nil) throws {
         task.isCompleted = true
         task.completedAt = Date()
-        task.actualMinutes = actualMinutes ?? task.estimatedMinutes
+        if let actualMinutes {
+            task.actualMinutes = actualMinutes
+        } else if task.actualMinutes == nil {
+            task.actualMinutes = task.estimatedMinutes
+        }
+        task.isInActiveStack = false
         task.updatedAt = Date()
         try modelContext.save()
     }
@@ -138,4 +143,3 @@ final class TaskRepository {
         try modelContext.save()
     }
 }
-

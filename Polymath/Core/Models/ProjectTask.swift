@@ -10,6 +10,7 @@ final class ProjectTask {
     var isCompleted: Bool = false
     var priorityRaw: String = Priority.medium.rawValue
     var contextTagRaw: String = ContextTag.shallow.rawValue
+    var isInActiveStack: Bool = false
     var estimatedMinutes: Int?
     var actualMinutes: Int?
     var scheduledDate: Date?
@@ -59,6 +60,7 @@ final class ProjectTask {
         self.isCompleted = false
         self.priorityRaw = priority.rawValue
         self.contextTagRaw = contextTag.rawValue
+        self.isInActiveStack = false
         self.estimatedMinutes = estimatedMinutes
         self.scheduledDate = scheduledDate
         self.dueDate = dueDate
@@ -70,6 +72,7 @@ final class ProjectTask {
     
     func complete() {
         isCompleted = true
+        isInActiveStack = false
         completedAt = Date()
         updatedAt = Date()
     }

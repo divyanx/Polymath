@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 #if os(iOS)
 import UIKit
+import UserNotifications
 #elseif os(macOS)
 import AppKit
 #endif
@@ -9,6 +10,9 @@ import AppKit
 @main
 struct PolymathApp: App {
     let modelContainer: ModelContainer
+    #if os(iOS)
+    private let notificationDelegate = AppNotificationDelegate()
+    #endif
     
     // Set to true for development with sample data
     private static let useDevelopmentData = false
@@ -32,6 +36,9 @@ struct PolymathApp: App {
     }()
     
     init() {
+        #if os(iOS)
+        UNUserNotificationCenter.current().delegate = notificationDelegate
+        #endif
         do {
             let schema = Schema([
                 Vision.self,

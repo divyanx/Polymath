@@ -7,6 +7,8 @@ struct ProjectDetailView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
     @Query private var allTasks: [ProjectTask]
+    @StateObject private var focusManager = FocusSessionManager.shared
+    @State private var showFocusSession = false
     
     @State private var showAddTask = false
     @State private var showAddHabit = false
@@ -24,6 +26,9 @@ struct ProjectDetailView: View {
 
     private func toggleTaskCompletion(_ task: ProjectTask) {
         task.isCompleted.toggle()
+        if task.isCompleted {
+            task.isInActiveStack = false
+        }
         task.completedAt = task.isCompleted ? Date() : nil
         try? modelContext.save()
         HapticsManager.shared.play(task.isCompleted ? .taskComplete : .selection)
@@ -81,6 +86,9 @@ struct ProjectDetailView: View {
         }
         .sheet(item: $selectedTaskItem) { item in
             SimpleTaskEditSheet(task: item.task, selectedDate: item.task.scheduledDate ?? Date())
+        }
+        .sheet(isPresented: $showFocusSession) {
+            FocusSessionView(manager: focusManager)
         }
         .confirmationDialog(
             "Delete Task?",
@@ -207,7 +215,12 @@ struct ProjectDetailView: View {
                         TaskRow(
                             task: task,
                             accentColor: accentColor,
-                            onToggleCompletion: { toggleTaskCompletion(task) }
+                            isFocusActive: focusManager.isActive && focusManager.activeTaskID == task.id,
+                            onToggleCompletion: { toggleTaskCompletion(task) },
+                            onStartFocus: task.isCompleted ? nil : {
+                                focusManager.startSession(type: .focus, task: task, modelContext: modelContext)
+                                showFocusSession = true
+                            }
                         )
                             .onTapGesture {
                                 selectedTaskItem = SelectedTaskItem(task: task)

@@ -12,6 +12,7 @@ struct QuickEntryView: View {
     @State private var priority: Priority = .medium
     @State private var dueDate: Date = Date()
     @State private var hasDueDate = false
+    @State private var expectedMinutes: Int = 30
     
     @Query private var domains: [Domain]
     @Query private var projects: [Project]
@@ -63,6 +64,7 @@ struct QuickEntryView: View {
                     // Due date
                     if entryType == .task {
                         dueDatePicker
+                        expectedTimePicker
                     }
                 }
                 .padding(AppSpacing.lg)
@@ -286,6 +288,17 @@ struct QuickEntryView: View {
             }
         }
     }
+
+    private var expectedTimePicker: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Expected Time")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(AppColors.textSecondary)
+            
+            Stepper("~ \(expectedMinutes) min", value: $expectedMinutes, in: 5...480, step: 5)
+                .font(AppTypography.caption)
+        }
+    }
     
     private var footer: some View {
         HStack {
@@ -332,6 +345,7 @@ struct QuickEntryView: View {
             let task = ProjectTask(
                 title: title,
                 priority: priority,
+                estimatedMinutes: expectedMinutes,
                 dueDate: hasDueDate ? dueDate : nil
             )
             task.project = selectedProject
@@ -366,4 +380,3 @@ struct QuickEntryView: View {
     QuickEntryView()
         .modelContainer(SampleDataProvider.previewContainer)
 }
-

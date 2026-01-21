@@ -24,6 +24,8 @@ struct DomainDetailView: View {
     @State private var projectToEdit: Project?
     @State private var showProgressInfo = false
     @State private var taskToDelete: ProjectTask?
+    @StateObject private var focusManager = FocusSessionManager.shared
+    @State private var showFocusSession = false
     
     // Delete state
     @State private var projectToDelete: Project?
@@ -112,6 +114,9 @@ struct DomainDetailView: View {
         }) { item in
             SimpleTaskEditSheet(task: item.task, selectedDate: item.task.scheduledDate ?? Date())
         }
+        .sheet(isPresented: $showFocusSession) {
+            FocusSessionView(manager: focusManager)
+        }
         .alert("Domain Progress", isPresented: $showProgressInfo) {
             Button("OK", role: .cancel) { }
         } message: {
@@ -155,7 +160,8 @@ struct DomainDetailView: View {
     // MARK: - Header
     
     private var domainHeader: some View {
-        VStack(spacing: AppSpacing.lg) {
+        let isFocusActiveDomain = isFocusActiveDomain()
+        return VStack(spacing: AppSpacing.lg) {
             HStack(spacing: AppSpacing.lg) {
                 Circle()
                     .fill(domain.type.gradient)
@@ -289,6 +295,24 @@ struct DomainDetailView: View {
             )
         }
         .padding(AppSpacing.lg)
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .stroke(isFocusActiveDomain ? domain.type.accentColor.opacity(0.7) : .clear, lineWidth: 1.5)
+        )
+        .shadow(
+            color: isFocusActiveDomain ? domain.type.accentColor.opacity(0.25) : .clear,
+            radius: isFocusActiveDomain ? 16 : 0, x: 0, y: 6
+        )
+    }
+
+    private func isFocusActiveDomain() -> Bool {
+        guard focusManager.isActive, let activeTaskID = focusManager.activeTaskID else { return false }
+        return domainTasks.contains { $0.id == activeTaskID }
+    }
+
+    private func isProjectFocused(_ project: Project) -> Bool {
+        guard focusManager.isActive, let activeTaskID = focusManager.activeTaskID else { return false }
+        return project.tasks?.contains { $0.id == activeTaskID } ?? false
     }
     
     private func statItem(value: String, label: String, icon: String) -> some View {
@@ -413,6 +437,7 @@ struct DomainDetailView: View {
                             ProjectCard(
                                 project: project,
                                 accentColor: domain.type.accentColor,
+                                isFocusActive: isProjectFocused(project),
                                 onDelete: { projectToDelete = project },
                                 onEdit: { projectToEdit = project }
                             )
@@ -500,6 +525,8 @@ struct DomainDetailView: View {
                 ResponsiveTaskList(
                     tasks: domainTasks,
                     accentColor: domain.type.accentColor,
+                    activeTaskID: focusManager.activeTaskID,
+                    isFocusRunning: focusManager.isActive,
                     onTap: { task in
                         selectedTaskItem = SelectedTaskItem(task: task)
                     },
@@ -508,6 +535,10 @@ struct DomainDetailView: View {
                     },
                     onToggleCompletion: { task in
                         toggleTaskCompletion(task)
+                    },
+                    onStartFocus: { task in
+                        focusManager.startSession(type: .focus, task: task, modelContext: modelContext)
+                        showFocusSession = true
                     }
                 )
             }
@@ -686,6 +717,9 @@ private extension DomainDetailView {
     // Completion helpers
     func toggleTaskCompletion(_ task: ProjectTask) {
         task.isCompleted.toggle()
+        if task.isCompleted {
+            task.isInActiveStack = false
+        }
         task.completedAt = task.isCompleted ? Date() : nil
         try? modelContext.save()
         HapticsManager.shared.play(task.isCompleted ? .taskComplete : .selection)
@@ -742,8 +776,7 @@ private extension DomainDetailView {
         guard let latest = domain.latestMetricEntry, let prior = domain.priorMetricEntry else { return AppColors.textSecondary }
         let diff = latest.value - prior.value
         guard diff != 0 else { return AppColors.textSecondary }
-        let higherIsBetter = isHigherBetter
-        let isImprovement = higherIsBetter ? diff > 0 : diff < 0
+        let isImprovement = domain.isHigherBetter ? diff > 0 : diff < 0
         return isImprovement ? AppColors.success : AppColors.error
     }
     
@@ -751,8 +784,7 @@ private extension DomainDetailView {
         guard let latest = domain.latestMetricEntry, let prior = domain.priorMetricEntry else { return "" }
         let diff = latest.value - prior.value
         guard diff != 0 else { return "arrow.right" }
-        let higherIsBetter = isHigherBetter
-        let isImprovement = higherIsBetter ? diff > 0 : diff < 0
+        let isImprovement = domain.isHigherBetter ? diff > 0 : diff < 0
         return isImprovement ? "arrow.up" : "arrow.down"
     }
     
@@ -762,13 +794,6 @@ private extension DomainDetailView {
         return formatter.string(from: date)
     }
     
-    var isHigherBetter: Bool {
-        let metric = domain.successMetric.lowercased()
-        if metric.contains("weight") || metric.contains("fat") || metric.contains("time") || metric.contains("pace") {
-            return false
-        }
-        return true
-    }
 }
 
 // MARK: - Small Pill Button
@@ -803,10 +828,12 @@ private extension DomainDetailView {
 struct ProjectCard: View {
     let project: Project
     let accentColor: Color
+    var isFocusActive: Bool = false
     var onDelete: (() -> Void)? = nil
     var onTap: (() -> Void)? = nil
     var onEdit: (() -> Void)? = nil
     @Environment(\.colorScheme) private var colorScheme
+    @State private var pulse = false
     
     var body: some View {
         let taskList = project.tasks ?? []
@@ -898,7 +925,29 @@ struct ProjectCard: View {
                     lineWidth: 1
                 )
         )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.md)
+                .stroke(accentColor.opacity(pulse ? 0.85 : 0.4), lineWidth: 4)
+                .blur(radius: pulse ? 14 : 8)
+                .opacity(isFocusActive ? 1 : 0)
+        )
+        .shadow(
+            color: isFocusActive ? accentColor.opacity(pulse ? 0.6 : 0.25) : .clear,
+            radius: isFocusActive ? (pulse ? 18 : 10) : 0, x: 0, y: 5
+        )
         .contentShape(Rectangle())
+        .onAppear {
+            if isFocusActive {
+                startPulse()
+            }
+        }
+        .onChange(of: isFocusActive) { _, newValue in
+            if newValue {
+                startPulse()
+            } else {
+                pulse = false
+            }
+        }
         
         return Group {
             if let onTap = onTap {
@@ -906,6 +955,13 @@ struct ProjectCard: View {
             } else {
                 card
             }
+        }
+    }
+
+    private func startPulse() {
+        pulse = false
+        withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) {
+            pulse = true
         }
     }
     
@@ -926,9 +982,12 @@ struct ProjectCard: View {
 private struct ResponsiveTaskList: View {
     let tasks: [ProjectTask]
     let accentColor: Color
+    let activeTaskID: UUID?
+    let isFocusRunning: Bool
     let onTap: (ProjectTask) -> Void
     var onDelete: ((ProjectTask) -> Void)? = nil
     var onToggleCompletion: ((ProjectTask) -> Void)? = nil
+    var onStartFocus: ((ProjectTask) -> Void)? = nil
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     
     var body: some View {
@@ -938,7 +997,9 @@ private struct ResponsiveTaskList: View {
                 TaskRow(
                     task: task,
                     accentColor: accentColor,
-                    onToggleCompletion: { onToggleCompletion?(task) }
+                    isFocusActive: isActiveTask(task),
+                    onToggleCompletion: { onToggleCompletion?(task) },
+                    onStartFocus: task.isCompleted ? nil : { onStartFocus?(task) }
                 )
                     .contentShape(Rectangle())
                     .onTapGesture { onTap(task) }
@@ -959,7 +1020,9 @@ private struct ResponsiveTaskList: View {
                     TaskRow(
                         task: task,
                         accentColor: accentColor,
-                        onToggleCompletion: { onToggleCompletion?(task) }
+                        isFocusActive: isActiveTask(task),
+                        onToggleCompletion: { onToggleCompletion?(task) },
+                        onStartFocus: task.isCompleted ? nil : { onStartFocus?(task) }
                     )
                         .onTapGesture { onTap(task) }
                         .contextMenu {
@@ -981,7 +1044,9 @@ private struct ResponsiveTaskList: View {
                 TaskRow(
                     task: task,
                     accentColor: accentColor,
-                    onToggleCompletion: { onToggleCompletion?(task) }
+                    isFocusActive: isActiveTask(task),
+                    onToggleCompletion: { onToggleCompletion?(task) },
+                    onStartFocus: task.isCompleted ? nil : { onStartFocus?(task) }
                 )
                     .onTapGesture { onTap(task) }
                     .contextMenu {
@@ -997,6 +1062,11 @@ private struct ResponsiveTaskList: View {
             }
         }
         #endif
+    }
+
+    private func isActiveTask(_ task: ProjectTask) -> Bool {
+        guard isFocusRunning, let activeTaskID else { return false }
+        return task.id == activeTaskID
     }
 }
 
@@ -1281,12 +1351,14 @@ struct DomainGoalEditSheet: View {
     @State private var successMetric: String
     @State private var currentValue: String
     @State private var targetValue: String
+    @State private var goalDirection: GoalDirection
     
     init(domain: Domain) {
         self.domain = domain
         _successMetric = State(initialValue: domain.successMetric)
         _currentValue = State(initialValue: domain.currentValue.map { "\($0)" } ?? "")
         _targetValue = State(initialValue: domain.targetValue.map { "\($0)" } ?? "")
+        _goalDirection = State(initialValue: domain.goalDirection)
     }
     
     var body: some View {
@@ -1302,6 +1374,11 @@ struct DomainGoalEditSheet: View {
                         #if os(iOS)
                         .keyboardType(.decimalPad)
                         #endif
+                    Picker("Goal Direction", selection: $goalDirection) {
+                        Text("Auto (metric-based)").tag(GoalDirection.auto)
+                        Text("Higher is better").tag(GoalDirection.higher)
+                        Text("Lower is better").tag(GoalDirection.lower)
+                    }
                 }
             }
             .formStyle(.grouped)
@@ -1326,6 +1403,7 @@ struct DomainGoalEditSheet: View {
         domain.successMetric = successMetric.trimmingCharacters(in: .whitespacesAndNewlines)
         if let current = Double(currentValue) { domain.currentValue = current }
         if let target = Double(targetValue) { domain.targetValue = target }
+        domain.goalDirection = goalDirection
         domain.updatedAt = Date()
         try? modelContext.save()
         dismiss()
@@ -1503,19 +1581,10 @@ struct DomainMetricHistorySheet: View {
         guard let latest, let prior else { return nil }
         let diff = latest.value - prior.value
         if diff == 0 { return ("No change vs last", AppColors.textSecondary, "arrow.right") }
-        let higherIsBetter = isHigherBetter
-        let isImprovement = higherIsBetter ? diff > 0 : diff < 0
+        let isImprovement = domain.isHigherBetter ? diff > 0 : diff < 0
         let sign = diff > 0 ? "+" : ""
         let text = "\(sign)\(formattedValue(diff)) vs last"
         return (text, isImprovement ? AppColors.success : AppColors.error, isImprovement ? "arrow.up" : "arrow.down")
-    }
-    
-    private var isHigherBetter: Bool {
-        let metric = domain.successMetric.lowercased()
-        if metric.contains("weight") || metric.contains("fat") || metric.contains("time") || metric.contains("pace") {
-            return false
-        }
-        return true
     }
     
     var body: some View {

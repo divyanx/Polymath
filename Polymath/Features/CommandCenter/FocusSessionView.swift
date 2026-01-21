@@ -24,6 +24,22 @@ struct FocusSessionView: View {
                 .buttonStyle(.plain)
             }
             
+            if let taskTitle = manager.activeTaskTitle, taskTitle.isEmpty == false {
+                VStack(spacing: 6) {
+                    Text(taskTitle)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(AppColors.textPrimary)
+                        .multilineTextAlignment(.center)
+                    
+                    if manager.activeTaskExpectedMinutes != nil || manager.activeTaskFocusedMinutes > 0 {
+                        let expectedText = manager.activeTaskExpectedMinutes.map { "\($0)m" } ?? "—"
+                        Text("Focused \(manager.activeTaskFocusedMinutes)m / Expected \(expectedText)")
+                            .font(AppTypography.caption)
+                            .foregroundStyle(AppColors.textSecondary)
+                    }
+                }
+            }
+            
             Spacer()
             
             // Timer display
@@ -190,4 +206,3 @@ struct FocusSessionView: View {
 #Preview {
     FocusSessionView(manager: FocusSessionManager())
 }
-

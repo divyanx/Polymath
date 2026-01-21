@@ -67,13 +67,24 @@ private struct PolymathHabitsWidgetView: View {
 
     private var mediumLayout: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Habits Progress")
-                .font(.system(size: 15, weight: .semibold, design: .serif))
-                .foregroundStyle(palette.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.9)
+            HStack {
+                Text("Habits")
+                    .font(.system(size: 15, weight: .semibold, design: .serif))
+                    .foregroundStyle(palette.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.9)
 
-            HStack(spacing: 12) {
+                Spacer(minLength: 0)
+
+                Text("\(summary.habitsCompletedToday)/\(summary.activeHabits) today")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(palette.mist)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+
+            HStack(spacing: 14) {
                 ZStack {
                     WidgetRing(progress: summary.habitProgress, tint: palette.accentA, lineWidth: 8)
                     Text("\(Int((summary.habitProgress * 100).rounded()))%")
@@ -82,35 +93,15 @@ private struct PolymathHabitsWidgetView: View {
                         .monospacedDigit()
                         .lineLimit(1)
                 }
-                .frame(width: 64, height: 64)
+                .frame(width: 70, height: 70)
 
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 10) {
                     metricRow(title: "Completed", value: summary.habitsCompletedToday, icon: "checkmark.circle", tint: palette.accentA)
                     metricRow(title: "Active", value: summary.activeHabits, icon: "flame.fill", tint: palette.accentB)
                 }
             }
-
-            progressBar
         }
         .padding(12)
-    }
-
-    private var progressBar: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(palette.cardFill)
-                    .overlay(
-                        Capsule()
-                            .stroke(palette.cardStroke, lineWidth: 1)
-                    )
-
-                Capsule()
-                    .fill(palette.accentA)
-                    .frame(width: proxy.size.width * summary.habitProgress.clamped01)
-            }
-        }
-        .frame(height: 10)
     }
 
     private func metricRow(title: String, value: Int, icon: String, tint: Color) -> some View {
@@ -137,6 +128,12 @@ private struct PolymathHabitsWidgetView: View {
                 .foregroundStyle(palette.ink)
                 .monospacedDigit()
                 .lineLimit(1)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(
+                    Capsule()
+                        .fill(tint.opacity(0.16))
+                )
         }
     }
 }

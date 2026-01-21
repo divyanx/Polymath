@@ -6,32 +6,14 @@ import Combine
 
 struct ActiveProjectCard: View {
     let project: Project
+    var isFocusActive: Bool = false
     @State private var isHovered = false
+    @State private var pulse = false
     @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            // Header with domain indicator
-            HStack(spacing: 6) {
-                if let domain = project.domain {
-                    Circle()
-                        .fill(domain.type.accentColor)
-                        .frame(width: 6, height: 6)
-                    
-                    Text(domain.name)
-                        .font(AppTypography.caption2)
-                        .fontWeight(.medium)
-                        .foregroundStyle(AppColors.textSecondary)
-                        .lineLimit(1)
-                }
-                
-                Spacer(minLength: 4)
-                
-                Image(systemName: priorityIcon)
-                    .font(AppTypography.caption2)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(priorityColor)
-            }
+            headerView
             
             // Project title - with tooltip for full text
             Text(project.title)
@@ -43,61 +25,136 @@ struct ActiveProjectCard: View {
             
             Spacer()
             
-            // Progress bar
-            GeometryReader { geometry in
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(colorScheme == .dark ? AppColors.surface.opacity(0.5) : Color.black.opacity(0.1))
-                        .frame(height: 4)
-                    
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(project.domain?.type.accentColor ?? AppColors.careerAccent)
-                        .frame(width: max(0, geometry.size.width * project.progress), height: 4)
-                }
-            }
-            .frame(height: 4)
+            progressBar
             
             // Progress percentage and deadline
-            HStack {
-                Text("\(Int(project.progress * 100))%")
-                    .font(AppTypography.caption2)
-                    .fontWeight(.medium)
-                    .foregroundStyle(AppColors.textSecondary)
-                
-                Spacer()
-                
-                if let days = project.daysUntilDeadline {
-                    Text("\(days)d")
-                        .font(AppTypography.caption2)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(deadlineColor)
-                }
-            }
+            progressMeta
         }
         .padding(10)
         .frame(minWidth: 150, idealWidth: 180, maxWidth: 210)
         .frame(minHeight: 100)
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(colorScheme == .dark
-                    ? (isHovered ? AppColors.surface.opacity(0.45) : AppColors.surface.opacity(0.32))
-                    : Color.white
-                )
-                .overlay(
-                    // Subtle border for definition (avoids shadow clipping in the horizontal stack)
-                    RoundedRectangle(cornerRadius: AppRadius.lg)
-                        .stroke(
-                            colorScheme == .dark
-                                ? (project.domain?.type.accentColor.opacity(0.2) ?? Color.white.opacity(0.08))
-                                : Color.black.opacity(0.08),
-                            lineWidth: 1
-                        )
-                )
+        .background(cardBackground)
+        .shadow(
+            color: isFocusActive ? focusShadowColor : .clear,
+            radius: isFocusActive ? (pulse ? 18 : 10) : 0, x: 0, y: 4
         )
         .scaleEffect(isHovered ? 1.01 : 1.0)
         .animation(.easeOut(duration: 0.1), value: isHovered)
         .onHover { hovering in
             isHovered = hovering
+        }
+        .onAppear {
+            if isFocusActive {
+                startPulse()
+            }
+        }
+        .onChange(of: isFocusActive) { _, newValue in
+            if newValue {
+                startPulse()
+            } else {
+                pulse = false
+            }
+        }
+    }
+
+    private var accentColor: Color {
+        project.domain?.type.accentColor ?? AppColors.careerAccent
+    }
+
+    private var backgroundFill: Color {
+        colorScheme == .dark
+            ? (isHovered ? AppColors.surface.opacity(0.45) : AppColors.surface.opacity(0.32))
+            : Color.white
+    }
+
+    private var borderStrokeColor: Color {
+        colorScheme == .dark ? accentColor.opacity(0.2) : Color.black.opacity(0.08)
+    }
+
+    private var focusStrokeColor: Color {
+        accentColor.opacity(pulse ? 0.8 : 0.35)
+    }
+
+    private var focusShadowColor: Color {
+        accentColor.opacity(pulse ? 0.7 : 0.35)
+    }
+
+    private var cardBackground: some View {
+        RoundedRectangle(cornerRadius: AppRadius.lg)
+            .fill(backgroundFill)
+            .overlay(
+                RoundedRectangle(cornerRadius: AppRadius.lg)
+                    .stroke(borderStrokeColor, lineWidth: 1)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: AppRadius.lg)
+                    .stroke(focusStrokeColor, lineWidth: 5)
+                    .blur(radius: pulse ? 14 : 8)
+                    .opacity(isFocusActive ? 1 : 0)
+            )
+    }
+
+    @ViewBuilder
+    private var headerView: some View {
+        HStack(spacing: 6) {
+            if let domain = project.domain {
+                Circle()
+                    .fill(domain.type.accentColor)
+                    .frame(width: 6, height: 6)
+
+                Text(domain.name)
+                    .font(AppTypography.caption2)
+                    .fontWeight(.medium)
+                    .foregroundStyle(AppColors.textSecondary)
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 4)
+
+            Image(systemName: priorityIcon)
+                .font(AppTypography.caption2)
+                .fontWeight(.semibold)
+                .foregroundStyle(priorityColor)
+        }
+    }
+
+    private var progressBar: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(colorScheme == .dark ? AppColors.surface.opacity(0.5) : Color.black.opacity(0.1))
+                    .frame(height: 4)
+
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(accentColor)
+                    .frame(width: max(0, geometry.size.width * project.progress), height: 4)
+            }
+        }
+        .frame(height: 4)
+    }
+
+    private var progressMeta: some View {
+        HStack {
+            Text("\(Int(project.progress * 100))%")
+                .font(AppTypography.caption2)
+                .fontWeight(.medium)
+                .foregroundStyle(AppColors.textSecondary)
+
+            Spacer()
+
+            if let days = project.daysUntilDeadline {
+                Text("\(days)d")
+                    .font(AppTypography.caption2)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(deadlineColor)
+            }
+        }
+    }
+
+    private func startPulse() {
+        pulse = false
+        withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) {
+            pulse = true
         }
     }
     
@@ -130,6 +187,183 @@ struct ActiveProjectCard: View {
     }
 }
 
+// MARK: - Active Task Card
+
+struct ActiveTaskCard: View {
+    let task: ProjectTask
+    let isActive: Bool
+    var onOpen: (() -> Void)? = nil
+    var onFocusTap: (() -> Void)? = nil
+    
+    @State private var isHovered = false
+    @State private var pulse = false
+    @Environment(\.colorScheme) private var colorScheme
+    
+    private var accentColor: Color {
+        task.project?.domain?.type.accentColor ?? task.domain?.type.accentColor ?? AppColors.careerAccent
+    }
+    
+    private var focusedMinutes: Int {
+        task.actualMinutes ?? 0
+    }
+    
+    private var expectedMinutes: Int? {
+        task.estimatedMinutes
+    }
+    
+    private var focusProgress: Double {
+        guard let expectedMinutes, expectedMinutes > 0 else { return 0 }
+        return min(1.0, Double(focusedMinutes) / Double(expectedMinutes))
+    }
+
+    private var baseFill: Color {
+        colorScheme == .dark
+            ? (isHovered ? AppColors.surface.opacity(0.48) : AppColors.surface.opacity(0.32))
+            : Color.white
+    }
+
+    private var borderStrokeColor: Color {
+        isActive
+            ? accentColor.opacity(colorScheme == .dark ? 0.9 : 0.6)
+            : (colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.08))
+    }
+
+    private var glowOpacity: Double {
+        isActive ? (pulse ? 0.6 : 0.2) : 0
+    }
+
+    private var glowRadius: CGFloat {
+        isActive ? (pulse ? 16 : 8) : 0
+    }
+
+    private var glowColor: Color {
+        isActive ? accentColor.opacity(pulse ? 0.5 : 0.2) : .clear
+    }
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(accentColor)
+                    .frame(width: 6, height: 6)
+                
+                Text(task.project?.title ?? task.domain?.name ?? "Task")
+                    .font(AppTypography.caption2)
+                    .fontWeight(.medium)
+                    .foregroundStyle(AppColors.textSecondary)
+                    .lineLimit(1)
+                
+                Spacer(minLength: 4)
+                
+                if isActive {
+                    Label("Now", systemImage: "bolt.fill")
+                        .font(AppTypography.caption2)
+                        .foregroundStyle(accentColor)
+                }
+            }
+            
+            Text(task.title)
+                .font(AppTypography.footnote)
+                .fontWeight(.semibold)
+                .foregroundStyle(AppColors.textPrimary)
+                .lineLimit(2)
+                .help(task.title)
+            
+            Spacer()
+            
+            // Focus progress
+            if let expectedMinutes {
+                VStack(spacing: 4) {
+                    ProgressView(value: focusProgress)
+                        .tint(accentColor)
+                    
+                    HStack {
+                        Text("Focused \(focusedMinutes)m")
+                            .font(AppTypography.caption2)
+                            .foregroundStyle(AppColors.textSecondary)
+                        
+                        Spacer()
+                        
+                        Text("Expected \(expectedMinutes)m")
+                            .font(AppTypography.caption2)
+                            .foregroundStyle(AppColors.textTertiary)
+                    }
+                }
+            } else if focusedMinutes > 0 {
+                Text("Focused \(focusedMinutes)m")
+                    .font(AppTypography.caption2)
+                    .foregroundStyle(AppColors.textSecondary)
+            }
+            
+            if let onFocusTap, !isActive {
+                Button {
+                    onFocusTap()
+                } label: {
+                    Label("Start Focus", systemImage: "timer")
+                        .font(AppTypography.caption2)
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 6)
+                        .background(Capsule().fill(accentColor))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(10)
+        .frame(minWidth: 170, idealWidth: 200, maxWidth: 230)
+        .frame(minHeight: 120)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(baseFill)
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppRadius.lg)
+                        .stroke(
+                            borderStrokeColor,
+                            lineWidth: isActive ? 2 : 1
+                        )
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppRadius.lg)
+                        .stroke(accentColor.opacity(glowOpacity), lineWidth: 4)
+                        .blur(radius: pulse ? 12 : 6)
+                        .opacity(isActive ? 1 : 0)
+                )
+                .shadow(
+                    color: glowColor,
+                    radius: glowRadius, x: 0, y: 4
+                )
+        )
+        .scaleEffect(isHovered ? 1.01 : 1.0)
+        .animation(.easeOut(duration: 0.1), value: isHovered)
+        .onHover { hovering in
+            isHovered = hovering
+        }
+        .onAppear {
+            if isActive {
+                startPulse()
+            }
+        }
+        .onChange(of: isActive) { _, newValue in
+            if newValue {
+                startPulse()
+            } else {
+                pulse = false
+            }
+        }
+        .contentShape(RoundedRectangle(cornerRadius: AppRadius.lg))
+        .onTapGesture {
+            onOpen?()
+        }
+    }
+
+    private func startPulse() {
+        pulse = false
+        withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) {
+            pulse = true
+        }
+    }
+}
+
 // MARK: - Empty Slot Card
 
 struct EmptySlotCard: View {
@@ -141,7 +375,7 @@ struct EmptySlotCard: View {
                 .font(AppTypography.title2)
                 .foregroundStyle(isHovered ? AppColors.careerAccent : AppColors.textTertiary)
             
-            Text("Add Project")
+            Text("Add Item")
                 .font(AppTypography.caption2)
                 .fontWeight(.medium)
                 .foregroundStyle(isHovered ? AppColors.textSecondary : AppColors.textTertiary)
@@ -167,8 +401,11 @@ struct EmptySlotCard: View {
 
 struct ActiveStackSection: View {
     @ObservedObject var stackManager: ActiveStackManager
+    @ObservedObject var focusManager: FocusSessionManager
     let onProjectTap: (Project) -> Void
-    @State private var showAddProjectSheet = false
+    let onTaskTap: (ProjectTask) -> Void
+    let onTaskFocus: (ProjectTask) -> Void
+    @State private var showAddItemSheet = false
     @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
@@ -180,7 +417,7 @@ struct ActiveStackSection: View {
                     .fontWeight(.semibold)
                     .foregroundStyle(AppColors.textPrimary)
                 
-                Text("(\(stackManager.activeProjects.count)/\(stackManager.maxSlots))")
+                Text("(\(stackManager.activeItems.count)/\(stackManager.maxSlots))")
                     .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textTertiary)
                 
@@ -188,7 +425,7 @@ struct ActiveStackSection: View {
                 
                 if stackManager.hasAvailableSlots {
                     Button {
-                        showAddProjectSheet = true
+                        showAddItemSheet = true
                     } label: {
                         Image(systemName: "plus.circle.fill")
                             .font(AppTypography.callout)
@@ -221,15 +458,20 @@ struct ActiveStackSection: View {
         )
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle()) // Keeps hit testing area intact
-        .sheet(isPresented: $showAddProjectSheet) {
-            ProjectPickerSheet { project in
-                _ = stackManager.addToStack(project)
-            }
+        .sheet(isPresented: $showAddItemSheet) {
+            ActiveStackPickerSheet(
+                onSelectProject: { project in
+                    _ = stackManager.addToStack(project)
+                },
+                onSelectTask: { task in
+                    _ = stackManager.addToStack(task)
+                }
+            )
         }
         .alert("Active Stack Full", isPresented: $stackManager.showingFullWarning) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("You can only have \(stackManager.maxSlots) active projects. Remove one first.")
+            Text("You can only have \(stackManager.maxSlots) active items. Remove one first.")
         }
     }
     
@@ -240,20 +482,20 @@ struct ActiveStackSection: View {
                 .foregroundStyle(AppColors.textTertiary)
             
             VStack(spacing: 4) {
-                Text("No Active Projects")
+                Text("No Active Items")
                     .font(AppTypography.callout)
                     .fontWeight(.medium)
                     .foregroundStyle(AppColors.textSecondary)
                 
-                Text("Add up to \(stackManager.maxSlots) projects to focus on")
+                Text("Add up to \(stackManager.maxSlots) items to focus on")
                     .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textTertiary)
             }
             
             Button {
-                showAddProjectSheet = true
+                showAddItemSheet = true
             } label: {
-                Text("Add Project")
+                Text("Add Item")
                     .font(AppTypography.footnote)
                     .fontWeight(.medium)
                     .foregroundStyle(.white)
@@ -270,20 +512,52 @@ struct ActiveStackSection: View {
     private var activeStackGrid: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
-                ForEach(stackManager.activeProjects) { project in
-                    Button {
-                        onProjectTap(project)
-                    } label: {
-                        ActiveProjectCard(project: project)
-                    }
-                    .buttonStyle(.plain)
-                    .contextMenu {
-                        Button(role: .destructive) {
-                            withAnimation(.spring()) {
-                                stackManager.removeFromStack(project)
+                ForEach(stackManager.activeItems) { item in
+                    switch item {
+                    case .project(let project):
+                        ActiveProjectCard(
+                            project: project,
+                            isFocusActive: isProjectFocusActive(project)
+                        )
+                            .onTapGesture {
+                                onProjectTap(project)
                             }
-                        } label: {
-                            Label("Remove from Stack", systemImage: "minus.circle")
+                            .contextMenu {
+                                Button(role: .destructive) {
+                                    withAnimation(.spring()) {
+                                        stackManager.removeFromStack(project)
+                                    }
+                                } label: {
+                                    Label("Remove from Stack", systemImage: "minus.circle")
+                                }
+                            }
+                    case .task(let task):
+                        let isActive = focusManager.activeTaskID == task.id && focusManager.isActive
+                        let canStartFocus = !focusManager.isActive
+                        ActiveTaskCard(
+                            task: task,
+                            isActive: isActive,
+                            onOpen: {
+                                onTaskTap(task)
+                            },
+                            onFocusTap: canStartFocus ? { onTaskFocus(task) } : nil
+                        )
+                        .contextMenu {
+                            if canStartFocus {
+                                Button {
+                                    onTaskFocus(task)
+                                } label: {
+                                    Label("Start Focus", systemImage: "timer")
+                                }
+                            }
+                            
+                            Button(role: .destructive) {
+                                withAnimation(.spring()) {
+                                    stackManager.removeFromStack(task)
+                                }
+                            } label: {
+                                Label("Remove from Stack", systemImage: "minus.circle")
+                            }
                         }
                     }
                 }
@@ -291,7 +565,7 @@ struct ActiveStackSection: View {
                 ForEach(0..<stackManager.availableSlots, id: \.self) { _ in
                     EmptySlotCard()
                         .onTapGesture {
-                            showAddProjectSheet = true
+                            showAddItemSheet = true
                         }
                 }
             }
@@ -299,6 +573,11 @@ struct ActiveStackSection: View {
             .padding(.vertical, 4)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private func isProjectFocusActive(_ project: Project) -> Bool {
+        guard focusManager.isActive, let activeTaskID = focusManager.activeTaskID else { return false }
+        return project.tasks?.contains { $0.id == activeTaskID } ?? false
     }
 }
 
@@ -309,7 +588,10 @@ struct ActiveStackSection: View {
         stackManager: ActiveStackManager(
             modelContext: SampleDataProvider.previewContainer.mainContext
         ),
-        onProjectTap: { _ in }
+        focusManager: FocusSessionManager.shared,
+        onProjectTap: { _ in },
+        onTaskTap: { _ in },
+        onTaskFocus: { _ in }
     )
     .padding()
     .background(Color.black)

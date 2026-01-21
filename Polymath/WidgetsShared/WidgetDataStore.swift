@@ -24,15 +24,42 @@ struct WidgetSummary: Codable {
     )
 }
 
+struct FocusWidgetState: Codable {
+    var taskTitle: String?
+    var expectedMinutes: Int?
+    var focusedMinutes: Int
+    var isActive: Bool
+    var isPaused: Bool
+    var remainingSeconds: Int
+    var totalSeconds: Int
+    var lastUpdated: Date
+    
+    static let empty = FocusWidgetState(
+        taskTitle: nil,
+        expectedMinutes: nil,
+        focusedMinutes: 0,
+        isActive: false,
+        isPaused: false,
+        remainingSeconds: 0,
+        totalSeconds: 0,
+        lastUpdated: Date.distantPast
+    )
+}
+
 enum WidgetDataStore {
     static let appGroupID = "group.com.divyanx.Polymath"
     private static let summaryKey = "widget.summary"
+    private static let focusKey = "widget.focus"
     private static var pendingWorkItem: DispatchWorkItem?
     
     static func registerDefaults() {
         let defaults = userDefaults()
-        guard defaults.data(forKey: summaryKey) == nil else { return }
-        saveSummary(.empty, defaults: defaults)
+        if defaults.data(forKey: summaryKey) == nil {
+            saveSummary(.empty, defaults: defaults)
+        }
+        if defaults.data(forKey: focusKey) == nil {
+            saveFocusState(.empty, defaults: defaults)
+        }
     }
     
     static func loadSummary() -> WidgetSummary {
@@ -42,6 +69,15 @@ enum WidgetDataStore {
             return .empty
         }
         return summary
+    }
+
+    static func loadFocusState() -> FocusWidgetState {
+        let defaults = userDefaults()
+        guard let data = defaults.data(forKey: focusKey),
+              let state = try? JSONDecoder().decode(FocusWidgetState.self, from: data) else {
+            return .empty
+        }
+        return state
     }
     
 #if canImport(SwiftData) && !WIDGET_EXTENSION
@@ -120,6 +156,17 @@ enum WidgetDataStore {
     private static func saveSummary(_ summary: WidgetSummary, defaults: UserDefaults) {
         if let data = try? JSONEncoder().encode(summary) {
             defaults.set(data, forKey: summaryKey)
+        }
+    }
+
+    static func saveFocusState(_ state: FocusWidgetState) {
+        saveFocusState(state, defaults: userDefaults())
+        reloadTimelines()
+    }
+
+    private static func saveFocusState(_ state: FocusWidgetState, defaults: UserDefaults) {
+        if let data = try? JSONEncoder().encode(state) {
+            defaults.set(data, forKey: focusKey)
         }
     }
     

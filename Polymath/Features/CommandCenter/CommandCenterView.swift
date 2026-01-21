@@ -10,8 +10,9 @@ struct CommandCenterView: View {
     @Query private var domains: [Domain]
     @State private var stackManager: ActiveStackManager?
     @State private var streakManager: HabitStreakManager?
-    @StateObject private var focusManager = FocusSessionManager()
+    @StateObject private var focusManager = FocusSessionManager.shared
     @State private var selectedDomain: Domain?
+    @State private var selectedTask: ProjectTask?
     
     @State private var navigationPath = NavigationPath()
     
@@ -34,17 +35,31 @@ struct CommandCenterView: View {
                         VStack(spacing: isCompact ? 12 : 16) {
                             // Compact header (removed redundant hero section)
                             headerRow(isCompact: isCompact)
+
+                            // Active focus session indicator
+                            focusSessionSection
                             
                             // Life balance radar - primary focus
                             radarSection(isCompact: isCompact)
                             
                             // Active stack management
                             if let stackManager = stackManager {
-                                ActiveStackSection(stackManager: stackManager) { project in
-                                    if let domain = project.domain {
-                                        selectedDomain = domain
+                                ActiveStackSection(
+                                    stackManager: stackManager,
+                                    focusManager: focusManager,
+                                    onProjectTap: { project in
+                                        if let domain = project.domain {
+                                            selectedDomain = domain
+                                        }
+                                    },
+                                    onTaskTap: { task in
+                                        selectedTask = task
+                                    },
+                                    onTaskFocus: { task in
+                                        focusManager.startSession(type: .focus, task: task, modelContext: modelContext)
+                                        showFocusSession = true
                                     }
-                                }
+                                )
                             }
                             
                             // Habit streak tracking
@@ -81,6 +96,9 @@ struct CommandCenterView: View {
         // Sheets
         .sheet(isPresented: $showFocusSession) {
             FocusSessionView(manager: focusManager)
+        }
+        .sheet(item: $selectedTask) { task in
+            SimpleTaskEditSheet(task: task, selectedDate: task.scheduledDate ?? Date())
         }
         .sheet(isPresented: $showQuickEntry) {
             QuickEntryView()
@@ -216,18 +234,11 @@ struct CommandCenterView: View {
         }
     }
     
-    // MARK: - Radar Section
+    // MARK: - Life Balance Section
     
     private func radarSection(isCompact: Bool) -> some View {
-        let chartSize: CGFloat = isCompact ? 180 : 220
-        let domainData = domains.prefix(5).map { domain in
-            RadarDataPoint(
-                label: domain.name,
-                value: domain.progress,
-                color: domain.type.accentColor
-            )
-        }
-        let hasData = !domainData.isEmpty
+        let visibleDomains = Array(domains.prefix(6))
+        let hasData = !visibleDomains.isEmpty
         
         return VStack(alignment: .leading, spacing: AppSpacing.sm) {
             // Section header
@@ -240,32 +251,29 @@ struct CommandCenterView: View {
                 Spacer()
                 
                 if !isCompact {
-                    Text("Track progress across dimensions")
+                    Text("Progress across your domains")
                         .font(AppTypography.caption2)
                         .foregroundStyle(AppColors.textTertiary)
                 }
             }
             
-            // Radar chart - centered
-            HStack {
-                Spacer()
-                if hasData {
-                    RadarChartView(
-                        dataPoints: domainData,
-                        size: chartSize
-                    )
-                } else {
-                    VStack(spacing: 8) {
-                        Image(systemName: "circle.grid.cross")
-                            .font(.system(size: 28))
-                            .foregroundStyle(AppColors.textTertiary)
-                        Text("Add a domain to see your radar")
-                            .font(AppTypography.caption)
-                            .foregroundStyle(AppColors.textSecondary)
+            if hasData {
+                VStack(spacing: AppSpacing.sm) {
+                    ForEach(visibleDomains) { domain in
+                        domainProgressRow(domain: domain)
                     }
-                    .frame(width: chartSize, height: chartSize)
                 }
-                Spacer()
+            } else {
+                VStack(spacing: 8) {
+                    Image(systemName: "chart.bar.doc.horizontal")
+                        .font(.system(size: 28))
+                        .foregroundStyle(AppColors.textTertiary)
+                    Text("Add a domain to see progress")
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColors.textSecondary)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, AppSpacing.md)
             }
         }
         .padding(AppSpacing.md)
@@ -283,6 +291,107 @@ struct CommandCenterView: View {
                 )
         )
         .frame(maxWidth: .infinity)
+    }
+
+    // MARK: - Focus Session Section
+
+    @ViewBuilder
+    private var focusSessionSection: some View {
+        if focusManager.isActive {
+            let isPaused = focusManager.isPaused
+            let accent = focusManager.sessionType.color
+            VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                HStack(alignment: .center, spacing: 10) {
+                    ZStack {
+                        Circle()
+                            .fill(accent.opacity(0.15))
+                            .frame(width: 36, height: 36)
+                        Image(systemName: focusManager.sessionType.icon)
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(accent)
+                    }
+                    
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(focusManager.activeTaskTitle?.isEmpty == false ? "Focused Task" : "Focus Session")
+                            .font(AppTypography.caption2)
+                            .foregroundStyle(AppColors.textTertiary)
+                        
+                        Text(focusManager.activeTaskTitle ?? focusManager.sessionType.rawValue)
+                            .font(AppTypography.subheadline)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(AppColors.textPrimary)
+                            .lineLimit(2)
+                    }
+                    
+                    Spacer()
+                    
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Text(focusManager.formattedTime)
+                            .font(.system(size: 18, weight: .bold, design: .rounded))
+                            .foregroundStyle(AppColors.textPrimary)
+                            .monospacedDigit()
+                        
+                        if isPaused {
+                            Text("Paused")
+                                .font(AppTypography.caption2)
+                                .foregroundStyle(AppColors.textTertiary)
+                        }
+                    }
+                }
+                
+                ProgressView(value: focusManager.progress)
+                    .tint(accent)
+            }
+            .padding(AppSpacing.md)
+            .background(
+                RoundedRectangle(cornerRadius: AppRadius.lg)
+                    .fill(colorScheme == .dark
+                        ? AppColors.surface.opacity(0.28)
+                        : Color.white.opacity(0.95)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AppRadius.lg)
+                            .stroke(accent.opacity(0.35), lineWidth: 1)
+                    )
+                    .shadow(
+                        color: accent.opacity(colorScheme == .dark ? 0.2 : 0.12),
+                        radius: 10, x: 0, y: 4
+                    )
+            )
+            .onTapGesture {
+                showFocusSession = true
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Focus session, \(focusManager.activeTaskTitle ?? focusManager.sessionType.rawValue)")
+        }
+    }
+
+    private func domainProgressRow(domain: Domain) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(domain.type.accentColor)
+                        .frame(width: 8, height: 8)
+                    
+                    Text(domain.name)
+                        .font(AppTypography.footnote)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(AppColors.textPrimary)
+                        .lineLimit(1)
+                }
+                
+                Spacer()
+                
+                Text("\(Int(domain.progress * 100))%")
+                    .font(AppTypography.caption2)
+                    .foregroundStyle(AppColors.textSecondary)
+            }
+            
+            ProgressView(value: max(0, min(domain.progress, 1.0)))
+                .tint(domain.type.accentColor)
+                .scaleEffect(x: 1, y: 1.4, anchor: .center)
+        }
     }
     
     // MARK: - Bottom Sections (Side by Side on Wide Screens)
@@ -575,6 +684,7 @@ struct DomainMetricCard: View {
                 // Progress bar - using ProgressView for consistency
                 ProgressView(value: max(0, min(domain.progress, 1.0)))
                     .tint(domain.type.accentColor)
+                    .scaleEffect(x: 1, y: 1.4, anchor: .center)
             }
         }
         .buttonStyle(.plain)

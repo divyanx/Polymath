@@ -1694,6 +1694,7 @@ struct AddScheduledTaskSheet: View {
             task.scheduledStartTime = startTime
             task.scheduledEndTime = Calendar.current.date(byAdding: .minute, value: duration, to: startTime)
         }
+        task.estimatedMinutes = duration
         task.project = selectedProject
         if let projectDomain = selectedProject?.domain {
             task.domain = projectDomain

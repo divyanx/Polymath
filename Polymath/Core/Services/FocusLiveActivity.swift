@@ -24,7 +24,11 @@ private extension FocusLiveActivityManager {
                 sessionName: state.sessionName,
                 endDate: state.endDate,
                 remainingSeconds: state.remainingSeconds,
-                isPaused: state.isPaused
+                totalSeconds: state.totalSeconds,
+                isPaused: state.isPaused,
+                taskTitle: state.taskTitle,
+                focusedMinutes: state.focusedMinutes,
+                expectedMinutes: state.expectedMinutes
             )
             let content = ActivityContent(state: contentState, staleDate: nil)
             

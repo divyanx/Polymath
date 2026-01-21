@@ -8,6 +8,7 @@ struct PolymathWidgetBundle: WidgetBundle {
         PolymathSummaryWidget()
         PolymathMomentumWidget()
         PolymathHabitsWidget()
+        PolymathActiveFocusWidget()
         #if os(iOS)
         if #available(iOS 16.2, *) {
             PolymathFocusLiveActivityWidget()
