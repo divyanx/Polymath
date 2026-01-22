@@ -990,11 +990,7 @@ struct ProjectCard: View {
             }
         }
         .padding(AppSpacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.md)
-                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.26) : Color.white)
-                .shadow(color: colorScheme == .light ? Color.black.opacity(0.08) : Color.clear, radius: 8, x: 0, y: 2)
-        )
+        .elevatedCard(cornerRadius: AppRadius.md, accent: accentColor)
         .overlay(
             RoundedRectangle(cornerRadius: AppRadius.md)
                 .stroke(

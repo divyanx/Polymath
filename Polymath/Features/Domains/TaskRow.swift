@@ -90,7 +90,7 @@ struct TaskRow: View {
             }
         }
         .padding(AppSpacing.md)
-        .background(taskCardBackground)
+        .elevatedCard(cornerRadius: AppRadius.md, accent: accentColor)
         .overlay(
             RoundedRectangle(cornerRadius: AppRadius.md)
                 .stroke(
@@ -164,29 +164,4 @@ struct TaskRow: View {
         }
     }
 
-    @ViewBuilder
-    private var taskCardBackground: some View {
-        let radius = AppRadius.md
-        RoundedRectangle(cornerRadius: radius)
-            .fill(colorScheme == .dark ? AppColors.surface.opacity(0.32) : Color.white)
-            .overlay(
-                RoundedRectangle(cornerRadius: radius)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                accentColor.opacity(colorScheme == .dark ? 0.12 : 0.08),
-                                Color.clear
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-            )
-            .shadow(
-                color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear,
-                radius: 6,
-                x: 0,
-                y: 2
-            )
-    }
 }

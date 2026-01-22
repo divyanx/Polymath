@@ -178,15 +178,7 @@ struct ProjectDetailView: View {
             }
         }
         .padding()
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.3) : Color.white)
-                .overlay(
-                    RoundedRectangle(cornerRadius: AppRadius.lg)
-                        .stroke(accentColor.opacity(0.15), lineWidth: 1)
-                )
-                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
-        )
+        .elevatedCard(cornerRadius: AppRadius.lg, accent: accentColor)
     }
     
     private var tasksSection: some View {

@@ -59,7 +59,7 @@ struct ActiveProjectCard: View {
 
     private var backgroundFill: Color {
         colorScheme == .dark
-            ? (isHovered ? AppColors.surface.opacity(0.45) : AppColors.surface.opacity(0.32))
+            ? (isHovered ? AppColors.surface.opacity(0.56) : AppColors.surface.opacity(0.46))
             : Color.white
     }
 
@@ -78,6 +78,25 @@ struct ActiveProjectCard: View {
     private var cardBackground: some View {
         RoundedRectangle(cornerRadius: AppRadius.lg)
             .fill(backgroundFill)
+            .overlay(
+                RoundedRectangle(cornerRadius: AppRadius.lg)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                accentColor.opacity(colorScheme == .dark ? 0.12 : 0.08),
+                                Color.clear
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            )
+            .shadow(
+                color: colorScheme == .dark ? Color.black.opacity(0.35) : Color.black.opacity(0.08),
+                radius: colorScheme == .dark ? 14 : 10,
+                x: 0,
+                y: colorScheme == .dark ? 8 : 4
+            )
             .overlay(
                 RoundedRectangle(cornerRadius: AppRadius.lg)
                     .stroke(isFocusActive ? focusStrokeColor : borderStrokeColor, lineWidth: focusStrokeWidth)
@@ -208,7 +227,7 @@ struct ActiveTaskCard: View {
 
     private var baseFill: Color {
         colorScheme == .dark
-            ? (isHovered ? AppColors.surface.opacity(0.48) : AppColors.surface.opacity(0.32))
+            ? (isHovered ? AppColors.surface.opacity(0.58) : AppColors.surface.opacity(0.46))
             : Color.white
     }
 
@@ -301,6 +320,25 @@ struct ActiveTaskCard: View {
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(baseFill)
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppRadius.lg)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    accentColor.opacity(colorScheme == .dark ? 0.12 : 0.08),
+                                    Color.clear
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                )
+                .shadow(
+                    color: colorScheme == .dark ? Color.black.opacity(0.35) : Color.black.opacity(0.08),
+                    radius: colorScheme == .dark ? 14 : 10,
+                    x: 0,
+                    y: colorScheme == .dark ? 8 : 4
+                )
                 .overlay(
                     RoundedRectangle(cornerRadius: AppRadius.lg)
                         .stroke(
