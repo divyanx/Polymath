@@ -898,6 +898,7 @@ struct SimpleTaskEditSheet: View {
                     actionButtons
                         .padding(.bottom, 24)
                 }
+                .padding(.top, AppSpacing.md)
             }
         }
         .background(AppColors.background)
@@ -963,7 +964,8 @@ struct SimpleTaskEditSheet: View {
             .buttonStyle(.plain)
         }
         .padding(.horizontal, AppSpacing.md)
-        .padding(.vertical, AppSpacing.sm)
+        .padding(.top, AppSpacing.md)
+        .padding(.bottom, AppSpacing.sm)
     }
     
     private var taskHeader: some View {

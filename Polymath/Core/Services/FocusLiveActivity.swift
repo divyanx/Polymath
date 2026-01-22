@@ -21,6 +21,7 @@ private extension FocusLiveActivityManager {
             guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
             
             let contentState = FocusLiveActivityAttributes.ContentState(
+                phase: state.phase,
                 sessionName: state.sessionName,
                 endDate: state.endDate,
                 remainingSeconds: state.remainingSeconds,
@@ -28,7 +29,8 @@ private extension FocusLiveActivityManager {
                 isPaused: state.isPaused,
                 taskTitle: state.taskTitle,
                 focusedMinutes: state.focusedMinutes,
-                expectedMinutes: state.expectedMinutes
+                expectedMinutes: state.expectedMinutes,
+                lastUpdatedAt: state.lastUpdatedAt
             )
             let content = ActivityContent(state: contentState, staleDate: nil)
             

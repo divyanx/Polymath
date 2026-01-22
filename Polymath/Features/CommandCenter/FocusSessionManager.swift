@@ -17,12 +17,13 @@ final class FocusSessionManager: ObservableObject {
     @Published var activeTaskFocusedMinutes: Int = 0
     
     private var timer: Timer?
-    private var actionTimer: Timer?
     private var startDate: Date?
     private var focusSegmentStart: Date?
     private var accumulatedFocusSeconds: Int = 0
     private var activeTask: ProjectTask?
     private var activeTaskContext: ModelContext?
+    private var lastLiveActivitySync: Date = .distantPast
+    private var isReconcilingLiveActivity = false
     
     enum SessionType: String, CaseIterable {
         case focus = "Focus"
@@ -69,8 +70,6 @@ final class FocusSessionManager: ObservableObject {
     func startSession(type: SessionType = .focus, task: ProjectTask? = nil, modelContext: ModelContext? = nil) {
         timer?.invalidate()
         timer = nil
-        actionTimer?.invalidate()
-        actionTimer = nil
         if let task {
             setActiveTask(task, modelContext: modelContext)
         }
@@ -93,17 +92,12 @@ final class FocusSessionManager: ObservableObject {
     func pause() {
         isPaused = true
         recordFocusSegment()
-        timer?.invalidate()
-        timer = nil
         NotificationService.shared.cancelFocusSessionNotifications()
         updateLiveActivity(isPaused: true)
-        startActionTimer()
     }
     
     func resume() {
         isPaused = false
-        actionTimer?.invalidate()
-        actionTimer = nil
         if sessionType == .focus {
             focusSegmentStart = Date()
         }
@@ -117,8 +111,6 @@ final class FocusSessionManager: ObservableObject {
         }
         timer?.invalidate()
         timer = nil
-        actionTimer?.invalidate()
-        actionTimer = nil
         isActive = false
         isPaused = false
         remainingSeconds = sessionType.duration
@@ -135,28 +127,21 @@ final class FocusSessionManager: ObservableObject {
     }
     
     private func startTimer() {
+        if timer != nil { return }
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             guard let self else { return }
             Task { @MainActor in
                 self.tick()
             }
         }
-    }
-
-    private func startActionTimer() {
-        actionTimer?.invalidate()
-        actionTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            guard let self else { return }
-            Task { @MainActor in
-                _ = self.handlePendingActionIfNeeded()
-            }
-        }
+        timer?.tolerance = 0.2
     }
     
     private func tick() {
-        if handlePendingActionIfNeeded() {
+        if reconcileLiveActivityState() {
             return
         }
+        guard isPaused == false else { return }
         guard remainingSeconds > 0 else {
             completeSession()
             return
@@ -167,8 +152,6 @@ final class FocusSessionManager: ObservableObject {
     private func completeSession() {
         timer?.invalidate()
         timer = nil
-        actionTimer?.invalidate()
-        actionTimer = nil
         NotificationService.shared.cancelFocusSessionNotifications()
         
         if sessionType == .focus {
@@ -209,7 +192,10 @@ final class FocusSessionManager: ObservableObject {
         let taskTitle = sessionType == .focus ? activeTaskTitle : nil
         let focusedMinutes = sessionType == .focus ? activeTaskFocusedMinutes : 0
         let expectedMinutes = sessionType == .focus ? activeTaskExpectedMinutes : nil
+        let phase: FocusLiveActivityPhase = isPaused ? .paused : .running
+        let lastUpdatedAt = Date()
         let state = FocusLiveActivityState(
+            phase: phase,
             sessionName: sessionType.rawValue,
             endDate: endDate,
             remainingSeconds: remainingSeconds,
@@ -217,12 +203,14 @@ final class FocusSessionManager: ObservableObject {
             isPaused: isPaused,
             taskTitle: taskTitle,
             focusedMinutes: focusedMinutes,
-            expectedMinutes: expectedMinutes
+            expectedMinutes: expectedMinutes,
+            lastUpdatedAt: lastUpdatedAt
         )
         FocusLiveActivityManager.startOrUpdate(state: state)
         syncFocusWidgetState(isPaused: isPaused)
 #if canImport(ActivityKit) && canImport(AppIntents) && os(iOS) && !targetEnvironment(macCatalyst)
         let storedState = FocusLiveActivityAttributes.ContentState(
+            phase: phase,
             sessionName: state.sessionName,
             endDate: state.endDate,
             remainingSeconds: state.remainingSeconds,
@@ -230,7 +218,8 @@ final class FocusSessionManager: ObservableObject {
             isPaused: state.isPaused,
             taskTitle: state.taskTitle,
             focusedMinutes: state.focusedMinutes,
-            expectedMinutes: state.expectedMinutes
+            expectedMinutes: state.expectedMinutes,
+            lastUpdatedAt: lastUpdatedAt
         )
         FocusLiveActivityStore.saveState(storedState)
 #endif
@@ -316,33 +305,39 @@ final class FocusSessionManager: ObservableObject {
         WidgetDataStore.saveFocusState(state)
     }
 
-    private func handlePendingActionIfNeeded() -> Bool {
+    @discardableResult
+    private func reconcileLiveActivityState() -> Bool {
 #if canImport(ActivityKit) && canImport(AppIntents) && os(iOS) && !targetEnvironment(macCatalyst)
-        guard let action = FocusLiveActivityStore.consumeAction() else { return false }
-        switch action {
-        case .pause:
-            guard isActive, !isPaused else { return true }
+        guard isReconcilingLiveActivity == false else { return false }
+        guard let stored = FocusLiveActivityStore.loadState() else { return false }
+        guard stored.lastUpdatedAt > lastLiveActivitySync else { return false }
+        lastLiveActivitySync = stored.lastUpdatedAt
+        isReconcilingLiveActivity = true
+        defer { isReconcilingLiveActivity = false }
+        switch stored.phase {
+        case .paused:
+            guard isActive, isPaused == false else { return false }
+            remainingSeconds = stored.remainingSeconds
             pause()
             return true
-        case .resume:
-            guard isActive, isPaused else { return true }
+        case .running:
+            guard isActive, isPaused else { return false }
+            remainingSeconds = stored.remainingSeconds
             resume()
             return true
-        case .end:
+        case .ended:
             if isActive {
                 stop()
-            } else {
-                FocusLiveActivityManager.end()
-                FocusLiveActivityStore.clearState()
+                return true
             }
-            return true
+            return false
         }
 #else
         return false
 #endif
     }
 
-    func processPendingLiveActivityAction() {
-        _ = handlePendingActionIfNeeded()
+    func processLiveActivityStateIfNeeded() {
+        _ = reconcileLiveActivityState()
     }
 }

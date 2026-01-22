@@ -217,6 +217,7 @@ struct ProjectDetailView: View {
                             task: task,
                             accentColor: accentColor,
                             isFocusActive: focusManager.isActive && focusManager.activeTaskID == task.id,
+                            showOriginTag: false,
                             onToggleCompletion: { toggleTaskCompletion(task) },
                             onStartFocus: task.isCompleted ? nil : {
                                 focusManager.startSession(type: .focus, task: task, modelContext: modelContext)

@@ -4,6 +4,7 @@ struct TaskRow: View {
     let task: ProjectTask
     let accentColor: Color
     var isFocusActive: Bool = false
+    var showOriginTag: Bool = true
     var onToggleCompletion: (() -> Void)? = nil
     var onStartFocus: (() -> Void)? = nil
     @Environment(\.colorScheme) private var colorScheme
@@ -32,12 +33,15 @@ struct TaskRow: View {
                     .lineLimit(2)
                 
                 HStack(spacing: 8) {
-                    if let project = task.project {
-                        pill(text: project.title, systemImage: "folder")
-                    } else if let domain = task.domain {
-                        pill(text: domain.name, systemImage: "target")
-                    } else {
-                        pill(text: "Standalone", systemImage: "circle.dotted")
+                    if showOriginTag {
+                        if let project = task.project {
+                            pill(text: "Project Task", systemImage: "folder")
+                            pill(text: project.title, systemImage: "folder.fill")
+                        } else if task.domain != nil {
+                            pill(text: "Domain Task", systemImage: "target")
+                        } else {
+                            pill(text: "Standalone", systemImage: "circle.dotted")
+                        }
                     }
                     
                     if task.recurrence != .none {
@@ -86,10 +90,7 @@ struct TaskRow: View {
             }
         }
         .padding(AppSpacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.md)
-                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.2) : Color.white)
-        )
+        .background(taskCardBackground)
         .overlay(
             RoundedRectangle(cornerRadius: AppRadius.md)
                 .stroke(
@@ -115,6 +116,9 @@ struct TaskRow: View {
         HStack(spacing: 4) {
             Image(systemName: systemImage)
             Text(text)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .minimumScaleFactor(0.9)
         }
         .font(AppTypography.caption2)
         .padding(.horizontal, 8)
@@ -136,7 +140,7 @@ struct TaskRow: View {
         .padding(.vertical, 4)
         .background(
             Capsule()
-                .fill(AppColors.surface.opacity(colorScheme == .dark ? 0.35 : 0.2))
+                .fill(AppColors.surface.opacity(colorScheme == .dark ? 0.3 : 0.18))
         )
         .foregroundStyle(AppColors.textSecondary)
     }
@@ -158,5 +162,31 @@ struct TaskRow: View {
         withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) {
             pulse = true
         }
+    }
+
+    @ViewBuilder
+    private var taskCardBackground: some View {
+        let radius = AppRadius.md
+        RoundedRectangle(cornerRadius: radius)
+            .fill(colorScheme == .dark ? AppColors.surface.opacity(0.32) : Color.white)
+            .overlay(
+                RoundedRectangle(cornerRadius: radius)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                accentColor.opacity(colorScheme == .dark ? 0.12 : 0.08),
+                                Color.clear
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            )
+            .shadow(
+                color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear,
+                radius: 6,
+                x: 0,
+                y: 2
+            )
     }
 }

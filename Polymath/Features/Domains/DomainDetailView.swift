@@ -9,7 +9,7 @@ struct DomainDetailView: View {
 #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 #endif
-    @Query private var allTasks: [ProjectTask]
+    @Namespace private var taskFilterNamespace
     @State private var selectedTab: DomainTab = .projects
     
     private var initialTab: DomainTab {
@@ -26,6 +26,7 @@ struct DomainDetailView: View {
     @State private var taskToDelete: ProjectTask?
     @StateObject private var focusManager = FocusSessionManager.shared
     @State private var showFocusSession = false
+    @State private var taskFilter: TaskFilter = .all
     
     // Delete state
     @State private var projectToDelete: Project?
@@ -54,6 +55,14 @@ struct DomainDetailView: View {
                 return [.projects, .habits, .tasks]
             }
         }
+    }
+
+    enum TaskFilter: String, CaseIterable, Identifiable {
+        case all = "All"
+        case domain = "Domain"
+        case project = "Projects"
+
+        var id: String { rawValue }
     }
     
     var body: some View {
@@ -522,8 +531,17 @@ struct DomainDetailView: View {
                     subtitle: "Create tasks for this domain or its projects"
                 )
             } else {
+                taskFilterBar
+
+                if filteredDomainTasks.isEmpty {
+                    emptyTabView(
+                        icon: "line.3.horizontal.decrease.circle",
+                        title: "No Tasks in This Filter",
+                        subtitle: "Try a different filter to see other tasks"
+                    )
+                } else {
                 ResponsiveTaskList(
-                    tasks: domainTasks,
+                    tasks: filteredDomainTasks,
                     accentColor: domain.type.accentColor,
                     activeTaskID: focusManager.activeTaskID,
                     isFocusRunning: focusManager.isActive,
@@ -541,6 +559,7 @@ struct DomainDetailView: View {
                         showFocusSession = true
                     }
                 )
+                }
             }
         }
         .padding(AppSpacing.lg)
@@ -670,17 +689,74 @@ private extension DomainDetailView {
     }
     
     var domainTasks: [ProjectTask] {
-        let domainId = domain.id
-        return allTasks.filter { task in
-            if let projectDomain = task.project?.domain?.id, projectDomain == domainId { return true }
-            if let taskDomain = task.domain?.id, taskDomain == domainId { return true }
-            return false
-        }
-        .sorted { (a, b) in
+        let directTasks = domain.tasks ?? []
+        let projectTasks = (domain.projects ?? []).flatMap { $0.tasks ?? [] }
+        let mergedTasks = directTasks + projectTasks
+        let uniqueTasks = Dictionary(grouping: mergedTasks, by: \.id)
+            .compactMap { $0.value.first }
+        return uniqueTasks.sorted { (a, b) in
             let aDate = a.scheduledDate ?? Date.distantFuture
             let bDate = b.scheduledDate ?? Date.distantFuture
             return aDate < bDate
         }
+    }
+
+    var filteredDomainTasks: [ProjectTask] {
+        switch taskFilter {
+        case .all:
+            return domainTasks
+        case .domain:
+            return domainTasks.filter { $0.project == nil }
+        case .project:
+            return domainTasks.filter { $0.project != nil }
+        }
+    }
+
+    @ViewBuilder
+    private var taskFilterBar: some View {
+        HStack(spacing: 6) {
+            ForEach(TaskFilter.allCases) { filter in
+                taskFilterButton(filter)
+            }
+        }
+        .padding(6)
+        .background(
+            RoundedRectangle(cornerRadius: 18)
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.35) : Color.white)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18)
+                        .stroke(domain.type.accentColor.opacity(colorScheme == .dark ? 0.28 : 0.2), lineWidth: 1)
+                )
+        )
+    }
+
+    private func taskFilterButton(_ filter: TaskFilter) -> some View {
+        let isSelected = taskFilter == filter
+        return Button {
+            withAnimation(.spring(response: 0.28, dampingFraction: 0.9)) {
+                taskFilter = filter
+            }
+        } label: {
+            ZStack {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 14)
+                        .fill(domain.type.accentColor.opacity(colorScheme == .dark ? 0.32 : 0.2))
+                        .matchedGeometryEffect(id: "taskFilterSelection", in: taskFilterNamespace)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14)
+                                .stroke(domain.type.accentColor.opacity(0.45), lineWidth: 1)
+                        )
+                }
+                Text(filter.rawValue)
+                    .font(AppTypography.caption)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(isSelected ? AppColors.textPrimary : AppColors.textSecondary)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 14))
+        }
+        .buttonStyle(.plain)
     }
 
     private func moveProjectContentsToDomain(_ project: Project) {
@@ -982,9 +1058,9 @@ private struct ResponsiveTaskList: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     
     var body: some View {
-        #if os(iOS)
-        if horizontalSizeClass == .compact {
-            List(tasks) { task in
+#if os(iOS)
+        LazyVStack(spacing: AppSpacing.sm) {
+            ForEach(tasks) { task in
                 TaskRow(
                     task: task,
                     accentColor: accentColor,
@@ -994,39 +1070,16 @@ private struct ResponsiveTaskList: View {
                 )
                     .contentShape(Rectangle())
                     .onTapGesture { onTap(task) }
-                    .swipeActions {
+                    .contextMenu {
                         if let onDelete {
                             Button(role: .destructive) {
                                 onDelete(task)
                             } label: {
-                                Label("Delete", systemImage: "trash")
+                                Label("Delete Task", systemImage: "trash")
                             }
                         }
                     }
-            }
-            .listStyle(.plain)
-        } else {
-            LazyVStack(spacing: AppSpacing.sm) {
-                ForEach(tasks) { task in
-                    TaskRow(
-                        task: task,
-                        accentColor: accentColor,
-                        isFocusActive: isActiveTask(task),
-                        onToggleCompletion: { onToggleCompletion?(task) },
-                        onStartFocus: task.isCompleted ? nil : { onStartFocus?(task) }
-                    )
-                        .onTapGesture { onTap(task) }
-                        .contextMenu {
-                            if let onDelete {
-                                Button(role: .destructive) {
-                                    onDelete(task)
-                                } label: {
-                                    Label("Delete Task", systemImage: "trash")
-                                }
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         #else

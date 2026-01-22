@@ -42,7 +42,7 @@ struct RootView: View {
             WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
 #endif
 #if os(iOS)
-            FocusSessionManager.shared.processPendingLiveActivityAction()
+            FocusSessionManager.shared.processLiveActivityStateIfNeeded()
 #endif
 #if os(iOS)
             applyMinimumWindowSizeIfNeeded()
@@ -51,7 +51,7 @@ struct RootView: View {
 #if os(iOS)
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
-                FocusSessionManager.shared.processPendingLiveActivityAction()
+                FocusSessionManager.shared.processLiveActivityStateIfNeeded()
             }
         }
 #endif
