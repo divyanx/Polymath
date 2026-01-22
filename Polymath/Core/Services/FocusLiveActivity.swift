@@ -39,7 +39,7 @@ private extension FocusLiveActivityManager {
                 return
             }
             
-            let attributes = FocusLiveActivityAttributes(appName: "Polymath")
+            let attributes = FocusLiveActivityAttributes(appName: "Polymath: Think. Plan. Do.")
             do {
                 _ = try Activity.request(
                     attributes: attributes,

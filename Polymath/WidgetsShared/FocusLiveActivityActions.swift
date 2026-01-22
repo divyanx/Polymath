@@ -4,7 +4,7 @@ import AppIntents
 import Foundation
 
 enum FocusLiveActivityStore {
-    private static let appGroupID = "group.com.divyanx.Polymath"
+    private static let appGroupID = "group.life.polymaths.Polymath"
     private static let stateKey = "focus.liveActivity.state"
 
     static func saveState(_ state: FocusLiveActivityAttributes.ContentState) {

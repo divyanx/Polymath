@@ -20,6 +20,13 @@ struct PolymathApp: App {
     private static let useScreenshotData = false
     // Toggle to nuke the existing local store and re-seed sample/screenshot data
     static let resetSampleDataOnLaunch = false
+    private static let allowSampleDataInBuild: Bool = {
+        #if DEBUG
+        return true
+        #else
+        return false
+        #endif
+    }()
     
     // CloudKit on for release (iCloud-only sync). Keep debug off to avoid simulator lag:
     // Target → Signing & Capabilities → + iCloud → Check CloudKit → Add Container
@@ -28,7 +35,7 @@ struct PolymathApp: App {
         return false
         #else
         #if DEBUG
-        return false
+        return true
         #else
         return true
         #endif
@@ -78,7 +85,8 @@ struct PolymathApp: App {
         WindowGroup {
             ThemedRootView(
                 container: modelContainer,
-                useDevelopmentData: Self.useDevelopmentData || Self.useScreenshotData
+                useDevelopmentData: Self.allowSampleDataInBuild
+                    && (Self.useDevelopmentData || Self.useScreenshotData)
             )
             #if os(macOS)
             .frame(minWidth: 1000, minHeight: 700)
@@ -100,6 +108,7 @@ struct PolymathApp: App {
     
     @MainActor
     static func populateSampleDataIfNeeded(container: ModelContainer) {
+        guard allowSampleDataInBuild else { return }
         let context = container.mainContext
         
         // Check if data already exists
@@ -240,6 +249,7 @@ extension PolymathApp {
     /// Only runs when `useDevelopmentData` is true.
     @MainActor
     static func resetSampleData(container: ModelContainer) {
+        guard allowSampleDataInBuild else { return }
         let context = container.mainContext
         
         func deleteAll<T: PersistentModel>(_ type: T.Type) {

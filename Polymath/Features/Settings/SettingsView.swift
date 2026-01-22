@@ -438,29 +438,55 @@ struct SettingsView: View {
                     
                     Divider().overlay(AppColors.divider)
                     
-                    VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: AppSpacing.md) {
                         Text("Reminder Times")
                             .font(.system(size: 13, weight: .medium))
                             .foregroundStyle(AppColors.textSecondary)
                         
-                        DatePicker("Daily Summary", selection: dailySummaryBinding, displayedComponents: .hourAndMinute)
-                            .font(.system(size: 13))
-                        
-                        DatePicker("Habit Check-In", selection: habitReminderBinding, displayedComponents: .hourAndMinute)
-                            .font(.system(size: 13))
-                        
-                        DatePicker("Weekly Summary", selection: weeklySummaryBinding, displayedComponents: .hourAndMinute)
-                            .font(.system(size: 13))
-                        
-                        Picker("Weekly Summary Day", selection: $weeklySummaryWeekday) {
-                            ForEach(1...7, id: \.self) { day in
-                                Text(Calendar.current.weekdaySymbols[day - 1]).tag(day)
-                            }
+                        reminderRow("Daily Summary") {
+                            DatePicker(
+                                "",
+                                selection: dailySummaryBinding,
+                                displayedComponents: .hourAndMinute
+                            )
+                            .labelsHidden()
                         }
-                        .font(.system(size: 13))
                         
-                        Stepper("Due Soon Lead: \(dueSoonLeadMinutes) min", value: $dueSoonLeadMinutes, in: 15...240, step: 15)
-                            .font(.system(size: 13))
+                        reminderRow("Habit Check-In") {
+                            DatePicker(
+                                "",
+                                selection: habitReminderBinding,
+                                displayedComponents: .hourAndMinute
+                            )
+                            .labelsHidden()
+                        }
+                        
+                        reminderRow("Weekly Summary") {
+                            DatePicker(
+                                "",
+                                selection: weeklySummaryBinding,
+                                displayedComponents: .hourAndMinute
+                            )
+                            .labelsHidden()
+                        }
+                        
+                        reminderRow("Weekly Summary Day") {
+                            Picker("", selection: $weeklySummaryWeekday) {
+                                ForEach(1...7, id: \.self) { day in
+                                    Text(Calendar.current.weekdaySymbols[day - 1]).tag(day)
+                                }
+                            }
+                            .labelsHidden()
+                        }
+                        
+                        reminderRow("Due Soon Lead") {
+                            Stepper(
+                                "\(dueSoonLeadMinutes) min",
+                                value: $dueSoonLeadMinutes,
+                                in: 15...240,
+                                step: 15
+                            )
+                        }
                     }
                     .padding(.horizontal, AppSpacing.md)
                     .padding(.vertical, AppSpacing.sm)
@@ -580,6 +606,20 @@ struct SettingsView: View {
 
     private func scheduleNotificationUpdates() {
         NotificationCoordinator.shared.rescheduleAll(debounce: true)
+    }
+
+    private func reminderRow<Content: View>(
+        _ title: String,
+        @ViewBuilder trailing: () -> Content
+    ) -> some View {
+        HStack(spacing: AppSpacing.sm) {
+            Text(title)
+                .foregroundStyle(AppColors.textPrimary)
+            Spacer()
+            trailing()
+        }
+        .font(.system(size: 13))
+        .padding(.vertical, AppSpacing.xs)
     }
 
     private func timeBinding(_ minutes: Binding<Int>) -> Binding<Date> {

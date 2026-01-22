@@ -6,7 +6,7 @@
 	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.com.divyanx.Polymath</string>
+		<string>group.life.polymaths.Polymath</string>
 	</array>
 </dict>
 </plist>

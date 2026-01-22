@@ -47,7 +47,7 @@ struct FocusWidgetState: Codable {
 }
 
 enum WidgetDataStore {
-    static let appGroupID = "group.com.divyanx.Polymath"
+    static let appGroupID = "group.life.polymaths.Polymath"
     private static let summaryKey = "widget.summary"
     private static let focusKey = "widget.focus"
     private static var pendingWorkItem: DispatchWorkItem?
