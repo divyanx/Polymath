@@ -9,6 +9,9 @@ import AppKit
 
 @main
 struct PolymathApp: App {
+#if os(iOS)
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+#endif
     let modelContainer: ModelContainer
     #if os(iOS)
     private let notificationDelegate = AppNotificationDelegate()

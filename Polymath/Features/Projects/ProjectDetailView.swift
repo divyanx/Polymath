@@ -212,7 +212,9 @@ struct ProjectDetailView: View {
                             showOriginTag: false,
                             onToggleCompletion: { toggleTaskCompletion(task) },
                             onStartFocus: task.isCompleted ? nil : {
-                                focusManager.startSession(type: .focus, task: task, modelContext: modelContext)
+                                focusManager.setActiveTask(task, modelContext: modelContext)
+                                focusManager.sessionType = .focus
+                                focusManager.previewDuration(minutes: FocusDurationDefaults.minutes(for: .focus))
                                 showFocusSession = true
                             }
                         )

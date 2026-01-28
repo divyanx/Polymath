@@ -120,6 +120,7 @@ enum FocusLiveActivityIntentHandler {
                 remainingSeconds: remaining,
                 totalSeconds: current.totalSeconds,
                 isPaused: true,
+                isCancellable: current.isCancellable,
                 taskTitle: current.taskTitle,
                 focusedMinutes: current.focusedMinutes,
                 expectedMinutes: current.expectedMinutes,
@@ -139,6 +140,7 @@ enum FocusLiveActivityIntentHandler {
                 remainingSeconds: remaining,
                 totalSeconds: current.totalSeconds,
                 isPaused: false,
+                isCancellable: current.isCancellable,
                 taskTitle: current.taskTitle,
                 focusedMinutes: current.focusedMinutes,
                 expectedMinutes: current.expectedMinutes,
@@ -149,6 +151,7 @@ enum FocusLiveActivityIntentHandler {
             }
             FocusLiveActivityStore.saveState(updated)
         case .end:
+            guard current.isCancellable else { return }
             let updated = FocusLiveActivityAttributes.ContentState(
                 phase: .ended,
                 sessionName: current.sessionName,
@@ -156,6 +159,7 @@ enum FocusLiveActivityIntentHandler {
                 remainingSeconds: 0,
                 totalSeconds: current.totalSeconds,
                 isPaused: false,
+                isCancellable: current.isCancellable,
                 taskTitle: current.taskTitle,
                 focusedMinutes: current.focusedMinutes,
                 expectedMinutes: current.expectedMinutes,

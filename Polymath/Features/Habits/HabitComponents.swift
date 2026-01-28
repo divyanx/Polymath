@@ -9,16 +9,8 @@ struct HabitCheckRow: View {
     var onEdit: (() -> Void)? = nil
     var onDelete: (() -> Void)? = nil
     
-    @State private var isCompleted: Bool
-    
-    init(habit: Habit, onEdit: (() -> Void)? = nil, onDelete: (() -> Void)? = nil) {
-        self.habit = habit
-        self.onEdit = onEdit
-        self.onDelete = onDelete
-        self._isCompleted = State(initialValue: habit.isCompletedToday)
-    }
-    
     var body: some View {
+        let isCompleted = habit.isCompletedToday
         HStack(spacing: AppSpacing.md) {
             // Completion button
             Button {
@@ -137,28 +129,21 @@ struct HabitCheckRow: View {
     }
     
     private func toggleCompletion() {
+        let wasCompleted = habit.isCompletedToday
         withAnimation(.spring(response: 0.3)) {
-            isCompleted.toggle()
-        }
-        
-        if isCompleted {
-            // Log completion
             let repository = HabitRepository(modelContext: modelContext)
-            try? repository.logCompletion(for: habit)
-            
-            // Haptic feedback
-            #if os(iOS)
-            let generator = UINotificationFeedbackGenerator()
-            generator.notificationOccurred(.success)
-            #endif
-        } else {
-            // Remove today's completion
-            if let todayCompletion = (habit.completions ?? []).first(where: { Calendar.current.isDateInToday($0.completedAt) }) {
-                modelContext.delete(todayCompletion)
-                try? modelContext.save()
-                WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
+            if wasCompleted {
+                try? repository.removeCompletion(for: habit)
+            } else {
+                try? repository.logCompletion(for: habit)
             }
         }
+        
+        // Haptic feedback
+        #if os(iOS)
+        let generator = UINotificationFeedbackGenerator()
+        generator.notificationOccurred(wasCompleted ? .warning : .success)
+        #endif
     }
 }
 

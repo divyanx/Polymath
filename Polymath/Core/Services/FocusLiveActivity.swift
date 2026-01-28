@@ -27,6 +27,7 @@ private extension FocusLiveActivityManager {
                 remainingSeconds: state.remainingSeconds,
                 totalSeconds: state.totalSeconds,
                 isPaused: state.isPaused,
+                isCancellable: state.isCancellable,
                 taskTitle: state.taskTitle,
                 focusedMinutes: state.focusedMinutes,
                 expectedMinutes: state.expectedMinutes,
@@ -39,7 +40,7 @@ private extension FocusLiveActivityManager {
                 return
             }
             
-            let attributes = FocusLiveActivityAttributes(appName: "Polymath: Think. Plan. Do.")
+            let attributes = FocusLiveActivityAttributes(appName: "Polymath")
             do {
                 _ = try Activity.request(
                     attributes: attributes,

@@ -87,7 +87,7 @@ private struct FocusLiveActivityView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
 
-                Text(state.isPaused ? "Session paused" : "Deep focus running")
+                Text(state.isPaused ? "Session paused" : (state.isCancellable ? "Deep focus running" : "Locked focus running"))
                     .font(.caption2)
                     .foregroundStyle(.white.opacity(0.7))
                     .lineLimit(1)
@@ -119,11 +119,21 @@ private struct FocusLiveActivityView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
 
-            Text(state.isPaused ? "Session paused" : "Deep focus running")
+            Text(state.isPaused ? "Session paused" : (state.isCancellable ? "Deep focus running" : "Locked focus running"))
                 .font(.caption)
                 .foregroundStyle(.white.opacity(0.7))
                 .lineLimit(1)
                 .minimumScaleFactor(0.9)
+            
+            if state.isCancellable == false {
+                HStack(spacing: 6) {
+                    Image(systemName: "lock.fill")
+                        .font(.caption2.weight(.semibold))
+                    Text("Locked to keep you in flow")
+                        .font(.caption2)
+                }
+                .foregroundStyle(.white.opacity(0.65))
+            }
         }
     }
 
@@ -175,11 +185,13 @@ private struct FocusLiveActivityView: View {
     @ViewBuilder
     private func actionButton(title: String, systemImage: String, style: FocusLiveActivityActionPill.Style, size: FocusLiveActivityActionPill.Size) -> some View {
         if #available(iOS 17.0, *) {
-            if title == "End" {
+            if title == "End" && state.isCancellable {
                 Button(intent: FocusEndIntent(activityID: activityID)) {
                     FocusLiveActivityActionPill(title: title, systemImage: systemImage, style: style, size: size)
                 }
                 .buttonStyle(.plain)
+            } else if title == "End" {
+                FocusLiveActivityActionPill(title: "Locked", systemImage: "lock.fill", style: style, size: size)
             } else if state.isPaused {
                 Button(intent: FocusResumeIntent(activityID: activityID)) {
                     FocusLiveActivityActionPill(title: title, systemImage: systemImage, style: style, size: size)
@@ -199,11 +211,13 @@ private struct FocusLiveActivityView: View {
     @ViewBuilder
     private func compactActionButton(title: String, systemImage: String, style: FocusLiveActivityActionPill.Style) -> some View {
         if #available(iOS 17.0, *) {
-            if title == "End" {
+            if title == "End" && state.isCancellable {
                 Button(intent: FocusEndIntent(activityID: activityID)) {
                     FocusLiveActivityIconButton(systemImage: systemImage, style: style)
                 }
                 .buttonStyle(.plain)
+            } else if title == "End" {
+                FocusLiveActivityIconButton(systemImage: "lock.fill", style: style)
             } else if state.isPaused {
                 Button(intent: FocusResumeIntent(activityID: activityID)) {
                     FocusLiveActivityIconButton(systemImage: systemImage, style: style)

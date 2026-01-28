@@ -15,6 +15,7 @@ struct InteractiveRadarChartView: View {
                 size: size,
                 animate: false
             )
+            .allowsHitTesting(false)
             
             // Tappable overlay points
             ForEach(Array(dataPoints.enumerated()), id: \.element.id) { index, point in
@@ -27,10 +28,23 @@ struct InteractiveRadarChartView: View {
                     .contentShape(Circle())
                     .position(position)
                     .onTapGesture {
-                        withAnimation(.spring(response: 0.3)) {
-                            selectedPoint = point
-                        }
-                        onPointTapped?(point)
+                        select(point: point)
+                    }
+            }
+            
+            // Tappable label areas (larger hit targets around the text)
+            ForEach(Array(dataPoints.enumerated()), id: \.element.id) { index, point in
+                let angle = angleForIndex(index) - 90
+                let position = pointOnCircle(angle: angle, radius: labelRadius)
+                let hitWidth = max(90, CGFloat(point.label.count) * 8)
+                
+                Rectangle()
+                    .fill(Color.clear)
+                    .frame(width: hitWidth, height: 44)
+                    .contentShape(Rectangle())
+                    .position(position)
+                    .onTapGesture {
+                        select(point: point)
                     }
             }
             
@@ -45,6 +59,7 @@ struct InteractiveRadarChartView: View {
                         .frame(width: 20, height: 20)
                         .position(position)
                         .transition(.scale.combined(with: .opacity))
+                        .allowsHitTesting(false)
                 }
             }
         }
@@ -57,9 +72,17 @@ struct InteractiveRadarChartView: View {
     }
     
     private var center: CGPoint { CGPoint(x: size / 2, y: size / 2) }
+    private var labelRadius: CGFloat { size / 2 - 10 }
     
     private func angleForIndex(_ index: Int) -> Double {
         Double(index) * (360.0 / Double(dataPoints.count))
+    }
+    
+    private func select(point: RadarDataPoint) {
+        withAnimation(.spring(response: 0.3)) {
+            selectedPoint = point
+        }
+        onPointTapped?(point)
     }
     
     private func pointOnCircle(angle: Double, radius: CGFloat) -> CGPoint {

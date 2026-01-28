@@ -323,9 +323,8 @@ struct UnscheduledTaskCard: View {
         .onTapGesture {
             onTap()
         }
-        // TEMPORARILY DISABLED draggable on iOS - expensive
-        #if os(macOS)
-        .draggable(task.id.uuidString) {
+        #if os(macOS) || os(iOS)
+        .draggable(TaskTransferable(taskID: task.id)) {
             Text(task.title)
                 .font(AppTypography.subheadline)
                 .padding(8)
@@ -564,9 +563,7 @@ struct TimelineHourRow: View {
                     .frame(height: 1)
             }
             .contentShape(Rectangle())
-        // TEMPORARILY DISABLED dropDestination on iOS - it's VERY expensive
-        // TODO: Re-enable with lazy loading or on-demand setup
-        #if os(macOS)
+        #if os(macOS) || os(iOS)
             .dropDestination(for: TaskTransferable.self) { items, _ in
                 guard let item = items.first else { return false }
                 HapticsManager.shared.play(.dragDrop)
@@ -699,8 +696,7 @@ struct CompactTaskBlock: View {
     }
     
     var body: some View {
-        // TEMPORARILY DISABLED draggable on iOS - expensive to set up
-        #if os(macOS)
+        #if os(macOS) || os(iOS)
         taskContent
             .draggable(TaskTransferable(taskID: task.id)) {
                 DispatchQueue.main.async {
@@ -856,6 +852,7 @@ struct SimpleTaskEditSheet: View {
     @State private var showDeleteConfirmation = false
     @State private var selectedContext: ContextTag = .shallow
     @State private var selectedPriority: Priority = .medium
+    @State private var showFocusSession = false
     
     private let taskEditLog = OSLog(subsystem: "com.polymath.app", category: "TaskEdit")
     
@@ -935,6 +932,9 @@ struct SimpleTaskEditSheet: View {
         #endif
         .safeAreaInset(edge: .bottom) {
             Color.clear.frame(height: 12)
+        }
+        .sheet(isPresented: $showFocusSession) {
+            FocusSessionView(manager: focusManager)
         }
     }
 
@@ -1171,8 +1171,10 @@ struct SimpleTaskEditSheet: View {
         VStack(spacing: 12) {
             if task.isCompleted == false {
                 Button {
-                    focusManager.startSession(type: .focus, task: task, modelContext: modelContext)
-                    dismiss()
+                    focusManager.setActiveTask(task, modelContext: modelContext)
+                    focusManager.sessionType = .focus
+                    focusManager.previewDuration(minutes: FocusDurationDefaults.minutes(for: .focus))
+                    showFocusSession = true
                 } label: {
                     Label("Start Focus", systemImage: "timer")
                         .font(.system(size: 15, weight: .medium))

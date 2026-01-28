@@ -8,6 +8,7 @@ import UIKit
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
     @AppStorage("selectedTab") private var selectedTabRaw: String = AppTab.commandCenter.rawValue
+    @State private var selectedTabState: AppTab = .commandCenter
     @State private var showOnboarding = false
     @State private var sidebarSelection: SidebarSelection?
 #if os(iOS)
@@ -33,6 +34,7 @@ struct RootView: View {
             
         }
         .onAppear {
+            selectedTabState = AppTab(rawValue: selectedTabRaw) ?? .commandCenter
             checkFirstLaunch()
 #if os(iOS) || os(macOS)
             NotificationService.shared.registerDefaults()
@@ -40,6 +42,11 @@ struct RootView: View {
             NotificationCoordinator.shared.rescheduleAll(debounce: true)
             WidgetDataStore.registerDefaults()
             WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
+#endif
+#if os(iOS)
+            if SyncManager.isCloudKitEnabled {
+                RemoteNotificationRegistrar.registerIfNeeded()
+            }
 #endif
 #if os(iOS)
             FocusSessionManager.shared.processLiveActivityStateIfNeeded()
@@ -58,6 +65,11 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave, object: modelContext)) { _ in
             NotificationCoordinator.shared.rescheduleAll(debounce: true)
             WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
+        }
+        .onChange(of: selectedTabRaw) { _, newValue in
+            if let tab = AppTab(rawValue: newValue), tab != selectedTabState {
+                selectedTabState = tab
+            }
         }
         .sheet(isPresented: $showOnboarding) {
             OnboardingView(isPresented: $showOnboarding)
@@ -166,13 +178,16 @@ struct RootView: View {
     
     private var selectedTabBinding: Binding<AppTab> {
         Binding(
-            get: { AppTab(rawValue: selectedTabRaw) ?? .commandCenter },
-            set: { newValue in selectedTabRaw = newValue.rawValue }
+            get: { selectedTabState },
+            set: { newValue in
+                selectedTabState = newValue
+                selectedTabRaw = newValue.rawValue
+            }
         )
     }
     
     private var selectedTab: AppTab {
-        AppTab(rawValue: selectedTabRaw) ?? .commandCenter
+        selectedTabState
     }
     
     private func checkFirstLaunch() {

@@ -1307,62 +1307,61 @@ struct ScheduleTaskRow: View {
                 .frame(width: 8, height: 8)
             
             // Task content card - tappable
-            Button {
-                onTap?()
-            } label: {
-                HStack {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(task.title)
-                            .font(.system(size: 15, weight: .medium))
-                            .foregroundStyle(task.isCompleted ? AppColors.textTertiary : AppColors.textPrimary)
-                            .strikethrough(task.isCompleted)
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(task.title)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(task.isCompleted ? AppColors.textTertiary : AppColors.textPrimary)
+                        .strikethrough(task.isCompleted)
+                        .lineLimit(1)
+                    
+                    if let project = task.project {
+                        Text(project.title)
+                            .font(.system(size: 11))
+                            .foregroundStyle(AppColors.textTertiary)
                             .lineLimit(1)
-                        
-                        if let project = task.project {
-                            Text(project.title)
-                                .font(.system(size: 11))
-                                .foregroundStyle(AppColors.textTertiary)
-                                .lineLimit(1)
-                        }
                     }
-                    
-                    Spacer(minLength: 8)
-                    
-                    // Complete button
-                    Button {
-                        toggleComplete()
-                    } label: {
-                        Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
-                            .font(.system(size: 22))
-                            .foregroundStyle(task.isCompleted 
-                                ? AppColors.success 
-                                : (colorScheme == .dark ? AppColors.textTertiary : Color.gray.opacity(0.4))
-                            )
-                    }
-                    .buttonStyle(.plain)
                 }
-                .padding(.horizontal, AppSpacing.md)
-                .padding(.vertical, AppSpacing.sm)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    RoundedRectangle(cornerRadius: AppRadius.md)
-                        .fill(colorScheme == .dark 
-                            ? (task.isCompleted 
-                                ? AppColors.success.opacity(0.12) 
-                                : Color.white.opacity(0.06))
-                            : (task.isCompleted 
-                                ? AppColors.success.opacity(0.08) 
-                                : Color.white)
+                
+                Spacer(minLength: 8)
+                
+                // Complete button
+                Button {
+                    toggleComplete()
+                } label: {
+                    Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: 22))
+                        .foregroundStyle(task.isCompleted 
+                            ? AppColors.success 
+                            : (colorScheme == .dark ? AppColors.textTertiary : Color.gray.opacity(0.4))
                         )
-                        .shadow(
-                            color: colorScheme == .dark 
-                                ? Color.black.opacity(0.3) 
-                                : Color.black.opacity(0.06),
-                            radius: 6, x: 0, y: 2
-                        )
-                )
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
+            .padding(.horizontal, AppSpacing.md)
+            .padding(.vertical, AppSpacing.sm)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: AppRadius.md)
+                    .fill(colorScheme == .dark 
+                        ? (task.isCompleted 
+                            ? AppColors.success.opacity(0.12) 
+                            : Color.white.opacity(0.06))
+                        : (task.isCompleted 
+                            ? AppColors.success.opacity(0.08) 
+                            : Color.white)
+                    )
+                    .shadow(
+                        color: colorScheme == .dark 
+                            ? Color.black.opacity(0.3) 
+                            : Color.black.opacity(0.06),
+                        radius: 6, x: 0, y: 2
+                    )
+            )
+            .contentShape(Rectangle())
+            .onTapGesture {
+                onTap?()
+            }
         }
         .padding(.vertical, 2)
     }
@@ -1472,10 +1471,7 @@ struct TodayHabitRow: View {
     }
     
     private func toggleHabitCompletion() {
-        // Check completion status once (cache the result)
-        let calendar = Calendar.current
-        let todayCompletion = (habit.completions ?? []).first { calendar.isDateInToday($0.completedAt) }
-        let wasCompleted = todayCompletion != nil
+        let wasCompleted = habit.isCompletedToday
         
         // Play haptic IMMEDIATELY (before any DB work)
         if wasCompleted {
@@ -1484,24 +1480,12 @@ struct TodayHabitRow: View {
             HapticsManager.shared.play(.habitComplete)
         }
         
-        // Do database work outside animation block
+        let repository = HabitRepository(modelContext: modelContext)
         if wasCompleted {
-            if let completion = todayCompletion {
-                modelContext.delete(completion)
-                habit.currentStreak = max(0, habit.currentStreak - 1)
-            }
+            try? repository.removeCompletion(for: habit)
         } else {
-            let completion = HabitCompletion()
-            completion.habit = habit
-            modelContext.insert(completion)
-            habit.currentStreak += 1
-            if habit.currentStreak > habit.bestStreak {
-                habit.bestStreak = habit.currentStreak
-            }
+            try? repository.logCompletion(for: habit)
         }
-        
-        try? modelContext.save()
-        WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
         onChange?()
     }
 }

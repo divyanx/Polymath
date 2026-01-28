@@ -8,12 +8,16 @@ enum NotificationSettingKeys {
     static let notificationsTasksEnabled = "notificationsTasksEnabled"
     static let notificationsHabitsEnabled = "notificationsHabitsEnabled"
     static let notificationsSummariesEnabled = "notificationsSummariesEnabled"
+    static let notificationsDailyAgendaEnabled = "notificationsDailyAgendaEnabled"
+    static let notificationsTaskRiskEnabled = "notificationsTaskRiskEnabled"
     static let notificationsLiveActivitiesEnabled = "notificationsLiveActivitiesEnabled"
     static let notificationsQuietHoursEnabled = "notificationsQuietHoursEnabled"
     static let notificationsQuietHoursStartMinutes = "notificationsQuietHoursStartMinutes"
     static let notificationsQuietHoursEndMinutes = "notificationsQuietHoursEndMinutes"
     static let notificationsAllowTimeSensitiveDuringQuietHours = "notificationsAllowTimeSensitiveDuringQuietHours"
     static let notificationsDueSoonLeadMinutes = "notificationsDueSoonLeadMinutes"
+    static let notificationsDailyAgendaMinutes = "notificationsDailyAgendaMinutes"
+    static let notificationsTaskRiskMinutes = "notificationsTaskRiskMinutes"
     static let notificationsDailySummaryMinutes = "notificationsDailySummaryMinutes"
     static let notificationsWeeklySummaryMinutes = "notificationsWeeklySummaryMinutes"
     static let notificationsWeeklySummaryWeekday = "notificationsWeeklySummaryWeekday"
@@ -28,12 +32,16 @@ struct NotificationPreferences {
             NotificationSettingKeys.notificationsTasksEnabled: true,
             NotificationSettingKeys.notificationsHabitsEnabled: true,
             NotificationSettingKeys.notificationsSummariesEnabled: true,
+            NotificationSettingKeys.notificationsDailyAgendaEnabled: true,
+            NotificationSettingKeys.notificationsTaskRiskEnabled: true,
             NotificationSettingKeys.notificationsLiveActivitiesEnabled: true,
             NotificationSettingKeys.notificationsQuietHoursEnabled: true,
             NotificationSettingKeys.notificationsQuietHoursStartMinutes: 22 * 60,
             NotificationSettingKeys.notificationsQuietHoursEndMinutes: 7 * 60,
             NotificationSettingKeys.notificationsAllowTimeSensitiveDuringQuietHours: true,
             NotificationSettingKeys.notificationsDueSoonLeadMinutes: 60,
+            NotificationSettingKeys.notificationsDailyAgendaMinutes: 8 * 60 + 30,
+            NotificationSettingKeys.notificationsTaskRiskMinutes: 15 * 60 + 30,
             NotificationSettingKeys.notificationsDailySummaryMinutes: 9 * 60,
             NotificationSettingKeys.notificationsWeeklySummaryMinutes: 10 * 60,
             NotificationSettingKeys.notificationsWeeklySummaryWeekday: 2, // Monday
@@ -60,6 +68,14 @@ struct NotificationPreferences {
     static var summariesEnabled: Bool {
         UserDefaults.standard.bool(forKey: NotificationSettingKeys.notificationsSummariesEnabled)
     }
+
+    static var dailyAgendaEnabled: Bool {
+        UserDefaults.standard.bool(forKey: NotificationSettingKeys.notificationsDailyAgendaEnabled)
+    }
+
+    static var taskRiskEnabled: Bool {
+        UserDefaults.standard.bool(forKey: NotificationSettingKeys.notificationsTaskRiskEnabled)
+    }
     
     static var liveActivitiesEnabled: Bool {
         UserDefaults.standard.bool(forKey: NotificationSettingKeys.notificationsLiveActivitiesEnabled)
@@ -84,6 +100,14 @@ struct NotificationPreferences {
     static var dueSoonLeadMinutes: Int {
         UserDefaults.standard.integer(forKey: NotificationSettingKeys.notificationsDueSoonLeadMinutes)
     }
+
+    static var dailyAgendaMinutes: Int {
+        UserDefaults.standard.integer(forKey: NotificationSettingKeys.notificationsDailyAgendaMinutes)
+    }
+
+    static var taskRiskMinutes: Int {
+        UserDefaults.standard.integer(forKey: NotificationSettingKeys.notificationsTaskRiskMinutes)
+    }
     
     static var dailySummaryMinutes: Int {
         UserDefaults.standard.integer(forKey: NotificationSettingKeys.notificationsDailySummaryMinutes)
@@ -105,7 +129,9 @@ struct NotificationPreferences {
 enum NotificationIdentifiers {
     static let focusEnd = "focus.session.end"
     static let habitReminder = "habits.daily.reminder"
+    static let dailyAgenda = "summary.daily.agenda"
     static let dailySummary = "summary.daily"
+    static let tasksAtRisk = "summary.tasks.risk"
     static let weeklySummary = "summary.weekly"
     static let taskPrefix = "task."
     
@@ -175,11 +201,13 @@ final class NotificationService {
         center.removePendingNotificationRequests(withIdentifiers: [NotificationIdentifiers.focusEnd])
     }
     
-    func rescheduleAll(taskCandidates: [ProjectTask], hasActiveHabits: Bool) {
+    func rescheduleAll(taskCandidates: [ProjectTask], habitCandidates: [Habit]) {
         guard NotificationPreferences.notificationsEnabled else {
             removePendingRequests(withPrefixes: [
                 NotificationIdentifiers.taskPrefix,
                 NotificationIdentifiers.habitReminder,
+                NotificationIdentifiers.dailyAgenda,
+                NotificationIdentifiers.tasksAtRisk,
                 NotificationIdentifiers.dailySummary,
                 NotificationIdentifiers.weeklySummary
             ])
@@ -187,8 +215,10 @@ final class NotificationService {
         }
         
         scheduleTaskNotifications(tasks: taskCandidates)
-        scheduleHabitReminder(hasActiveHabits: hasActiveHabits)
-        scheduleDailySummary()
+        scheduleHabitReminder(hasActiveHabits: habitCandidates.isEmpty == false)
+        scheduleDailyAgenda(tasks: taskCandidates, habits: habitCandidates)
+        scheduleTaskRiskSummary(tasks: taskCandidates)
+        scheduleDailySummary(tasks: taskCandidates, habits: habitCandidates)
         scheduleWeeklySummary()
     }
     
@@ -254,14 +284,62 @@ final class NotificationService {
         center.add(request)
     }
     
-    func scheduleDailySummary() {
+    func scheduleDailyAgenda(tasks: [ProjectTask], habits: [Habit]) {
+        center.removePendingNotificationRequests(withIdentifiers: [NotificationIdentifiers.dailyAgenda])
+        guard NotificationPreferences.dailyAgendaEnabled else { return }
+        
+        let contentData = dailyAgendaContent(tasks: tasks, habits: habits)
+        guard contentData.body.isEmpty == false else { return }
+        
+        let minutes = adjustedTimeMinutes(NotificationPreferences.dailyAgendaMinutes, allowDuringQuietHours: false)
+        let content = UNMutableNotificationContent()
+        content.title = contentData.title
+        content.body = contentData.body
+        content.sound = .default
+        
+        let trigger = UNCalendarNotificationTrigger(
+            dateMatching: dateComponentsForTime(minutes: minutes),
+            repeats: true
+        )
+        
+        let request = UNNotificationRequest(identifier: NotificationIdentifiers.dailyAgenda, content: content, trigger: trigger)
+        center.add(request)
+    }
+    
+    func scheduleTaskRiskSummary(tasks: [ProjectTask]) {
+        center.removePendingNotificationRequests(withIdentifiers: [NotificationIdentifiers.tasksAtRisk])
+        guard NotificationPreferences.taskRiskEnabled else { return }
+        
+        let contentData = taskRiskContent(tasks: tasks)
+        guard contentData.body.isEmpty == false else { return }
+        
+        let minutes = adjustedTimeMinutes(NotificationPreferences.taskRiskMinutes, allowDuringQuietHours: false)
+        let content = UNMutableNotificationContent()
+        content.title = contentData.title
+        content.body = contentData.body
+        content.sound = .default
+        if #available(iOS 15.0, *) {
+            content.interruptionLevel = .timeSensitive
+        }
+        
+        let trigger = UNCalendarNotificationTrigger(
+            dateMatching: dateComponentsForTime(minutes: minutes),
+            repeats: true
+        )
+        
+        let request = UNNotificationRequest(identifier: NotificationIdentifiers.tasksAtRisk, content: content, trigger: trigger)
+        center.add(request)
+    }
+    
+    func scheduleDailySummary(tasks: [ProjectTask], habits: [Habit]) {
         center.removePendingNotificationRequests(withIdentifiers: [NotificationIdentifiers.dailySummary])
         guard NotificationPreferences.summariesEnabled else { return }
         
+        let contentData = dailySummaryContent(tasks: tasks, habits: habits)
         let minutes = adjustedTimeMinutes(NotificationPreferences.dailySummaryMinutes, allowDuringQuietHours: false)
         let content = UNMutableNotificationContent()
-        content.title = "Daily Summary"
-        content.body = "Review today’s priorities and set your focus."
+        content.title = contentData.title
+        content.body = contentData.body
         content.sound = .default
         
         let trigger = UNCalendarNotificationTrigger(
@@ -388,6 +466,182 @@ final class NotificationService {
         
         return nextDate
     }
+
+    private struct NotificationContentData {
+        let title: String
+        let body: String
+    }
+    
+    private func dailyAgendaContent(tasks: [ProjectTask], habits: [Habit]) -> NotificationContentData {
+        let todayTasks = tasksForToday(from: tasks)
+        let tasksCompleted = todayTasks.filter(\.isCompleted).count
+        let tasksTotal = todayTasks.count
+        
+        let activeHabits = habits.filter { $0.isActive }
+        let habitsCompleted = activeHabits.filter { $0.isCompletedToday }.count
+        let habitsTotal = activeHabits.count
+        
+        if tasksTotal == 0 && habitsTotal == 0 {
+            return NotificationContentData(
+                title: "Daily Agenda",
+                body: "No tasks or habits set yet. Add your first priority."
+            )
+        }
+        
+        var pieces: [String] = []
+        if tasksTotal > 0 {
+            pieces.append("\(tasksCompleted)/\(tasksTotal) tasks")
+        }
+        if habitsTotal > 0 {
+            pieces.append("\(habitsCompleted)/\(habitsTotal) habits")
+        }
+        
+        let nextTasks = todayTasks
+            .filter { $0.isCompleted == false }
+            .sorted { taskSortKey($0) < taskSortKey($1) }
+        let nextTitles = taskTitles(from: nextTasks, limit: 2)
+        
+        let statusLine = pieces.joined(separator: ", ")
+        if let nextTitles {
+            return NotificationContentData(
+                title: "Daily Agenda",
+                body: "\(statusLine). Next: \(nextTitles)."
+            )
+        }
+        
+        return NotificationContentData(
+            title: "Daily Agenda",
+            body: "\(statusLine)."
+        )
+    }
+    
+    private func taskRiskContent(tasks: [ProjectTask]) -> NotificationContentData {
+        let now = Date()
+        let calendar = Calendar.current
+        let nextDay = calendar.date(byAdding: .hour, value: 24, to: now) ?? now
+        
+        var overdue: [ProjectTask] = []
+        var dueSoon: [ProjectTask] = []
+        var lateStart: [ProjectTask] = []
+        
+        for task in tasks where task.isCompleted == false {
+            if task.isOverdue {
+                overdue.append(task)
+                continue
+            }
+            
+            if let dueDate = task.dueDate, dueDate <= nextDay {
+                dueSoon.append(task)
+                continue
+            }
+            
+            if let start = task.scheduledStartTime, start < now, calendar.isDateInToday(start) {
+                lateStart.append(task)
+            }
+        }
+        
+        let totalRisk = overdue.count + dueSoon.count + lateStart.count
+        guard totalRisk > 0 else {
+            return NotificationContentData(title: "", body: "")
+        }
+        
+        var parts: [String] = []
+        if overdue.isEmpty == false { parts.append("\(overdue.count) overdue") }
+        if dueSoon.isEmpty == false { parts.append("\(dueSoon.count) due soon") }
+        if lateStart.isEmpty == false { parts.append("\(lateStart.count) late start") }
+        
+        var uniqueTasks: [ProjectTask] = []
+        var seen = Set<UUID>()
+        for task in overdue + dueSoon + lateStart {
+            if seen.insert(task.id).inserted {
+                uniqueTasks.append(task)
+            }
+        }
+        let topTitles = taskTitles(from: uniqueTasks, limit: 2)
+        let summaryLine = parts.joined(separator: ", ")
+        
+        if let topTitles {
+            return NotificationContentData(
+                title: "Tasks at Risk",
+                body: "\(summaryLine). Top: \(topTitles)."
+            )
+        }
+        
+        return NotificationContentData(
+            title: "Tasks at Risk",
+            body: "\(summaryLine)."
+        )
+    }
+    
+    private func dailySummaryContent(tasks: [ProjectTask], habits: [Habit]) -> NotificationContentData {
+        let todayTasks = tasksForToday(from: tasks)
+        let tasksCompleted = todayTasks.filter(\.isCompleted).count
+        let tasksTotal = todayTasks.count
+        
+        let activeHabits = habits.filter { $0.isActive }
+        let habitsCompleted = activeHabits.filter { $0.isCompletedToday }.count
+        let habitsTotal = activeHabits.count
+        
+        if tasksTotal == 0 && habitsTotal == 0 {
+            return NotificationContentData(
+                title: "Daily Summary",
+                body: "Wrap up your day and set one priority for tomorrow."
+            )
+        }
+        
+        var lines: [String] = []
+        if tasksTotal > 0 {
+            lines.append("\(tasksCompleted)/\(tasksTotal) tasks")
+        }
+        if habitsTotal > 0 {
+            lines.append("\(habitsCompleted)/\(habitsTotal) habits")
+        }
+        
+        let statusLine = lines.joined(separator: ", ")
+        return NotificationContentData(
+            title: "Daily Summary",
+            body: "\(statusLine). Plan one thing for tomorrow."
+        )
+    }
+    
+    private func tasksForToday(from tasks: [ProjectTask]) -> [ProjectTask] {
+        let calendar = Calendar.current
+        return tasks.filter { task in
+            if let scheduledDate = task.scheduledDate, calendar.isDateInToday(scheduledDate) {
+                return true
+            }
+            if let scheduledStart = task.scheduledStartTime, calendar.isDateInToday(scheduledStart) {
+                return true
+            }
+            if let dueDate = task.dueDate, calendar.isDateInToday(dueDate) {
+                return true
+            }
+            if task.isOverdue {
+                return true
+            }
+            return false
+        }
+    }
+    
+    private func taskSortKey(_ task: ProjectTask) -> Date {
+        if let start = task.scheduledStartTime {
+            return start
+        }
+        if let scheduledDate = task.scheduledDate {
+            return scheduledDate
+        }
+        if let dueDate = task.dueDate {
+            return dueDate
+        }
+        return Date.distantFuture
+    }
+    
+    private func taskTitles(from tasks: [ProjectTask], limit: Int) -> String? {
+        let titles = tasks.prefix(limit).map { $0.title.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { $0.isEmpty == false }
+        guard titles.isEmpty == false else { return nil }
+        return titles.joined(separator: ", ")
+    }
 }
 
 @MainActor
@@ -411,11 +665,7 @@ final class NotificationCoordinator {
             }
             guard let context = modelContext else { return }
             
-            let taskDescriptor = FetchDescriptor<ProjectTask>(
-                predicate: #Predicate { task in
-                    task.isCompleted == false
-                }
-            )
+            let taskDescriptor = FetchDescriptor<ProjectTask>()
             let habitDescriptor = FetchDescriptor<Habit>(
                 predicate: #Predicate { habit in
                     habit.isActive == true
@@ -425,7 +675,7 @@ final class NotificationCoordinator {
             let tasks = (try? context.fetch(taskDescriptor)) ?? []
             let habits = (try? context.fetch(habitDescriptor)) ?? []
             
-            NotificationService.shared.rescheduleAll(taskCandidates: tasks, hasActiveHabits: habits.isEmpty == false)
+            NotificationService.shared.rescheduleAll(taskCandidates: tasks, habitCandidates: habits)
         }
     }
 }

@@ -3,6 +3,8 @@ import SwiftUI
 struct FocusSessionView: View {
     @ObservedObject var manager: FocusSessionManager
     @Environment(\.dismiss) private var dismiss
+    @State private var selectedDurationMinutes = FocusDurationDefaults.minutes(for: .focus)
+    @State private var selectedCancellable = FocusDurationDefaults.cancellableDefault
     
     var body: some View {
         VStack(spacing: AppSpacing.xl) {
@@ -101,62 +103,102 @@ struct FocusSessionView: View {
         .padding(AppSpacing.xl)
         .frame(minWidth: 320, minHeight: 450)
         .background(AppColors.background)
+        .onAppear {
+            syncDurationSelection(for: manager.sessionType)
+            syncCancellableSelection()
+        }
+        .onChange(of: manager.sessionType) { _, newValue in
+            syncDurationSelection(for: newValue)
+        }
+        .onChange(of: selectedDurationMinutes) { _, newValue in
+            manager.previewDuration(minutes: newValue)
+        }
     }
     
     private var activeControls: some View {
-        HStack(spacing: AppSpacing.lg) {
-            // Stop button
-            Button {
-                manager.stop()
-            } label: {
-                Image(systemName: "stop.fill")
-                    .font(.title2)
-                    .foregroundStyle(AppColors.error)
-                    .frame(width: 50, height: 50)
-                    .background(
-                        Circle()
-                            .fill(AppColors.error.opacity(0.15))
-                    )
-            }
-            .buttonStyle(.plain)
-            .help("Stop session")
-            
-            // Pause/Resume button
-            Button {
-                if manager.isPaused {
-                    manager.resume()
+        VStack(spacing: AppSpacing.md) {
+            HStack(spacing: AppSpacing.lg) {
+                if manager.isCancellable {
+                    Button {
+                        manager.stop()
+                    } label: {
+                        Image(systemName: "stop.fill")
+                            .font(.title2)
+                            .foregroundStyle(AppColors.error)
+                            .frame(width: 50, height: 50)
+                            .background(
+                                Circle()
+                                    .fill(AppColors.error.opacity(0.15))
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .help("Stop session")
                 } else {
-                    manager.pause()
+                    Image(systemName: "lock.fill")
+                        .font(.title2)
+                        .foregroundStyle(AppColors.textTertiary)
+                        .frame(width: 50, height: 50)
+                        .background(
+                            Circle()
+                                .fill(AppColors.surface.opacity(0.5))
+                        )
+                        .accessibilityLabel("Cancel disabled")
                 }
-            } label: {
-                Image(systemName: manager.isPaused ? "play.fill" : "pause.fill")
-                    .font(.title)
-                    .foregroundStyle(.white)
-                    .frame(width: 70, height: 70)
-                    .background(
-                        Circle()
-                            .fill(manager.sessionType.color)
-                    )
+                
+                // Pause/Resume button
+                Button {
+                    if manager.isPaused {
+                        manager.resume()
+                    } else {
+                        manager.pause()
+                    }
+                } label: {
+                    Image(systemName: manager.isPaused ? "play.fill" : "pause.fill")
+                        .font(.title)
+                        .foregroundStyle(.white)
+                        .frame(width: 70, height: 70)
+                        .background(
+                            Circle()
+                                .fill(manager.sessionType.color)
+                        )
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(.space, modifiers: [])
+                .help(manager.isPaused ? "Resume (Space)" : "Pause (Space)")
+                
+                if manager.isCancellable {
+                    Button {
+                        manager.skip()
+                    } label: {
+                        Image(systemName: "forward.fill")
+                            .font(.title2)
+                            .foregroundStyle(AppColors.textSecondary)
+                            .frame(width: 50, height: 50)
+                            .background(
+                                Circle()
+                                    .fill(AppColors.surface.opacity(0.5))
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .help("Skip to next session")
+                } else {
+                    Image(systemName: "lock.fill")
+                        .font(.title2)
+                        .foregroundStyle(AppColors.textTertiary)
+                        .frame(width: 50, height: 50)
+                        .background(
+                            Circle()
+                                .fill(AppColors.surface.opacity(0.5))
+                        )
+                        .accessibilityLabel("Skip disabled")
+                }
             }
-            .buttonStyle(.plain)
-            .keyboardShortcut(.space, modifiers: [])
-            .help(manager.isPaused ? "Resume (Space)" : "Pause (Space)")
             
-            // Skip button
-            Button {
-                manager.skip()
-            } label: {
-                Image(systemName: "forward.fill")
-                    .font(.title2)
+            if manager.isCancellable == false {
+                Text("Locked session to reduce context switching")
+                    .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textSecondary)
-                    .frame(width: 50, height: 50)
-                    .background(
-                        Circle()
-                            .fill(AppColors.surface.opacity(0.5))
-                    )
             }
-            .buttonStyle(.plain)
-            .help("Skip to next session")
         }
     }
     
@@ -167,7 +209,6 @@ struct FocusSessionView: View {
                 ForEach(FocusSessionManager.SessionType.allCases, id: \.self) { type in
                     Button {
                         manager.sessionType = type
-                        manager.remainingSeconds = type.duration
                     } label: {
                         Text(type.rawValue)
                             .font(.system(size: 12, weight: .medium))
@@ -183,9 +224,16 @@ struct FocusSessionView: View {
                 }
             }
             
+            durationSelector
+            cancellableSelector
+            
             // Start button
             Button {
-                manager.startSession(type: manager.sessionType)
+                manager.startSession(
+                    type: manager.sessionType,
+                    durationMinutes: selectedDurationMinutes,
+                    cancellable: selectedCancellable
+                )
             } label: {
                 Text("Start Focus")
                     .font(AppTypography.callout).fontWeight(.semibold)
@@ -199,6 +247,194 @@ struct FocusSessionView: View {
             }
             .buttonStyle(.plain)
             .keyboardShortcut(.return, modifiers: [])
+        }
+    }
+    
+    private var durationSelector: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Duration")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(AppColors.textSecondary)
+                Spacer()
+                Text("\(selectedDurationMinutes) min")
+                    .font(AppTypography.mono)
+                    .foregroundStyle(AppColors.textPrimary)
+            }
+            
+            DurationSlider(
+                range: FocusDurationDefaults.range(for: manager.sessionType),
+                value: $selectedDurationMinutes,
+                accentColor: manager.sessionType.color
+            )
+            .frame(height: 36)
+            
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(durationPresets(for: manager.sessionType), id: \.self) { preset in
+                            Button {
+                                selectedDurationMinutes = preset
+                            } label: {
+                                Text("\(preset)m")
+                                    .font(AppTypography.captionBold)
+                                    .foregroundStyle(selectedDurationMinutes == preset ? .white : AppColors.textSecondary)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 6)
+                                    .background(
+                                        Capsule()
+                                            .fill(selectedDurationMinutes == preset ? manager.sessionType.color : AppColors.surface.opacity(0.4))
+                                    )
+                            }
+                            .buttonStyle(.plain)
+                            .id(preset)
+                        }
+                    }
+                }
+                .onAppear {
+                    if let target = closestPreset(to: selectedDurationMinutes, in: durationPresets(for: manager.sessionType)) {
+                        proxy.scrollTo(target, anchor: .center)
+                    }
+                }
+                .onChange(of: manager.sessionType) { _, _ in
+                    if let target = closestPreset(to: selectedDurationMinutes, in: durationPresets(for: manager.sessionType)) {
+                        proxy.scrollTo(target, anchor: .center)
+                    }
+                }
+                .onChange(of: selectedDurationMinutes) { _, newValue in
+                    if let target = closestPreset(to: newValue, in: durationPresets(for: manager.sessionType)) {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            proxy.scrollTo(target, anchor: .center)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, AppSpacing.md)
+        .padding(.vertical, AppSpacing.sm)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(AppColors.surface.opacity(0.5))
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppRadius.lg)
+                        .stroke(AppColors.borderSubtle.opacity(0.6), lineWidth: 1)
+                )
+        )
+    }
+    
+    private var cancellableSelector: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Cancelability")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(AppColors.textSecondary)
+            
+            Toggle("Allow stopping and skipping", isOn: $selectedCancellable)
+                .font(AppTypography.caption)
+                .tint(AppColors.careerAccent)
+            
+            Text(selectedCancellable ? "You can stop or skip this session." : "Locks stop/skip to keep you in flow.")
+                .font(AppTypography.caption2)
+                .foregroundStyle(AppColors.textTertiary)
+        }
+    }
+    
+    private func syncDurationSelection(for type: FocusSessionManager.SessionType) {
+        let defaultMinutes = FocusDurationDefaults.minutes(for: type)
+        selectedDurationMinutes = defaultMinutes
+        manager.previewDuration(minutes: defaultMinutes)
+    }
+    
+    private func syncCancellableSelection() {
+        selectedCancellable = FocusDurationDefaults.cancellableDefault
+    }
+
+    private func durationPresets(for type: FocusSessionManager.SessionType) -> [Int] {
+        let base: [Int]
+        switch type {
+        case .focus:
+            base = [15, 25, 35, 45, 60, 90, 120, 150, 180, 240]
+        case .shortBreak:
+            base = [5, 10, 15, 20, 30, 45, 60]
+        case .longBreak:
+            base = [15, 20, 30, 45, 60, 90, 120]
+        }
+        let range = FocusDurationDefaults.range(for: type)
+        let filtered = base.filter { range.contains($0) }
+        var result = filtered
+        if range.contains(range.upperBound), result.contains(range.upperBound) == false {
+            result.append(range.upperBound)
+        }
+        return result.sorted()
+    }
+    
+    private func closestPreset(to value: Int, in presets: [Int]) -> Int? {
+        guard let first = presets.first else { return nil }
+        var closest = first
+        var bestDistance = abs(first - value)
+        for preset in presets.dropFirst() {
+            let distance = abs(preset - value)
+            if distance < bestDistance {
+                bestDistance = distance
+                closest = preset
+            }
+        }
+        return closest
+    }
+}
+
+private struct DurationSlider: View {
+    let range: ClosedRange<Int>
+    @Binding var value: Int
+    let accentColor: Color
+    
+    var body: some View {
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            let step = CGFloat(FocusDurationDefaults.step)
+            let minValue = CGFloat(range.lowerBound)
+            let maxValue = CGFloat(range.upperBound)
+            let fraction = (CGFloat(value) - minValue) / max(1, (maxValue - minValue))
+            let knobX = max(0, min(width, width * fraction))
+            
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(AppColors.surface.opacity(0.6))
+                Capsule()
+                    .fill(
+                        LinearGradient(
+                            colors: [accentColor.opacity(0.9), accentColor.opacity(0.4)],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .frame(width: max(6, knobX))
+                
+                HStack(spacing: 0) {
+                    ForEach(0..<5, id: \.self) { index in
+                        Rectangle()
+                            .fill(Color.white.opacity(index == 0 || index == 4 ? 0.35 : 0.15))
+                            .frame(width: 2, height: index == 0 || index == 4 ? 16 : 10)
+                        Spacer()
+                    }
+                }
+                .padding(.horizontal, 8)
+                
+                Circle()
+                    .fill(Color.white)
+                    .frame(width: 22, height: 22)
+                    .shadow(color: accentColor.opacity(0.4), radius: 6, x: 0, y: 2)
+                    .offset(x: knobX - 11)
+            }
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { gesture in
+                        let clampedX = max(0, min(width, gesture.location.x))
+                        let raw = minValue + (clampedX / max(1, width)) * (maxValue - minValue)
+                        let rounded = (raw / step).rounded() * step
+                        value = Int(min(max(rounded, minValue), maxValue))
+                    }
+            )
         }
     }
 }

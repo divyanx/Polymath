@@ -42,6 +42,10 @@ struct QuickEntryView: View {
             // Content
             ScrollView {
                 VStack(spacing: AppSpacing.lg) {
+                    Text("Capture a task, habit, or project in seconds. You can refine details later.")
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColors.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     // Entry type picker
                     typePicker
                     

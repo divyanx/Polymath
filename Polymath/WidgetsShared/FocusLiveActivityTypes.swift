@@ -7,6 +7,7 @@ struct FocusLiveActivityState {
     let remainingSeconds: Int
     let totalSeconds: Int
     let isPaused: Bool
+    let isCancellable: Bool
     let taskTitle: String?
     let focusedMinutes: Int
     let expectedMinutes: Int?
@@ -31,6 +32,7 @@ import ActivityKit
             var remainingSeconds: Int
             var totalSeconds: Int
             var isPaused: Bool
+            var isCancellable: Bool = true
             var taskTitle: String?
             var focusedMinutes: Int
             var expectedMinutes: Int?
