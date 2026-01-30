@@ -2,7 +2,12 @@ enum FocusLiveActivityManager {
     static func startOrUpdate(state: FocusLiveActivityState) {
         guard NotificationPreferences.notificationsEnabled,
               NotificationPreferences.focusEnabled,
-              NotificationPreferences.liveActivitiesEnabled else { return }
+              NotificationPreferences.liveActivitiesEnabled,
+              NotificationPreferences.allPaused == false else { return }
+        if NotificationPreferences.liveActivitiesPaused {
+            end()
+            return
+        }
         startOrUpdateActivity(state: state)
     }
     

@@ -23,6 +23,14 @@ struct SettingsView: View {
     @AppStorage(NotificationSettingKeys.notificationsDailyAgendaEnabled) private var notificationsDailyAgendaEnabled = true
     @AppStorage(NotificationSettingKeys.notificationsTaskRiskEnabled) private var notificationsTaskRiskEnabled = true
     @AppStorage(NotificationSettingKeys.notificationsLiveActivitiesEnabled) private var notificationsLiveActivitiesEnabled = true
+    @AppStorage(NotificationSettingKeys.notificationsAllPausedUntil) private var notificationsAllPausedUntil = 0.0
+    @AppStorage(NotificationSettingKeys.notificationsFocusPausedUntil) private var notificationsFocusPausedUntil = 0.0
+    @AppStorage(NotificationSettingKeys.notificationsTasksPausedUntil) private var notificationsTasksPausedUntil = 0.0
+    @AppStorage(NotificationSettingKeys.notificationsHabitsPausedUntil) private var notificationsHabitsPausedUntil = 0.0
+    @AppStorage(NotificationSettingKeys.notificationsSummariesPausedUntil) private var notificationsSummariesPausedUntil = 0.0
+    @AppStorage(NotificationSettingKeys.notificationsDailyAgendaPausedUntil) private var notificationsDailyAgendaPausedUntil = 0.0
+    @AppStorage(NotificationSettingKeys.notificationsTaskRiskPausedUntil) private var notificationsTaskRiskPausedUntil = 0.0
+    @AppStorage(NotificationSettingKeys.notificationsLiveActivitiesPausedUntil) private var notificationsLiveActivitiesPausedUntil = 0.0
     @AppStorage(NotificationSettingKeys.notificationsQuietHoursEnabled) private var notificationsQuietHoursEnabled = true
     @AppStorage(NotificationSettingKeys.notificationsQuietHoursStartMinutes) private var quietHoursStartMinutes = 22 * 60
     @AppStorage(NotificationSettingKeys.notificationsQuietHoursEndMinutes) private var quietHoursEndMinutes = 7 * 60
@@ -357,6 +365,8 @@ struct SettingsView: View {
                 Divider().overlay(AppColors.divider)
                 notificationMasterRow
                 Divider().overlay(AppColors.divider)
+                notificationPauseAllRow
+                Divider().overlay(AppColors.divider)
                 notificationTypesLinkRow
                 Divider().overlay(AppColors.divider)
                 quietHoursLinkRow
@@ -402,6 +412,22 @@ struct SettingsView: View {
         )
     }
 
+    private var notificationPauseAllRow: some View {
+        SettingsRow(
+            title: "Pause All Types",
+            caption: "Temporarily silence all notification types.",
+            icon: "pause.circle.fill",
+            iconTint: AppColors.warning,
+            showsChevron: false,
+            trailing: {
+                PauseMenuButton(
+                    pausedUntil: $notificationsAllPausedUntil,
+                    isEnabled: notificationsEnabled
+                )
+            }
+        )
+    }
+
     private var notificationTypesLinkRow: some View {
         NavigationLink {
             NotificationTypesSettingsView(
@@ -411,7 +437,14 @@ struct SettingsView: View {
                 notificationsSummariesEnabled: $notificationsSummariesEnabled,
                 notificationsDailyAgendaEnabled: $notificationsDailyAgendaEnabled,
                 notificationsTaskRiskEnabled: $notificationsTaskRiskEnabled,
-                notificationsLiveActivitiesEnabled: $notificationsLiveActivitiesEnabled
+                notificationsLiveActivitiesEnabled: $notificationsLiveActivitiesEnabled,
+                notificationsFocusPausedUntil: $notificationsFocusPausedUntil,
+                notificationsTasksPausedUntil: $notificationsTasksPausedUntil,
+                notificationsHabitsPausedUntil: $notificationsHabitsPausedUntil,
+                notificationsSummariesPausedUntil: $notificationsSummariesPausedUntil,
+                notificationsDailyAgendaPausedUntil: $notificationsDailyAgendaPausedUntil,
+                notificationsTaskRiskPausedUntil: $notificationsTaskRiskPausedUntil,
+                notificationsLiveActivitiesPausedUntil: $notificationsLiveActivitiesPausedUntil
             )
         } label: {
             SettingsRow(
@@ -488,6 +521,14 @@ struct SettingsView: View {
             notificationsDailyAgendaEnabled: notificationsDailyAgendaEnabled,
             notificationsTaskRiskEnabled: notificationsTaskRiskEnabled,
             notificationsLiveActivitiesEnabled: notificationsLiveActivitiesEnabled,
+            notificationsAllPausedUntil: notificationsAllPausedUntil,
+            notificationsFocusPausedUntil: notificationsFocusPausedUntil,
+            notificationsTasksPausedUntil: notificationsTasksPausedUntil,
+            notificationsHabitsPausedUntil: notificationsHabitsPausedUntil,
+            notificationsSummariesPausedUntil: notificationsSummariesPausedUntil,
+            notificationsDailyAgendaPausedUntil: notificationsDailyAgendaPausedUntil,
+            notificationsTaskRiskPausedUntil: notificationsTaskRiskPausedUntil,
+            notificationsLiveActivitiesPausedUntil: notificationsLiveActivitiesPausedUntil,
             notificationsQuietHoursEnabled: notificationsQuietHoursEnabled,
             quietHoursStartMinutes: quietHoursStartMinutes,
             quietHoursEndMinutes: quietHoursEndMinutes,
@@ -606,6 +647,19 @@ struct SettingsView: View {
 
     private func scheduleNotificationUpdates() {
         NotificationCoordinator.shared.rescheduleAll(debounce: true)
+        let now = Date().timeIntervalSince1970
+        if notificationsEnabled == false
+            || notificationsAllPausedUntil > now
+            || notificationsFocusEnabled == false
+            || notificationsFocusPausedUntil > now {
+            NotificationService.shared.cancelFocusSessionNotifications()
+        }
+        if notificationsEnabled == false
+            || notificationsAllPausedUntil > now
+            || notificationsLiveActivitiesEnabled == false
+            || notificationsLiveActivitiesPausedUntil > now {
+            FocusLiveActivityManager.end()
+        }
     }
 
     private func reminderRow<Content: View>(
@@ -675,6 +729,14 @@ private struct NotificationSettingsSnapshot: Equatable {
     let notificationsDailyAgendaEnabled: Bool
     let notificationsTaskRiskEnabled: Bool
     let notificationsLiveActivitiesEnabled: Bool
+    let notificationsAllPausedUntil: Double
+    let notificationsFocusPausedUntil: Double
+    let notificationsTasksPausedUntil: Double
+    let notificationsHabitsPausedUntil: Double
+    let notificationsSummariesPausedUntil: Double
+    let notificationsDailyAgendaPausedUntil: Double
+    let notificationsTaskRiskPausedUntil: Double
+    let notificationsLiveActivitiesPausedUntil: Double
     let notificationsQuietHoursEnabled: Bool
     let quietHoursStartMinutes: Int
     let quietHoursEndMinutes: Int
@@ -849,6 +911,13 @@ private struct NotificationTypesSettingsView: View {
     @Binding var notificationsDailyAgendaEnabled: Bool
     @Binding var notificationsTaskRiskEnabled: Bool
     @Binding var notificationsLiveActivitiesEnabled: Bool
+    @Binding var notificationsFocusPausedUntil: Double
+    @Binding var notificationsTasksPausedUntil: Double
+    @Binding var notificationsHabitsPausedUntil: Double
+    @Binding var notificationsSummariesPausedUntil: Double
+    @Binding var notificationsDailyAgendaPausedUntil: Double
+    @Binding var notificationsTaskRiskPausedUntil: Double
+    @Binding var notificationsLiveActivitiesPausedUntil: Double
     
     var body: some View {
         ScrollView {
@@ -865,8 +934,14 @@ private struct NotificationTypesSettingsView: View {
                             iconTint: AppColors.careerAccent,
                             showsChevron: false,
                             trailing: {
-                                Toggle("", isOn: $notificationsFocusEnabled)
-                                    .labelsHidden()
+                                HStack(spacing: 10) {
+                                    PauseMenuButton(
+                                        pausedUntil: $notificationsFocusPausedUntil,
+                                        isEnabled: notificationsFocusEnabled
+                                    )
+                                    Toggle("", isOn: $notificationsFocusEnabled)
+                                        .labelsHidden()
+                                }
                             }
                         )
                         
@@ -879,8 +954,14 @@ private struct NotificationTypesSettingsView: View {
                             iconTint: AppColors.academicAccent,
                             showsChevron: false,
                             trailing: {
-                                Toggle("", isOn: $notificationsTasksEnabled)
-                                    .labelsHidden()
+                                HStack(spacing: 10) {
+                                    PauseMenuButton(
+                                        pausedUntil: $notificationsTasksPausedUntil,
+                                        isEnabled: notificationsTasksEnabled
+                                    )
+                                    Toggle("", isOn: $notificationsTasksEnabled)
+                                        .labelsHidden()
+                                }
                             }
                         )
                         
@@ -893,8 +974,14 @@ private struct NotificationTypesSettingsView: View {
                             iconTint: AppColors.healthAccent,
                             showsChevron: false,
                             trailing: {
-                                Toggle("", isOn: $notificationsHabitsEnabled)
-                                    .labelsHidden()
+                                HStack(spacing: 10) {
+                                    PauseMenuButton(
+                                        pausedUntil: $notificationsHabitsPausedUntil,
+                                        isEnabled: notificationsHabitsEnabled
+                                    )
+                                    Toggle("", isOn: $notificationsHabitsEnabled)
+                                        .labelsHidden()
+                                }
                             }
                         )
                         
@@ -907,8 +994,14 @@ private struct NotificationTypesSettingsView: View {
                             iconTint: AppColors.creativeAccent,
                             showsChevron: false,
                             trailing: {
-                                Toggle("", isOn: $notificationsSummariesEnabled)
-                                    .labelsHidden()
+                                HStack(spacing: 10) {
+                                    PauseMenuButton(
+                                        pausedUntil: $notificationsSummariesPausedUntil,
+                                        isEnabled: notificationsSummariesEnabled
+                                    )
+                                    Toggle("", isOn: $notificationsSummariesEnabled)
+                                        .labelsHidden()
+                                }
                             }
                         )
 
@@ -921,8 +1014,14 @@ private struct NotificationTypesSettingsView: View {
                             iconTint: AppColors.careerAccent,
                             showsChevron: false,
                             trailing: {
-                                Toggle("", isOn: $notificationsDailyAgendaEnabled)
-                                    .labelsHidden()
+                                HStack(spacing: 10) {
+                                    PauseMenuButton(
+                                        pausedUntil: $notificationsDailyAgendaPausedUntil,
+                                        isEnabled: notificationsDailyAgendaEnabled
+                                    )
+                                    Toggle("", isOn: $notificationsDailyAgendaEnabled)
+                                        .labelsHidden()
+                                }
                             }
                         )
 
@@ -935,8 +1034,14 @@ private struct NotificationTypesSettingsView: View {
                             iconTint: AppColors.warning,
                             showsChevron: false,
                             trailing: {
-                                Toggle("", isOn: $notificationsTaskRiskEnabled)
-                                    .labelsHidden()
+                                HStack(spacing: 10) {
+                                    PauseMenuButton(
+                                        pausedUntil: $notificationsTaskRiskPausedUntil,
+                                        isEnabled: notificationsTaskRiskEnabled
+                                    )
+                                    Toggle("", isOn: $notificationsTaskRiskEnabled)
+                                        .labelsHidden()
+                                }
                             }
                         )
                         
@@ -950,8 +1055,14 @@ private struct NotificationTypesSettingsView: View {
                             iconTint: AppColors.masteryAccent,
                             showsChevron: false,
                             trailing: {
-                                Toggle("", isOn: $notificationsLiveActivitiesEnabled)
-                                    .labelsHidden()
+                                HStack(spacing: 10) {
+                                    PauseMenuButton(
+                                        pausedUntil: $notificationsLiveActivitiesPausedUntil,
+                                        isEnabled: notificationsLiveActivitiesEnabled
+                                    )
+                                    Toggle("", isOn: $notificationsLiveActivitiesEnabled)
+                                        .labelsHidden()
+                                }
                             }
                         )
 #endif
@@ -968,6 +1079,82 @@ private struct NotificationTypesSettingsView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
+    }
+}
+
+private struct PauseMenuButton: View {
+    @Binding var pausedUntil: Double
+    let isEnabled: Bool
+    @State private var isShowingCustom = false
+    @State private var customDate = Date().addingTimeInterval(3600)
+
+    var body: some View {
+        let isPaused = pausedUntil > Date().timeIntervalSince1970
+        Menu {
+            Button("30 min") { pausedUntil = NotificationPauseOptions.timestamp(minutes: 30) }
+            Button("1 hour") { pausedUntil = NotificationPauseOptions.timestamp(hours: 1) }
+            Button("2 hours") { pausedUntil = NotificationPauseOptions.timestamp(hours: 2) }
+            Button("4 hours") { pausedUntil = NotificationPauseOptions.timestamp(hours: 4) }
+            Button("1 day") { pausedUntil = NotificationPauseOptions.timestamp(hours: 24) }
+            Button("Until Tomorrow Morning") { pausedUntil = NotificationPauseOptions.tomorrowMorningTimestamp() }
+            Divider()
+            Button("Custom...") {
+                let now = Date()
+                if pausedUntil > now.timeIntervalSince1970 {
+                    customDate = Date(timeIntervalSince1970: pausedUntil)
+                } else {
+                    customDate = now.addingTimeInterval(3600)
+                }
+                isShowingCustom = true
+            }
+            if isPaused {
+                Divider()
+                Button("Resume") { pausedUntil = 0 }
+            }
+        } label: {
+            Text(isPaused ? "Paused" : "Pause")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(isPaused ? AppColors.warning : AppColors.textSecondary)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(
+                    Capsule()
+                        .fill(isPaused ? AppColors.warning.opacity(0.16) : AppColors.textSecondary.opacity(0.12))
+                )
+        }
+        .disabled(!isEnabled)
+        .sheet(isPresented: $isShowingCustom) {
+            NavigationStack {
+                VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                    Text("Choose when to resume notifications.")
+                        .font(AppTypography.subheadline)
+                        .foregroundStyle(AppColors.textSecondary)
+                    DatePicker(
+                        "Resume Time",
+                        selection: $customDate,
+                        in: Date()...,
+                        displayedComponents: [.date, .hourAndMinute]
+                    )
+                    .datePickerStyle(.graphical)
+                }
+                .padding()
+                .navigationTitle("Custom Pause")
+                #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+                #endif
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { isShowingCustom = false }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Save") {
+                            pausedUntil = customDate.timeIntervalSince1970
+                            isShowingCustom = false
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

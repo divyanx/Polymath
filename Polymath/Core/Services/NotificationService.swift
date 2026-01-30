@@ -22,6 +22,14 @@ enum NotificationSettingKeys {
     static let notificationsWeeklySummaryMinutes = "notificationsWeeklySummaryMinutes"
     static let notificationsWeeklySummaryWeekday = "notificationsWeeklySummaryWeekday"
     static let notificationsHabitReminderMinutes = "notificationsHabitReminderMinutes"
+    static let notificationsAllPausedUntil = "notificationsAllPausedUntil"
+    static let notificationsFocusPausedUntil = "notificationsFocusPausedUntil"
+    static let notificationsTasksPausedUntil = "notificationsTasksPausedUntil"
+    static let notificationsHabitsPausedUntil = "notificationsHabitsPausedUntil"
+    static let notificationsSummariesPausedUntil = "notificationsSummariesPausedUntil"
+    static let notificationsDailyAgendaPausedUntil = "notificationsDailyAgendaPausedUntil"
+    static let notificationsTaskRiskPausedUntil = "notificationsTaskRiskPausedUntil"
+    static let notificationsLiveActivitiesPausedUntil = "notificationsLiveActivitiesPausedUntil"
 }
 
 struct NotificationPreferences {
@@ -45,7 +53,15 @@ struct NotificationPreferences {
             NotificationSettingKeys.notificationsDailySummaryMinutes: 9 * 60,
             NotificationSettingKeys.notificationsWeeklySummaryMinutes: 10 * 60,
             NotificationSettingKeys.notificationsWeeklySummaryWeekday: 2, // Monday
-            NotificationSettingKeys.notificationsHabitReminderMinutes: 20 * 60
+            NotificationSettingKeys.notificationsHabitReminderMinutes: 20 * 60,
+            NotificationSettingKeys.notificationsAllPausedUntil: 0.0,
+            NotificationSettingKeys.notificationsFocusPausedUntil: 0.0,
+            NotificationSettingKeys.notificationsTasksPausedUntil: 0.0,
+            NotificationSettingKeys.notificationsHabitsPausedUntil: 0.0,
+            NotificationSettingKeys.notificationsSummariesPausedUntil: 0.0,
+            NotificationSettingKeys.notificationsDailyAgendaPausedUntil: 0.0,
+            NotificationSettingKeys.notificationsTaskRiskPausedUntil: 0.0,
+            NotificationSettingKeys.notificationsLiveActivitiesPausedUntil: 0.0
         ])
     }
     
@@ -124,6 +140,94 @@ struct NotificationPreferences {
     static var habitReminderMinutes: Int {
         UserDefaults.standard.integer(forKey: NotificationSettingKeys.notificationsHabitReminderMinutes)
     }
+
+    static var allPausedUntil: TimeInterval {
+        UserDefaults.standard.double(forKey: NotificationSettingKeys.notificationsAllPausedUntil)
+    }
+
+    static var focusPausedUntil: TimeInterval {
+        UserDefaults.standard.double(forKey: NotificationSettingKeys.notificationsFocusPausedUntil)
+    }
+
+    static var tasksPausedUntil: TimeInterval {
+        UserDefaults.standard.double(forKey: NotificationSettingKeys.notificationsTasksPausedUntil)
+    }
+
+    static var habitsPausedUntil: TimeInterval {
+        UserDefaults.standard.double(forKey: NotificationSettingKeys.notificationsHabitsPausedUntil)
+    }
+
+    static var summariesPausedUntil: TimeInterval {
+        UserDefaults.standard.double(forKey: NotificationSettingKeys.notificationsSummariesPausedUntil)
+    }
+
+    static var dailyAgendaPausedUntil: TimeInterval {
+        UserDefaults.standard.double(forKey: NotificationSettingKeys.notificationsDailyAgendaPausedUntil)
+    }
+
+    static var taskRiskPausedUntil: TimeInterval {
+        UserDefaults.standard.double(forKey: NotificationSettingKeys.notificationsTaskRiskPausedUntil)
+    }
+
+    static var liveActivitiesPausedUntil: TimeInterval {
+        UserDefaults.standard.double(forKey: NotificationSettingKeys.notificationsLiveActivitiesPausedUntil)
+    }
+
+    static func isPaused(until timestamp: TimeInterval) -> Bool {
+        timestamp > Date().timeIntervalSince1970
+    }
+
+    static var allPaused: Bool {
+        isPaused(until: allPausedUntil)
+    }
+
+    static var focusPaused: Bool {
+        isPaused(until: focusPausedUntil)
+    }
+
+    static var tasksPaused: Bool {
+        isPaused(until: tasksPausedUntil)
+    }
+
+    static var habitsPaused: Bool {
+        isPaused(until: habitsPausedUntil)
+    }
+
+    static var summariesPaused: Bool {
+        isPaused(until: summariesPausedUntil)
+    }
+
+    static var dailyAgendaPaused: Bool {
+        isPaused(until: dailyAgendaPausedUntil)
+    }
+
+    static var taskRiskPaused: Bool {
+        isPaused(until: taskRiskPausedUntil)
+    }
+
+    static var liveActivitiesPaused: Bool {
+        isPaused(until: liveActivitiesPausedUntil)
+    }
+}
+
+enum NotificationPauseOptions {
+    static func timestamp(minutes: Double, now: Date = Date()) -> TimeInterval {
+        now.addingTimeInterval(minutes * 60).timeIntervalSince1970
+    }
+
+    static func timestamp(hours: Double, now: Date = Date()) -> TimeInterval {
+        now.addingTimeInterval(hours * 3600).timeIntervalSince1970
+    }
+
+    static func tomorrowMorningTimestamp(
+        hour: Int = 8,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> TimeInterval {
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: now) ?? now
+        let morning = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: tomorrow) ?? tomorrow
+        return morning.timeIntervalSince1970
+    }
 }
 
 enum NotificationIdentifiers {
@@ -171,9 +275,11 @@ final class NotificationService {
     }
     
     func scheduleFocusSessionEnd(sessionName: String, taskTitle: String?, endDate: Date, allowDuringQuietHours: Bool) {
-        guard NotificationPreferences.notificationsEnabled, NotificationPreferences.focusEnabled else { return }
-        
         cancelFocusSessionNotifications()
+        guard NotificationPreferences.notificationsEnabled,
+              NotificationPreferences.focusEnabled,
+              NotificationPreferences.allPaused == false,
+              NotificationPreferences.focusPaused == false else { return }
         
         let fireDate = adjustedDate(endDate, allowDuringQuietHours: allowDuringQuietHours)
         let content = UNMutableNotificationContent()
@@ -224,7 +330,9 @@ final class NotificationService {
     
     func scheduleTaskNotifications(tasks: [ProjectTask]) {
         removePendingRequests(withPrefixes: [NotificationIdentifiers.taskPrefix])
-        guard NotificationPreferences.tasksEnabled else { return }
+        guard NotificationPreferences.tasksEnabled,
+              NotificationPreferences.allPaused == false,
+              NotificationPreferences.tasksPaused == false else { return }
         
         let now = Date()
         let leadMinutes = max(0, NotificationPreferences.dueSoonLeadMinutes)
@@ -267,7 +375,10 @@ final class NotificationService {
     
     func scheduleHabitReminder(hasActiveHabits: Bool) {
         center.removePendingNotificationRequests(withIdentifiers: [NotificationIdentifiers.habitReminder])
-        guard NotificationPreferences.habitsEnabled, hasActiveHabits else { return }
+        guard NotificationPreferences.habitsEnabled,
+              NotificationPreferences.allPaused == false,
+              NotificationPreferences.habitsPaused == false,
+              hasActiveHabits else { return }
         
         let minutes = adjustedTimeMinutes(NotificationPreferences.habitReminderMinutes, allowDuringQuietHours: false)
         let content = UNMutableNotificationContent()
@@ -286,7 +397,9 @@ final class NotificationService {
     
     func scheduleDailyAgenda(tasks: [ProjectTask], habits: [Habit]) {
         center.removePendingNotificationRequests(withIdentifiers: [NotificationIdentifiers.dailyAgenda])
-        guard NotificationPreferences.dailyAgendaEnabled else { return }
+        guard NotificationPreferences.dailyAgendaEnabled,
+              NotificationPreferences.allPaused == false,
+              NotificationPreferences.dailyAgendaPaused == false else { return }
         
         let contentData = dailyAgendaContent(tasks: tasks, habits: habits)
         guard contentData.body.isEmpty == false else { return }
@@ -308,7 +421,9 @@ final class NotificationService {
     
     func scheduleTaskRiskSummary(tasks: [ProjectTask]) {
         center.removePendingNotificationRequests(withIdentifiers: [NotificationIdentifiers.tasksAtRisk])
-        guard NotificationPreferences.taskRiskEnabled else { return }
+        guard NotificationPreferences.taskRiskEnabled,
+              NotificationPreferences.allPaused == false,
+              NotificationPreferences.taskRiskPaused == false else { return }
         
         let contentData = taskRiskContent(tasks: tasks)
         guard contentData.body.isEmpty == false else { return }
@@ -333,7 +448,9 @@ final class NotificationService {
     
     func scheduleDailySummary(tasks: [ProjectTask], habits: [Habit]) {
         center.removePendingNotificationRequests(withIdentifiers: [NotificationIdentifiers.dailySummary])
-        guard NotificationPreferences.summariesEnabled else { return }
+        guard NotificationPreferences.summariesEnabled,
+              NotificationPreferences.allPaused == false,
+              NotificationPreferences.summariesPaused == false else { return }
         
         let contentData = dailySummaryContent(tasks: tasks, habits: habits)
         let minutes = adjustedTimeMinutes(NotificationPreferences.dailySummaryMinutes, allowDuringQuietHours: false)
@@ -353,7 +470,9 @@ final class NotificationService {
     
     func scheduleWeeklySummary() {
         center.removePendingNotificationRequests(withIdentifiers: [NotificationIdentifiers.weeklySummary])
-        guard NotificationPreferences.summariesEnabled else { return }
+        guard NotificationPreferences.summariesEnabled,
+              NotificationPreferences.allPaused == false,
+              NotificationPreferences.summariesPaused == false else { return }
         
         let minutes = adjustedTimeMinutes(NotificationPreferences.weeklySummaryMinutes, allowDuringQuietHours: false)
         let content = UNMutableNotificationContent()
