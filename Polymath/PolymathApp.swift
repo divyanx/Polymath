@@ -12,6 +12,7 @@ struct PolymathApp: App {
 #if os(iOS)
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 #endif
+    @StateObject private var tourManager = AppTourManager()
     let modelContainer: ModelContainer
     #if os(iOS)
     private let notificationDelegate = AppNotificationDelegate()
@@ -94,6 +95,7 @@ struct PolymathApp: App {
             #if os(macOS)
             .frame(minWidth: 1000, minHeight: 700)
             #endif
+            .environmentObject(tourManager)
         }
         .modelContainer(modelContainer)
         #if os(macOS)
@@ -104,6 +106,7 @@ struct PolymathApp: App {
         #if os(macOS)
         Settings {
             SettingsView()
+                .environmentObject(tourManager)
         }
         .modelContainer(modelContainer)
         #endif

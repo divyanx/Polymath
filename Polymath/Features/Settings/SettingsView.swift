@@ -8,6 +8,7 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @EnvironmentObject private var tourManager: AppTourManager
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
@@ -63,28 +64,44 @@ struct SettingsView: View {
                 AppColors.background
                     .ignoresSafeArea()
                 
-                ScrollView {
-                    VStack(alignment: .leading, spacing: AppSpacing.lg) {
-                        header
-                        
-                        accountSection
-                        dataOverviewSection
-                        preferencesSection
-                        focusSection
-                        notificationsSection
-                        integrationsSection
-                        
-                        DataSettingsView()
-                        
+                ScrollViewReader { scrollProxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                            header
+                            
+                            accountSection
+                            dataOverviewSection
+                            preferencesSection
+                            focusSection
+                            notificationsSection
+                            guidesSection
+                            integrationsSection
+                            
+                            DataSettingsView()
+                            
+                        }
+                        .padding(.vertical, AppSpacing.xl)
+                        .padding(.horizontal, AppSpacing.lg)
+                        .frame(maxWidth: 900)
+                        .frame(maxWidth: .infinity)
                     }
-                    .padding(.vertical, AppSpacing.xl)
-                    .padding(.horizontal, AppSpacing.lg)
-                    .frame(maxWidth: 900)
-                    .frame(maxWidth: .infinity)
-                }
-                .scrollDismissesKeyboard(.interactively)
-                .onTapGesture {
-                    endEditing()
+                    .onAppear {
+                        if tourManager.isActive {
+                            scrollToTourStep(using: scrollProxy)
+                        }
+                    }
+                    .onChange(of: tourManager.currentIndex) { _, _ in
+                        scrollToTourStep(using: scrollProxy)
+                    }
+                    .onChange(of: tourManager.isActive) { _, isActive in
+                        if isActive {
+                            scrollToTourStep(using: scrollProxy)
+                        }
+                    }
+                    .scrollDismissesKeyboard(.interactively)
+                    .onTapGesture {
+                        endEditing()
+                    }
                 }
             }
             .navigationTitle("Settings")
@@ -376,6 +393,32 @@ struct SettingsView: View {
         }
         
         return notificationObservers(section)
+            .tourAnchor(AppTourAnchors.settingsNotifications)
+            .id(AppTourAnchors.settingsNotifications)
+    }
+
+    private var guidesSection: some View {
+        SettingsSectionCard(
+            title: "Guides",
+            subtitle: "Learn the core workflows quickly."
+        ) {
+            VStack(spacing: 0) {
+                SettingsRow(
+                    title: "Take a Quick Tour",
+                    caption: "Step through the key features.",
+                    icon: "sparkles",
+                    iconTint: AppColors.creativeAccent,
+                    showsChevron: false,
+                    trailing: {
+                        Button("Start") {
+                            tourManager.start()
+                        }
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(AppColors.careerAccent)
+                    }
+                )
+            }
+        }
     }
 
     private var notificationPermissionRow: some View {
@@ -662,6 +705,15 @@ struct SettingsView: View {
         }
     }
 
+    private func scrollToTourStep(using proxy: ScrollViewProxy) {
+        guard tourManager.isActive, let step = tourManager.currentStep, step.tab == .settings else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                proxy.scrollTo(step.anchorID, anchor: .center)
+            }
+        }
+    }
+
     private func reminderRow<Content: View>(
         _ title: String,
         @ViewBuilder trailing: () -> Content
@@ -753,6 +805,7 @@ private struct NotificationSettingsSnapshot: Equatable {
 #Preview {
     SettingsView()
         .modelContainer(SampleDataProvider.previewContainer)
+        .environmentObject(AppTourManager())
 }
 
 private struct FeedbackSettingsView: View {

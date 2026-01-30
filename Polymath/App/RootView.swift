@@ -7,6 +7,7 @@ import UIKit
 
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
+    @EnvironmentObject private var tourManager: AppTourManager
     @AppStorage("selectedTab") private var selectedTabRaw: String = AppTab.commandCenter.rawValue
     @State private var selectedTabState: AppTab = .commandCenter
     @State private var showOnboarding = false
@@ -33,6 +34,7 @@ struct RootView: View {
             }
             
         }
+        .coordinateSpace(name: AppTourSpace.name)
         .onAppear {
             selectedTabState = AppTab(rawValue: selectedTabRaw) ?? .commandCenter
             checkFirstLaunch()
@@ -62,6 +64,21 @@ struct RootView: View {
             }
         }
 #endif
+        .onChange(of: showOnboarding) { _, isPresented in
+            if isPresented == false {
+                tourManager.startIfNeeded()
+            }
+        }
+        .onChange(of: tourManager.isActive) { _, isActive in
+            guard isActive, let step = tourManager.currentStep else { return }
+            selectedTabState = step.tab
+            selectedTabRaw = step.tab.rawValue
+        }
+        .onChange(of: tourManager.currentIndex) { _, _ in
+            guard tourManager.isActive, let step = tourManager.currentStep else { return }
+            selectedTabState = step.tab
+            selectedTabRaw = step.tab.rawValue
+        }
         .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave, object: modelContext)) { _ in
             NotificationCoordinator.shared.rescheduleAll(debounce: true)
             WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
@@ -73,6 +90,9 @@ struct RootView: View {
         }
         .sheet(isPresented: $showOnboarding) {
             OnboardingView(isPresented: $showOnboarding)
+        }
+        .overlayPreferenceValue(TourAnchorKey.self) { anchors in
+            TourOverlay(manager: tourManager, anchors: anchors)
         }
     }
     
@@ -243,12 +263,14 @@ enum AppTab: String, CaseIterable {
 #Preview {
     RootView()
         .modelContainer(for: [Vision.self, Domain.self, Project.self, Habit.self, ProjectTask.self], inMemory: true)
+        .environmentObject(AppTourManager())
 }
 
 // MARK: - Tools View (Productivity utilities)
 
 struct ToolsView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @EnvironmentObject private var tourManager: AppTourManager
     @StateObject private var focusManager = FocusSessionManager.shared
     @State private var showFocusSession = false
     @State private var showQuickEntry = false
@@ -256,15 +278,30 @@ struct ToolsView: View {
     
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: AppSpacing.lg) {
-                    toolsHeader
-                    toolsGrid
+            ScrollViewReader { scrollProxy in
+                ScrollView {
+                    VStack(spacing: AppSpacing.lg) {
+                        toolsHeader
+                        toolsGrid
+                    }
+                    .padding(AppSpacing.lg)
                 }
-                .padding(AppSpacing.lg)
+                .background(AppColors.background)
+                .navigationTitle("Tools")
+                .onAppear {
+                    if tourManager.isActive {
+                        scrollToTourStep(using: scrollProxy)
+                    }
+                }
+                .onChange(of: tourManager.currentIndex) { _, _ in
+                    scrollToTourStep(using: scrollProxy)
+                }
+                .onChange(of: tourManager.isActive) { _, isActive in
+                    if isActive {
+                        scrollToTourStep(using: scrollProxy)
+                    }
+                }
             }
-            .background(AppColors.background)
-            .navigationTitle("Tools")
         }
         .sheet(isPresented: $showFocusSession) {
             FocusSessionView(manager: focusManager)
@@ -298,6 +335,8 @@ struct ToolsView: View {
                 icon: "brain.head.profile",
                 color: AppColors.careerAccent
             ) { showFocusSession = true }
+            .tourAnchor(AppTourAnchors.toolsFocus)
+            .id(AppTourAnchors.toolsFocus)
             
             ToolCard(
                 title: "Quick Entry",
@@ -312,6 +351,15 @@ struct ToolsView: View {
                 icon: "target",
                 color: AppColors.masteryAccent
             ) { showGoalReview = true }
+        }
+    }
+
+    private func scrollToTourStep(using proxy: ScrollViewProxy) {
+        guard tourManager.isActive, let step = tourManager.currentStep, step.tab == .tools else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                proxy.scrollTo(step.anchorID, anchor: .center)
+            }
         }
     }
 }

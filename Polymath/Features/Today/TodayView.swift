@@ -23,6 +23,7 @@ private enum TodayViewFormatters {
 struct TodayView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
+    @EnvironmentObject private var tourManager: AppTourManager
     @Query private var allTasks: [ProjectTask]
     @Query private var allHabits: [Habit]
     @Query private var domains: [Domain]
@@ -314,83 +315,98 @@ struct TodayView: View {
     // MARK: - Daily Content
     
     private var dailyContent: some View {
-        ScrollView {
-            VStack(spacing: AppSpacing.md) {
-                // Header
-                headerSection
-                
-                // Quick Stats
-                quickStatsSection
-                
-                // Schedule Timeline
-                scheduleSection
-                
-                // Today's Habits
-                habitsSection
-                
-                // Overdue Tasks
-                if !cachedOverdueTasks.isEmpty {
-                    overdueSection
+        ScrollViewReader { scrollProxy in
+            ScrollView {
+                VStack(spacing: AppSpacing.md) {
+                    // Header
+                    headerSection
+                    
+                    // Quick Stats
+                    quickStatsSection
+                    
+                    // Schedule Timeline
+                    scheduleSection
+                    
+                    // Today's Habits
+                    habitsSection
+                    
+                    // Overdue Tasks
+                    if !cachedOverdueTasks.isEmpty {
+                        overdueSection
+                    }
                 }
+                .padding(.horizontal, AppSpacing.md)
+                .padding(.vertical, AppSpacing.md)
             }
-            .padding(.horizontal, AppSpacing.md)
-            .padding(.vertical, AppSpacing.md)
-        }
-        .background(
-            LinearGradient(
-                colors: [AppColors.background, AppColors.background.opacity(0.95)],
-                startPoint: .top,
-                endPoint: .bottom
+            .background(
+                LinearGradient(
+                    colors: [AppColors.background, AppColors.background.opacity(0.95)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea()
             )
-            .ignoresSafeArea()
-        )
-        .sheet(isPresented: $showAddTask, onDismiss: {
-            // Refresh caches after adding a task
-            triggerCacheRefresh(debounce: true)
-            timeBlockManager?.refreshTasks()
-        }) {
-            AddScheduledTaskSheet(selectedDate: selectedDate)
-        }
-        .sheet(item: $habitToEdit) { habit in
-            HabitEditSheet(habit: habit)
-        }
-        .confirmationDialog(
-            "Delete Habit?",
-            isPresented: Binding(
-                get: { habitToDelete != nil },
-                set: { if !$0 { habitToDelete = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button("Delete", role: .destructive) {
-                if let habit = habitToDelete {
-                    modelContext.delete(habit)
-                    try? modelContext.save()
-                    triggerCacheRefresh(debounce: true)
+            .onAppear {
+                if tourManager.isActive {
+                    scrollToTourStep(using: scrollProxy)
                 }
-                habitToDelete = nil
             }
-            Button("Cancel", role: .cancel) { habitToDelete = nil }
-        } message: {
-            Text("This will permanently delete the habit and its history.")
-        }
-        .onChange(of: selectedDate) { _, _ in
-            triggerCacheRefresh()
-        }
-        .onChange(of: allTasks.count) { _, _ in
-            triggerCacheRefresh(debounce: true)
-        }
-        .onChange(of: allHabits.count) { _, _ in
-            triggerCacheRefresh(debounce: true)
-        }
-        .onChange(of: selectedContextFilter) { _, _ in
-            triggerCacheRefresh(debounce: true)
-        }
-        .onChange(of: selectedPriorityFilter) { _, _ in
-            triggerCacheRefresh(debounce: true)
-        }
-        .onChange(of: showCompletedTasks) { _, _ in
-            triggerCacheRefresh(debounce: true)
+            .sheet(isPresented: $showAddTask, onDismiss: {
+                // Refresh caches after adding a task
+                triggerCacheRefresh(debounce: true)
+                timeBlockManager?.refreshTasks()
+            }) {
+                AddScheduledTaskSheet(selectedDate: selectedDate)
+            }
+            .sheet(item: $habitToEdit) { habit in
+                HabitEditSheet(habit: habit)
+            }
+            .confirmationDialog(
+                "Delete Habit?",
+                isPresented: Binding(
+                    get: { habitToDelete != nil },
+                    set: { if !$0 { habitToDelete = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button("Delete", role: .destructive) {
+                    if let habit = habitToDelete {
+                        modelContext.delete(habit)
+                        try? modelContext.save()
+                        triggerCacheRefresh(debounce: true)
+                    }
+                    habitToDelete = nil
+                }
+                Button("Cancel", role: .cancel) { habitToDelete = nil }
+            } message: {
+                Text("This will permanently delete the habit and its history.")
+            }
+            .onChange(of: selectedDate) { _, _ in
+                triggerCacheRefresh()
+            }
+            .onChange(of: allTasks.count) { _, _ in
+                triggerCacheRefresh(debounce: true)
+            }
+            .onChange(of: allHabits.count) { _, _ in
+                triggerCacheRefresh(debounce: true)
+            }
+            .onChange(of: selectedContextFilter) { _, _ in
+                triggerCacheRefresh(debounce: true)
+            }
+            .onChange(of: selectedPriorityFilter) { _, _ in
+                triggerCacheRefresh(debounce: true)
+            }
+            .onChange(of: showCompletedTasks) { _, _ in
+                triggerCacheRefresh(debounce: true)
+            }
+            .onChange(of: tourManager.currentIndex) { _, _ in
+                scrollToTourStep(using: scrollProxy)
+            }
+            .onChange(of: tourManager.isActive) { _, isActive in
+                if isActive {
+                    scrollToTourStep(using: scrollProxy)
+                }
+            }
         }
     }
     
@@ -971,6 +987,8 @@ struct TodayView: View {
                     radius: 12, x: 0, y: 4
                 )
         )
+        .tourAnchor(AppTourAnchors.todaySchedule)
+        .id(AppTourAnchors.todaySchedule)
         .onAppear {
             if timeBlockManager == nil {
                 timeBlockManager = TimeBlockManager(modelContext: modelContext, selectedDate: selectedDate)
@@ -1020,6 +1038,15 @@ struct TodayView: View {
                     )
             )
             .clipShape(RoundedRectangle(cornerRadius: AppRadius.md))
+        }
+    }
+
+    private func scrollToTourStep(using proxy: ScrollViewProxy) {
+        guard tourManager.isActive, let step = tourManager.currentStep, step.tab == .today else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                proxy.scrollTo(step.anchorID, anchor: .center)
+            }
         }
     }
     
@@ -1698,4 +1725,5 @@ struct AddScheduledTaskSheet: View {
 #Preview {
     TodayView()
         .modelContainer(SampleDataProvider.previewContainer)
+        .environmentObject(AppTourManager())
 }

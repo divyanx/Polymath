@@ -3,6 +3,7 @@ import SwiftData
 
 struct DomainListView: View {
     @Environment(\.modelContext) private var modelContext
+    @EnvironmentObject private var tourManager: AppTourManager
     @Query(sort: \Domain.sortOrder) private var domains: [Domain]
     
     @State private var showCreateSheet = false
@@ -21,25 +22,40 @@ struct DomainListView: View {
     
     var body: some View {
         NavigationStack {
-            ScrollView {
-                LazyVStack(spacing: AppSpacing.lg) {
-                    // Header
-                    header
-                    
-                    // Domain grid
-                    if filteredDomains.isEmpty {
-                        emptyState
-                    } else {
-                        domainGrid
+            ScrollViewReader { scrollProxy in
+                ScrollView {
+                    LazyVStack(spacing: AppSpacing.lg) {
+                        // Header
+                        header
+                        
+                        // Domain grid
+                        if filteredDomains.isEmpty {
+                            emptyState
+                        } else {
+                            domainGrid
+                        }
+                    }
+                    .padding(AppSpacing.lg)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(AppColors.background)
+                .onAppear {
+                    if tourManager.isActive {
+                        scrollToTourStep(using: scrollProxy)
                     }
                 }
-                .padding(AppSpacing.lg)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(AppColors.background)
-            .searchable(text: $searchText, prompt: "Search domains...")
-            .navigationDestination(item: $selectedDomain) { domain in
-                DomainDetailView(domain: domain)
+                .searchable(text: $searchText, prompt: "Search domains...")
+                .navigationDestination(item: $selectedDomain) { domain in
+                    DomainDetailView(domain: domain)
+                }
+                .onChange(of: tourManager.currentIndex) { _, _ in
+                    scrollToTourStep(using: scrollProxy)
+                }
+                .onChange(of: tourManager.isActive) { _, isActive in
+                    if isActive {
+                        scrollToTourStep(using: scrollProxy)
+                    }
+                }
             }
         }
         .sheet(isPresented: $showCreateSheet) {
@@ -97,7 +113,11 @@ struct DomainListView: View {
                 )
             }
             .buttonStyle(.plain)
+            .tourAnchor(AppTourAnchors.domainsAdd)
+            .id(AppTourAnchors.domainsAdd)
         }
+        .tourAnchor(AppTourAnchors.domainsOverview)
+        .id(AppTourAnchors.domainsOverview)
     }
     
     private var emptyState: some View {
@@ -166,6 +186,15 @@ struct DomainListView: View {
             try? modelContext.save()
         }
         domainToDelete = nil
+    }
+
+    private func scrollToTourStep(using proxy: ScrollViewProxy) {
+        guard tourManager.isActive, let step = tourManager.currentStep, step.tab == .domains else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                proxy.scrollTo(step.anchorID, anchor: .center)
+            }
+        }
     }
 }
 
@@ -485,7 +514,7 @@ struct DomainFormSheet: View {
             }
         }
     }
-    
+
     private func saveDomain() {
         if let domain = existingDomain {
             // Update existing
@@ -519,4 +548,5 @@ struct DomainFormSheet: View {
 #Preview {
     DomainListView()
         .modelContainer(SampleDataProvider.previewContainer)
+        .environmentObject(AppTourManager())
 }

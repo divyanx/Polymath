@@ -7,6 +7,7 @@ import UIKit
 struct CommandCenterView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
+    @EnvironmentObject private var tourManager: AppTourManager
     @Query private var domains: [Domain]
     @Query private var tasks: [ProjectTask]
     @Query private var habits: [Habit]
@@ -33,56 +34,71 @@ struct CommandCenterView: View {
                     // Elegant background
                     backgroundView
                     
-                    ScrollView(.vertical, showsIndicators: true) {
-                        VStack(spacing: isCompact ? 12 : 16) {
-                            // Compact header (removed redundant hero section)
-                            headerRow(isCompact: isCompact)
+                    ScrollViewReader { scrollProxy in
+                        ScrollView(.vertical, showsIndicators: true) {
+                            VStack(spacing: isCompact ? 12 : 16) {
+                                // Compact header (removed redundant hero section)
+                                headerRow(isCompact: isCompact)
 
-                            // Today pulse summary
-                            todayPulseSection(isCompact: isCompact)
+                                // Today pulse summary
+                                todayPulseSection(isCompact: isCompact)
 
-                            // Active focus session indicator
-                            focusSessionSection
-                            
-                            // Life balance radar - primary focus
-                            radarSection(isCompact: isCompact)
-                            
-                            // Active stack management
-                            if let stackManager = stackManager {
-                                ActiveStackSection(
-                                    stackManager: stackManager,
-                                    focusManager: focusManager,
-                                    onProjectTap: { project in
-                                        if let domain = project.domain {
-                                            selectedDomain = domain
+                                // Active focus session indicator
+                                focusSessionSection
+                                
+                                // Life balance radar - primary focus
+                                radarSection(isCompact: isCompact)
+                                
+                                // Active stack management
+                                if let stackManager = stackManager {
+                                    ActiveStackSection(
+                                        stackManager: stackManager,
+                                        focusManager: focusManager,
+                                        onProjectTap: { project in
+                                            if let domain = project.domain {
+                                                selectedDomain = domain
+                                            }
+                                        },
+                                        onTaskTap: { task in
+                                            selectedTask = task
+                                        },
+                                        onTaskFocus: { task in
+                                            focusManager.setActiveTask(task, modelContext: modelContext)
+                                            focusManager.sessionType = .focus
+                                            focusManager.previewDuration(minutes: FocusDurationDefaults.minutes(for: .focus))
+                                            showFocusSession = true
                                         }
-                                    },
-                                    onTaskTap: { task in
-                                        selectedTask = task
-                                    },
-                                    onTaskFocus: { task in
-                                        focusManager.setActiveTask(task, modelContext: modelContext)
-                                        focusManager.sessionType = .focus
-                                        focusManager.previewDuration(minutes: FocusDurationDefaults.minutes(for: .focus))
-                                        showFocusSession = true
-                                    }
-                                )
+                                    )
+                                }
+                                
+                                // Habit streak tracking
+                                if let streakManager = streakManager {
+                                    HabitStreakSection(streakManager: streakManager)
+                                }
+                                
+                                // Bottom row: Quick actions + Domain metrics
+                                bottomSectionsView(isCompact: isCompact)
+                                
+                                // Bottom spacing for tab bar on iOS
+                                Spacer(minLength: isCompact ? 80 : 24)
                             }
-                            
-                            // Habit streak tracking
-                            if let streakManager = streakManager {
-                                HabitStreakSection(streakManager: streakManager)
-                            }
-                            
-                            // Bottom row: Quick actions + Domain metrics
-                            bottomSectionsView(isCompact: isCompact)
-                            
-                            // Bottom spacing for tab bar on iOS
-                            Spacer(minLength: isCompact ? 80 : 24)
+                            .padding(.horizontal, horizontalPadding)
+                            .padding(.vertical, 12)
+                            .frame(maxWidth: .infinity, alignment: .center)
                         }
-                        .padding(.horizontal, horizontalPadding)
-                        .padding(.vertical, 12)
-                        .frame(maxWidth: .infinity, alignment: .center)
+                        .onAppear {
+                            if tourManager.isActive {
+                                scrollToTourStep(using: scrollProxy)
+                            }
+                        }
+                        .onChange(of: tourManager.currentIndex) { _, _ in
+                            scrollToTourStep(using: scrollProxy)
+                        }
+                        .onChange(of: tourManager.isActive) { _, isActive in
+                            if isActive {
+                                scrollToTourStep(using: scrollProxy)
+                            }
+                        }
                     }
                 }
             }
@@ -346,6 +362,8 @@ struct CommandCenterView: View {
                 )
         )
         .frame(maxWidth: .infinity)
+        .tourAnchor(AppTourAnchors.commandOverview)
+        .id(AppTourAnchors.commandOverview)
     }
 
     private func todayNextUpRow(summary: TodayPulseData) -> some View {
@@ -1083,6 +1101,15 @@ struct CommandCenterView: View {
         }
         return "\(minutes)m"
     }
+
+    private func scrollToTourStep(using proxy: ScrollViewProxy) {
+        guard tourManager.isActive, let step = tourManager.currentStep, step.tab == .commandCenter else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                proxy.scrollTo(step.anchorID, anchor: .center)
+            }
+        }
+    }
     
     // MARK: - Bottom Sections (Side by Side on Wide Screens)
     
@@ -1402,4 +1429,5 @@ struct ElegantButtonStyle: ButtonStyle {
 #Preview {
     CommandCenterView()
         .previewWithSampleData()
+        .environmentObject(AppTourManager())
 }
