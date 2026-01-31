@@ -29,26 +29,22 @@ struct FocusSessionView: View {
     }
 
     private var iosBody: some View {
-        VStack(spacing: AppSpacing.xl) {
-            headerRow
-            
-            taskSummary
-            
-            Spacer()
-            
-            timerRing(size: 200, lineWidth: 8)
-            
-            sessionIndicator
-            
-            Spacer()
-            
-            if manager.isActive {
-                activeControls
-            } else {
-                startControls
+        ScrollView(.vertical) {
+            VStack(spacing: AppSpacing.lg) {
+                headerRow
+                if manager.activeTaskTitle?.isEmpty == false {
+                    taskSummary
+                }
+                timerCard
+                if manager.isActive {
+                    activeControls
+                } else {
+                    startControls
+                }
             }
+            .padding(AppSpacing.xl)
+            .frame(maxWidth: 520, alignment: .center)
         }
-        .padding(AppSpacing.xl)
         .background(AppColors.background)
     }
 
@@ -56,7 +52,7 @@ struct FocusSessionView: View {
     private var macBody: some View {
         ScrollView(.vertical) {
             VStack(spacing: AppSpacing.lg) {
-                headerRow
+                macHeader
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .top, spacing: AppSpacing.xl) {
                         leftColumn
@@ -69,7 +65,15 @@ struct FocusSessionView: View {
                 }
             }
             .padding(AppSpacing.xl)
-            .frame(maxWidth: 820, alignment: .center)
+            .frame(maxWidth: 860, alignment: .center)
+            .background(
+                RoundedRectangle(cornerRadius: AppRadius.xl)
+                    .fill(AppColors.surface.opacity(0.35))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AppRadius.xl)
+                            .stroke(AppColors.borderSubtle.opacity(0.8), lineWidth: 1)
+                    )
+            )
         }
         .background(AppColors.background)
         .frame(minWidth: 520, minHeight: 520)
@@ -80,7 +84,9 @@ struct FocusSessionView: View {
     private var leftColumn: some View {
         macCard {
             VStack(spacing: AppSpacing.lg) {
-                taskSummary
+                if manager.activeTaskTitle?.isEmpty == false {
+                    taskSummary
+                }
                 timerRing(size: 180, lineWidth: 10)
                 sessionIndicator
             }
@@ -102,15 +108,34 @@ struct FocusSessionView: View {
         .frame(maxWidth: 420)
     }
 
+    private var macHeader: some View {
+        HStack {
+            Text("Focus Session")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(AppColors.textPrimary)
+            Spacer()
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.title3)
+                    .foregroundStyle(AppColors.textTertiary)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, AppSpacing.md)
+        .padding(.top, AppSpacing.sm)
+    }
+
     private func macCard<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         content()
             .padding(AppSpacing.lg)
             .background(
                 RoundedRectangle(cornerRadius: AppRadius.lg)
-                    .fill(cardBackground)
+                    .fill(AppColors.surface.opacity(0.45))
                     .overlay(
                         RoundedRectangle(cornerRadius: AppRadius.lg)
-                            .stroke(cardBorder, lineWidth: 1)
+                            .stroke(AppColors.borderSubtle.opacity(0.7), lineWidth: 1)
                     )
             )
     }
@@ -119,7 +144,7 @@ struct FocusSessionView: View {
     private var headerRow: some View {
         HStack {
             Text("Focus Session")
-                .font(.system(size: 18, weight: .bold))
+                .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(AppColors.textPrimary)
             
             Spacer()
@@ -138,9 +163,9 @@ struct FocusSessionView: View {
     private var taskSummary: some View {
         Group {
             if let taskTitle = manager.activeTaskTitle, taskTitle.isEmpty == false {
-                VStack(spacing: 6) {
+                VStack(spacing: 4) {
                     Text(taskTitle)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(AppColors.textPrimary)
                         .multilineTextAlignment(.center)
                     
@@ -153,6 +178,22 @@ struct FocusSessionView: View {
                 }
             }
         }
+    }
+
+    private var timerCard: some View {
+        VStack(spacing: AppSpacing.md) {
+            timerRing(size: 200, lineWidth: 8)
+            sessionIndicator
+        }
+        .padding(AppSpacing.lg)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(AppColors.surface.opacity(0.4))
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppRadius.lg)
+                        .stroke(AppColors.borderSubtle.opacity(0.6), lineWidth: 1)
+                )
+        )
     }
 
     private func timerRing(size: CGFloat, lineWidth: CGFloat) -> some View {
@@ -300,7 +341,7 @@ struct FocusSessionView: View {
     }
     
     private var startControls: some View {
-        VStack(spacing: AppSpacing.md) {
+        VStack(alignment: .leading, spacing: AppSpacing.md) {
             // Session type picker
             HStack(spacing: AppSpacing.sm) {
                 ForEach(FocusSessionManager.SessionType.allCases, id: \.self) { type in
@@ -308,13 +349,14 @@ struct FocusSessionView: View {
                         manager.sessionType = type
                     } label: {
                         Text(type.rawValue)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(manager.sessionType == type ? .white : AppColors.textSecondary)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 7)
+                            .frame(maxWidth: .infinity)
                             .background(
                                 Capsule()
-                                    .fill(manager.sessionType == type ? type.color : AppColors.surface.opacity(0.3))
+                                    .fill(manager.sessionType == type ? type.color : AppColors.surface.opacity(0.25))
                             )
                     }
                     .buttonStyle(.plain)
@@ -345,10 +387,11 @@ struct FocusSessionView: View {
             .buttonStyle(.plain)
             .keyboardShortcut(.return, modifiers: [])
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
     
     private var durationSelector: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("Duration")
                     .font(.system(size: 12, weight: .medium))
@@ -364,7 +407,7 @@ struct FocusSessionView: View {
                 value: $selectedDurationMinutes,
                 accentColor: manager.sessionType.color
             )
-            .frame(height: 36)
+            .frame(height: 28)
             
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -374,10 +417,10 @@ struct FocusSessionView: View {
                                 selectedDurationMinutes = preset
                             } label: {
                                 Text("\(preset)m")
-                                    .font(AppTypography.captionBold)
+                                    .font(.system(size: 11, weight: .semibold))
                                     .foregroundStyle(selectedDurationMinutes == preset ? .white : AppColors.textSecondary)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 6)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
                                     .background(
                                         Capsule()
                                             .fill(selectedDurationMinutes == preset ? manager.sessionType.color : AppColors.surface.opacity(0.4))
@@ -408,23 +451,19 @@ struct FocusSessionView: View {
             }
         }
         .padding(.horizontal, AppSpacing.md)
-        .padding(.vertical, AppSpacing.sm)
+        .padding(.vertical, AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(AppColors.surface.opacity(0.5))
+                .fill(AppColors.surface.opacity(0.45))
                 .overlay(
                     RoundedRectangle(cornerRadius: AppRadius.lg)
-                        .stroke(AppColors.borderSubtle.opacity(0.6), lineWidth: 1)
+                        .stroke(AppColors.borderSubtle.opacity(0.5), lineWidth: 1)
                 )
         )
     }
     
     private var cancellableSelector: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Cancelability")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(AppColors.textSecondary)
-            
+        VStack(alignment: .leading, spacing: 4) {
             Toggle("Allow stopping and skipping", isOn: $selectedCancellable)
                 .font(AppTypography.caption)
                 .tint(AppColors.careerAccent)
@@ -432,7 +471,11 @@ struct FocusSessionView: View {
             Text(selectedCancellable ? "You can stop or skip this session." : "Locks stop/skip to keep you in flow.")
                 .font(AppTypography.caption2)
                 .foregroundStyle(AppColors.textTertiary)
+                .padding(.leading, 2)
         }
+        .padding(.horizontal, AppSpacing.md)
+        .padding(.vertical, AppSpacing.sm)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
     
     private func syncDurationSelection(for type: FocusSessionManager.SessionType) {
@@ -496,6 +539,7 @@ private struct DurationSlider: View {
             ZStack(alignment: .leading) {
                 Capsule()
                     .fill(AppColors.surface.opacity(0.6))
+                    .frame(height: 8)
                 Capsule()
                     .fill(
                         LinearGradient(
@@ -505,12 +549,13 @@ private struct DurationSlider: View {
                         )
                     )
                     .frame(width: max(6, knobX))
+                    .frame(height: 8)
                 
                 HStack(spacing: 0) {
                     ForEach(0..<5, id: \.self) { index in
                         Rectangle()
-                            .fill(Color.white.opacity(index == 0 || index == 4 ? 0.35 : 0.15))
-                            .frame(width: 2, height: index == 0 || index == 4 ? 16 : 10)
+                            .fill(Color.white.opacity(index == 0 || index == 4 ? 0.3 : 0.12))
+                            .frame(width: 2, height: index == 0 || index == 4 ? 12 : 8)
                         Spacer()
                     }
                 }
@@ -518,9 +563,9 @@ private struct DurationSlider: View {
                 
                 Circle()
                     .fill(Color.white)
-                    .frame(width: 22, height: 22)
-                    .shadow(color: accentColor.opacity(0.4), radius: 6, x: 0, y: 2)
-                    .offset(x: knobX - 11)
+                    .frame(width: 18, height: 18)
+                    .shadow(color: accentColor.opacity(0.35), radius: 4, x: 0, y: 2)
+                    .offset(x: knobX - 9)
             }
             .contentShape(Rectangle())
             .gesture(

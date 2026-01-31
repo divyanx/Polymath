@@ -371,10 +371,11 @@ struct DomainDetailView: View {
                             .fill(selectedTab == tab ? domain.type.accentColor : Color.clear)
                             .frame(height: 2)
                     }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .padding(.vertical, 8)
-                .contentShape(Rectangle())
                 .frame(maxWidth: .infinity)
             }
         }

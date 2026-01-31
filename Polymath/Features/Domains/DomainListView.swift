@@ -324,38 +324,26 @@ struct DomainCard: View {
         .padding(AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(colorScheme == .dark 
-                    ? (isHovered ? AppColors.surface.opacity(0.35) : AppColors.surface.opacity(0.2))
-                    : (isHovered ? Color.white : Color.white)
+                .fill(colorScheme == .dark
+                    ? (isHovered ? AppColors.surface.opacity(0.45) : AppColors.surface.opacity(0.32))
+                    : Color.white
                 )
                 .shadow(
-                    color: colorScheme == .light ? Color.black.opacity(0.08) : Color.clear,
-                    radius: 8, x: 0, y: 2
+                    color: colorScheme == .dark ? Color.black.opacity(0.35) : Color.black.opacity(0.08),
+                    radius: colorScheme == .dark ? 16 : 10, x: 0, y: colorScheme == .dark ? 10 : 4
                 )
         )
         .overlay(
             RoundedRectangle(cornerRadius: AppRadius.lg)
-                .stroke(
-                    colorScheme == .dark
-                        ? LinearGradient(
-                            colors: [
-                                domain.type.accentColor.opacity(0.4),
-                                domain.type.accentColor.opacity(0.15),
-                                Color.clear
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                        : LinearGradient(
-                            colors: [
-                                domain.type.accentColor.opacity(0.3),
-                                Color.black.opacity(0.08)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                    lineWidth: 1
-                )
+                .stroke(AppColors.borderSubtle.opacity(colorScheme == .dark ? 0.9 : 0.6), lineWidth: 1)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .stroke(domain.type.accentColor.opacity(colorScheme == .dark ? 0.22 : 0.18), lineWidth: 1)
+        )
+        .shadow(
+            color: domain.type.accentColor.opacity(colorScheme == .dark ? 0.12 : 0.06),
+            radius: 12, x: 0, y: 6
         )
         .onHover { hovering in
             withAnimation(.easeOut(duration: 0.1)) {

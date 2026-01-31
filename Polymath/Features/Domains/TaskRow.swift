@@ -26,7 +26,7 @@ struct TaskRow: View {
                     if task.isCompleted {
                         Image(systemName: "checkmark")
                             .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(colorScheme == .dark ? .white : AppColors.success)
                     }
                 }
                 .frame(width: 22, height: 22)

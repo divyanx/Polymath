@@ -189,6 +189,7 @@ struct QuickEntryView: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
     
     private var projectPicker: some View {
@@ -244,6 +245,7 @@ struct QuickEntryView: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
     
     private var priorityPicker: some View {
@@ -273,6 +275,7 @@ struct QuickEntryView: View {
                 Spacer()
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
     
     private var dueDatePicker: some View {
@@ -291,6 +294,7 @@ struct QuickEntryView: View {
                     .labelsHidden()
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var expectedTimePicker: some View {
@@ -302,6 +306,7 @@ struct QuickEntryView: View {
             Stepper("~ \(expectedMinutes) min", value: $expectedMinutes, in: 5...480, step: 5)
                 .font(AppTypography.caption)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
     
     private var footer: some View {
