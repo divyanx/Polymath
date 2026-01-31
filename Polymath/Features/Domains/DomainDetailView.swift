@@ -1064,10 +1064,9 @@ private struct ResponsiveTaskList: View {
                     accentColor: accentColor,
                     isFocusActive: isActiveTask(task),
                     onToggleCompletion: { onToggleCompletion?(task) },
+                    onTap: { onTap(task) },
                     onStartFocus: task.isCompleted ? nil : { onStartFocus?(task) }
                 )
-                    .contentShape(Rectangle())
-                    .onTapGesture { onTap(task) }
                     .contextMenu {
                         if let onDelete {
                             Button(role: .destructive) {
@@ -1088,9 +1087,9 @@ private struct ResponsiveTaskList: View {
                     accentColor: accentColor,
                     isFocusActive: isActiveTask(task),
                     onToggleCompletion: { onToggleCompletion?(task) },
+                    onTap: { onTap(task) },
                     onStartFocus: task.isCompleted ? nil : { onStartFocus?(task) }
                 )
-                    .onTapGesture { onTap(task) }
                     .contextMenu {
                         if let onDelete {
                             Button(role: .destructive) {
@@ -1126,14 +1125,20 @@ struct HabitRow: View {
             Button {
                 onToggleCompletion?()
             } label: {
-                Circle()
-                    .fill(habit.isCompletedToday ? AppColors.success : (colorScheme == .dark ? AppColors.surface.opacity(0.3) : Color.gray.opacity(0.2)))
-                    .frame(width: 24, height: 24)
-                    .overlay(
-                        Image(systemName: habit.isCompletedToday ? "checkmark" : "")
+                ZStack {
+                    Circle()
+                        .fill(habit.isCompletedToday
+                              ? AppColors.success.opacity(colorScheme == .dark ? 0.25 : 0.18)
+                              : (colorScheme == .dark ? AppColors.surface.opacity(0.3) : Color.gray.opacity(0.2)))
+                    Circle()
+                        .strokeBorder(habit.isCompletedToday ? AppColors.success : Color.white.opacity(colorScheme == .dark ? 0.2 : 0.0), lineWidth: 1)
+                    if habit.isCompletedToday {
+                        Image(systemName: "checkmark")
                             .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(.white)
-                    )
+                    }
+                }
+                .frame(width: 24, height: 24)
             }
             .buttonStyle(.plain)
             

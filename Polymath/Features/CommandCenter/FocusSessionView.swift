@@ -3,29 +3,140 @@ import SwiftUI
 struct FocusSessionView: View {
     @ObservedObject var manager: FocusSessionManager
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @State private var selectedDurationMinutes = FocusDurationDefaults.minutes(for: .focus)
     @State private var selectedCancellable = FocusDurationDefaults.cancellableDefault
     
     var body: some View {
+        Group {
+            #if os(macOS)
+            macBody
+            #else
+            iosBody
+            #endif
+        }
+        .frame(minWidth: 320, minHeight: 450)
+        .onAppear {
+            syncDurationSelection(for: manager.sessionType)
+            syncCancellableSelection()
+        }
+        .onChange(of: manager.sessionType) { _, newValue in
+            syncDurationSelection(for: newValue)
+        }
+        .onChange(of: selectedDurationMinutes) { _, newValue in
+            manager.previewDuration(minutes: newValue)
+        }
+    }
+
+    private var iosBody: some View {
         VStack(spacing: AppSpacing.xl) {
-            // Header
-            HStack {
-                Text("Focus Session")
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(AppColors.textPrimary)
-                
-                Spacer()
-                
-                Button {
-                    dismiss()
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.title2)
-                        .foregroundStyle(AppColors.textTertiary)
-                }
-                .buttonStyle(.plain)
-            }
+            headerRow
             
+            taskSummary
+            
+            Spacer()
+            
+            timerRing(size: 200, lineWidth: 8)
+            
+            sessionIndicator
+            
+            Spacer()
+            
+            if manager.isActive {
+                activeControls
+            } else {
+                startControls
+            }
+        }
+        .padding(AppSpacing.xl)
+        .background(AppColors.background)
+    }
+
+    #if os(macOS)
+    private var macBody: some View {
+        ScrollView(.vertical) {
+            VStack(spacing: AppSpacing.lg) {
+                headerRow
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: AppSpacing.xl) {
+                        leftColumn
+                        rightColumn
+                    }
+                    VStack(spacing: AppSpacing.xl) {
+                        leftColumn
+                        rightColumn
+                    }
+                }
+            }
+            .padding(AppSpacing.xl)
+            .frame(maxWidth: 820, alignment: .center)
+        }
+        .background(AppColors.background)
+        .frame(minWidth: 520, minHeight: 520)
+    }
+    #endif
+
+    #if os(macOS)
+    private var leftColumn: some View {
+        macCard {
+            VStack(spacing: AppSpacing.lg) {
+                taskSummary
+                timerRing(size: 180, lineWidth: 10)
+                sessionIndicator
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .frame(minWidth: 280, maxWidth: 340)
+    }
+
+    private var rightColumn: some View {
+        macCard {
+            VStack(spacing: AppSpacing.lg) {
+                if manager.isActive {
+                    activeControls
+                } else {
+                    startControls
+                }
+            }
+        }
+        .frame(maxWidth: 420)
+    }
+
+    private func macCard<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        content()
+            .padding(AppSpacing.lg)
+            .background(
+                RoundedRectangle(cornerRadius: AppRadius.lg)
+                    .fill(cardBackground)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AppRadius.lg)
+                            .stroke(cardBorder, lineWidth: 1)
+                    )
+            )
+    }
+    #endif
+
+    private var headerRow: some View {
+        HStack {
+            Text("Focus Session")
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(AppColors.textPrimary)
+            
+            Spacer()
+            
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.title2)
+                    .foregroundStyle(AppColors.textTertiary)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var taskSummary: some View {
+        Group {
             if let taskTitle = manager.activeTaskTitle, taskTitle.isEmpty == false {
                 VStack(spacing: 6) {
                     Text(taskTitle)
@@ -41,43 +152,43 @@ struct FocusSessionView: View {
                     }
                 }
             }
+        }
+    }
+
+    private func timerRing(size: CGFloat, lineWidth: CGFloat) -> some View {
+        ZStack {
+            Circle()
+                .stroke(AppColors.borderSubtle, lineWidth: lineWidth)
+                .frame(width: size, height: size)
             
-            Spacer()
+            Circle()
+                .trim(from: 0, to: manager.progress)
+                .stroke(
+                    manager.sessionType.color,
+                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+                )
+                .frame(width: size, height: size)
+                .rotationEffect(.degrees(-90))
+                .animation(.easeInOut(duration: 0.3), value: manager.progress)
             
-            // Timer display
-            ZStack {
-                // Progress ring
-                Circle()
-                    .stroke(AppColors.borderSubtle, lineWidth: 8)
-                    .frame(width: 200, height: 200)
+            VStack(spacing: 8) {
+                Image(systemName: manager.sessionType.icon)
+                    .font(.system(size: size > 190 ? 28 : 24))
+                    .foregroundStyle(manager.sessionType.color)
                 
-                Circle()
-                    .trim(from: 0, to: manager.progress)
-                    .stroke(
-                        manager.sessionType.color,
-                        style: StrokeStyle(lineWidth: 8, lineCap: .round)
-                    )
-                    .frame(width: 200, height: 200)
-                    .rotationEffect(.degrees(-90))
-                    .animation(.easeInOut(duration: 0.3), value: manager.progress)
+                Text(manager.formattedTime)
+                    .font(.system(size: size > 190 ? 48 : 40, weight: .bold, design: .monospaced))
+                    .foregroundStyle(AppColors.textPrimary)
                 
-                // Time and type
-                VStack(spacing: 8) {
-                    Image(systemName: manager.sessionType.icon)
-                        .font(.system(size: 28))
-                        .foregroundStyle(manager.sessionType.color)
-                    
-                    Text(manager.formattedTime)
-                        .font(.system(size: 48, weight: .bold, design: .monospaced))
-                        .foregroundStyle(AppColors.textPrimary)
-                    
-                    Text(manager.sessionType.rawValue)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(AppColors.textSecondary)
-                }
+                Text(manager.sessionType.rawValue)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(AppColors.textSecondary)
             }
-            
-            // Session counter
+        }
+    }
+
+    private var sessionIndicator: some View {
+        VStack(spacing: AppSpacing.xs) {
             HStack(spacing: 4) {
                 ForEach(0..<4, id: \.self) { index in
                     Circle()
@@ -90,29 +201,15 @@ struct FocusSessionView: View {
             Text("\(manager.completedSessions) sessions completed today")
                 .font(AppTypography.caption)
                 .foregroundStyle(AppColors.textTertiary)
-            
-            Spacer()
-            
-            // Controls
-            if manager.isActive {
-                activeControls
-            } else {
-                startControls
-            }
         }
-        .padding(AppSpacing.xl)
-        .frame(minWidth: 320, minHeight: 450)
-        .background(AppColors.background)
-        .onAppear {
-            syncDurationSelection(for: manager.sessionType)
-            syncCancellableSelection()
-        }
-        .onChange(of: manager.sessionType) { _, newValue in
-            syncDurationSelection(for: newValue)
-        }
-        .onChange(of: selectedDurationMinutes) { _, newValue in
-            manager.previewDuration(minutes: newValue)
-        }
+    }
+
+    private var cardBackground: Color {
+        colorScheme == .dark ? AppColors.surface.opacity(0.3) : Color.white
+    }
+
+    private var cardBorder: Color {
+        colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.08)
     }
     
     private var activeControls: some View {

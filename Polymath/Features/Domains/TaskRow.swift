@@ -6,6 +6,7 @@ struct TaskRow: View {
     var isFocusActive: Bool = false
     var showOriginTag: Bool = true
     var onToggleCompletion: (() -> Void)? = nil
+    var onTap: (() -> Void)? = nil
     var onStartFocus: (() -> Void)? = nil
     @Environment(\.colorScheme) private var colorScheme
     @State private var pulse = false
@@ -15,78 +16,92 @@ struct TaskRow: View {
             Button {
                 onToggleCompletion?()
             } label: {
-                Circle()
-                    .strokeBorder(task.isCompleted ? AppColors.success : accentColor.opacity(0.6), lineWidth: 2)
-                    .frame(width: 22, height: 22)
-                    .overlay(
-                        Image(systemName: task.isCompleted ? "checkmark" : "")
+                ZStack {
+                    Circle()
+                        .fill(task.isCompleted
+                              ? AppColors.success.opacity(colorScheme == .dark ? 0.25 : 0.18)
+                              : Color.white.opacity(0.001))
+                    Circle()
+                        .strokeBorder(task.isCompleted ? AppColors.success : accentColor.opacity(0.6), lineWidth: 2)
+                    if task.isCompleted {
+                        Image(systemName: "checkmark")
                             .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(AppColors.success)
-                    )
+                            .foregroundStyle(.white)
+                    }
+                }
+                .frame(width: 22, height: 22)
             }
             .buttonStyle(.plain)
+            .contentShape(Circle())
+            .padding(.vertical, 2)
             
-            VStack(alignment: .leading, spacing: 4) {
-                Text(task.title)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(AppColors.textPrimary)
-                    .lineLimit(2)
-                
-                HStack(spacing: 8) {
-                    if showOriginTag {
-                        if let project = task.project {
-                            pill(text: "Project Task", systemImage: "folder")
-                            pill(text: project.title, systemImage: "folder.fill")
-                        } else if task.domain != nil {
-                            pill(text: "Domain Task", systemImage: "target")
-                        } else {
-                            pill(text: "Standalone", systemImage: "circle.dotted")
+            HStack(alignment: .center, spacing: AppSpacing.md) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(task.title)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(AppColors.textPrimary)
+                        .lineLimit(2)
+                    
+                    HStack(spacing: 8) {
+                        if showOriginTag {
+                            if let project = task.project {
+                                pill(text: "Project Task", systemImage: "folder")
+                                pill(text: project.title, systemImage: "folder.fill")
+                            } else if task.domain != nil {
+                                pill(text: "Domain Task", systemImage: "target")
+                            } else {
+                                pill(text: "Standalone", systemImage: "circle.dotted")
+                            }
+                        }
+                        
+                        if task.recurrence != .none {
+                            pill(text: recurrenceLabel, systemImage: "repeat")
                         }
                     }
                     
-                    if task.recurrence != .none {
-                        pill(text: recurrenceLabel, systemImage: "repeat")
+                    if task.estimatedMinutes != nil || (task.actualMinutes ?? 0) > 0 {
+                        HStack(spacing: 8) {
+                            if let expected = task.estimatedMinutes {
+                                timePill(text: "Expected \(expected)m", systemImage: "clock")
+                            }
+                            
+                            if let focused = task.actualMinutes, focused > 0 {
+                                timePill(text: "Focused \(focused)m", systemImage: "timer")
+                            }
+                        }
                     }
                 }
                 
-                if task.estimatedMinutes != nil || (task.actualMinutes ?? 0) > 0 {
-                    HStack(spacing: 8) {
-                        if let expected = task.estimatedMinutes {
-                            timePill(text: "Expected \(expected)m", systemImage: "clock")
+                Spacer()
+                
+                VStack(alignment: .trailing, spacing: 6) {
+                    if let date = task.scheduledDate {
+                        Text(date, style: .date)
+                            .font(AppTypography.caption2)
+                            .foregroundStyle(AppColors.textTertiary)
+                    }
+                    
+                    if let onStartFocus {
+                        Button {
+                            onStartFocus()
+                        } label: {
+                            Image(systemName: "timer")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(accentColor)
+                                .padding(6)
+                                .background(
+                                    Circle()
+                                        .fill(accentColor.opacity(colorScheme == .dark ? 0.25 : 0.15))
+                                )
                         }
-                        
-                        if let focused = task.actualMinutes, focused > 0 {
-                            timePill(text: "Focused \(focused)m", systemImage: "timer")
-                        }
+                        .buttonStyle(.plain)
+                        .help("Start focus")
                     }
                 }
             }
-            
-            Spacer()
-            
-            VStack(alignment: .trailing, spacing: 6) {
-                if let date = task.scheduledDate {
-                    Text(date, style: .date)
-                        .font(AppTypography.caption2)
-                        .foregroundStyle(AppColors.textTertiary)
-                }
-                
-                if let onStartFocus {
-                    Button {
-                        onStartFocus()
-                    } label: {
-                        Image(systemName: "timer")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(accentColor)
-                            .padding(6)
-                            .background(
-                                Circle()
-                                    .fill(accentColor.opacity(colorScheme == .dark ? 0.25 : 0.15))
-                            )
-                    }
-                    .buttonStyle(.plain)
-                    .help("Start focus")
-                }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                onTap?()
             }
         }
         .padding(AppSpacing.md)

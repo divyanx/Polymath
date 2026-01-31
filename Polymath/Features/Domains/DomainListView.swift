@@ -207,15 +207,18 @@ struct DomainCard: View {
     let onDelete: () -> Void
     
     @State private var isHovered = false
+    @State private var showInfo = false
     @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
-        Button {
-            onTap()
-        } label: {
-            cardContent
-        }
-        .buttonStyle(.plain)
+        cardContent
+            .onTapGesture {
+                onTap()
+            }
+            .accessibilityAddTraits(.isButton)
+            .sheet(isPresented: $showInfo) {
+                DomainTypeInfoSheet(type: domain.type)
+            }
     }
     
     private var cardContent: some View {
@@ -244,27 +247,39 @@ struct DomainCard: View {
                 
                 Spacer()
                 
-                // Actions menu
-                Menu {
+                HStack(spacing: 8) {
                     Button {
-                        onEdit()
+                        showInfo = true
                     } label: {
-                        Label("Edit Domain", systemImage: "pencil")
+                        Image(systemName: "info.circle")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(AppColors.textSecondary)
+                            .padding(4)
                     }
+                    .buttonStyle(.plain)
                     
-                    Divider()
-                    
-                    Button(role: .destructive) {
-                        onDelete()
+                    // Actions menu
+                    Menu {
+                        Button {
+                            onEdit()
+                        } label: {
+                            Label("Edit Domain", systemImage: "pencil")
+                        }
+                        
+                        Divider()
+                        
+                        Button(role: .destructive) {
+                            onDelete()
+                        } label: {
+                            Label("Delete Domain", systemImage: "trash")
+                        }
                     } label: {
-                        Label("Delete Domain", systemImage: "trash")
+                        Image(systemName: "ellipsis.circle")
+                            .font(.system(size: 18))
+                            .foregroundStyle(AppColors.textSecondary)
                     }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                        .font(.system(size: 18))
-                        .foregroundStyle(AppColors.textSecondary)
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
             
             // Stats row
@@ -390,6 +405,8 @@ struct DomainFormSheet: View {
     @State private var currentValue: Double = 0
     @State private var targetValue: Double = 100
     @State private var goalDirection: GoalDirection = .auto
+    @State private var showTypeInfo = false
+    @State private var infoType: DomainType = .career
     
     private var isEditing: Bool {
         if case .edit = mode { return true }
@@ -407,20 +424,67 @@ struct DomainFormSheet: View {
                 // Basic Info
                 Section("Basic Info") {
                     TextField("Domain Name", text: $name)
-                    
-                    Picker("Type", selection: $selectedType) {
-                        ForEach(DomainType.allCases, id: \.self) { type in
-                            HStack {
-                                Circle()
-                                    .fill(type.accentColor)
-                                    .frame(width: 10, height: 10)
-                                Text(type.rawValue.capitalized)
-                            }
-                            .tag(type)
-                        }
-                    }
-                    
                     iconPicker
+                }
+
+                Section("Type") {
+                    VStack(alignment: .leading, spacing: AppSpacing.md) {
+                        let columns = [GridItem(.flexible()), GridItem(.flexible())]
+                        LazyVGrid(columns: columns, spacing: AppSpacing.sm) {
+                            ForEach(DomainType.allCases, id: \.self) { type in
+                                Button {
+                                    selectedType = type
+                                } label: {
+                                    HStack(spacing: 10) {
+                                        Circle()
+                                            .fill(type.accentColor)
+                                            .frame(width: 10, height: 10)
+                                        
+                                        Text(type.rawValue.capitalized)
+                                            .font(.system(size: 14, weight: .semibold))
+                                            .foregroundStyle(AppColors.textPrimary)
+                                        
+                                        Spacer(minLength: 0)
+                                        
+                                        if selectedType == type {
+                                            Image(systemName: "checkmark.circle.fill")
+                                                .font(.system(size: 16))
+                                                .foregroundStyle(type.accentColor)
+                                        }
+                                    }
+                                    .padding(.vertical, 10)
+                                    .padding(.horizontal, 12)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: AppRadius.md)
+                                            .fill(selectedType == type
+                                                ? type.accentColor.opacity(0.12)
+                                                : AppColors.surface.opacity(0.15)
+                                            )
+                                    )
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: AppRadius.md)
+                                            .stroke(selectedType == type ? type.accentColor.opacity(0.4) : Color.clear, lineWidth: 1)
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        
+                        Button {
+                            infoType = selectedType
+                            showTypeInfo = true
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "info.circle")
+                                Text("How to use \(selectedType.rawValue)")
+                                    .font(.system(size: 13, weight: .semibold))
+                            }
+                            .foregroundStyle(AppColors.textSecondary)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.vertical, 2)
                 }
                 
                 // Success Metric
@@ -477,6 +541,9 @@ struct DomainFormSheet: View {
                     targetValue = domain.targetValue ?? 100
                     goalDirection = domain.goalDirection
                 }
+            }
+            .sheet(isPresented: $showTypeInfo) {
+                DomainTypeInfoSheet(type: infoType)
             }
         }
         .frame(minWidth: 400, minHeight: 450)
@@ -542,6 +609,139 @@ struct DomainFormSheet: View {
         
         try? modelContext.save()
         dismiss()
+    }
+}
+
+// MARK: - Domain Type Info
+
+struct DomainTypeInfoSheet: View {
+    let type: DomainType
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                    header
+                    
+                    infoCard(title: "Great for", items: type.useCases)
+                    
+                    metricCard
+                }
+                .padding(AppSpacing.lg)
+            }
+            .navigationTitle(type.infoTitle)
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        #if os(iOS)
+        .presentationDetents([.medium, .large])
+        #endif
+    }
+    
+    private var header: some View {
+        HStack(alignment: .center, spacing: AppSpacing.md) {
+            Circle()
+                .fill(type.gradient)
+                .frame(width: 52, height: 52)
+                .overlay(
+                    Image(systemName: type.icon)
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(.white)
+                )
+                .shadow(color: type.accentColor.opacity(0.25), radius: 8, x: 0, y: 6)
+            
+            VStack(alignment: .leading, spacing: 6) {
+                Text(type.rawValue.capitalized)
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(AppColors.textPrimary)
+                
+                Text(type.usageSummary)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(AppColors.textSecondary)
+            }
+            
+            Spacer()
+        }
+        .padding(AppSpacing.md)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.3) : Color.white)
+                .shadow(
+                    color: colorScheme == .dark ? Color.clear : Color.black.opacity(0.08),
+                    radius: 10, x: 0, y: 4
+                )
+        )
+    }
+    
+    private func infoCard(title: String, items: [String]) -> some View {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+            Text(title)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(AppColors.textSecondary)
+            
+            ForEach(items, id: \.self) { item in
+                HStack(alignment: .top, spacing: 8) {
+                    Circle()
+                        .fill(type.accentColor)
+                        .frame(width: 6, height: 6)
+                        .padding(.top, 6)
+                    
+                    Text(item)
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(AppColors.textPrimary)
+                }
+            }
+        }
+        .padding(AppSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.md)
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.25) : Color.white)
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppRadius.md)
+                        .stroke(type.accentColor.opacity(0.15), lineWidth: 1)
+                )
+        )
+    }
+    
+    private var metricCard: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+            Text("Suggested metrics")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(AppColors.textSecondary)
+            
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 8)], spacing: 8) {
+                ForEach(type.metricExamples, id: \.self) { metric in
+                    Text(metric)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(type.accentColor)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(
+                            Capsule()
+                                .fill(type.accentColor.opacity(0.12))
+                        )
+                }
+            }
+        }
+        .padding(AppSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.md)
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.25) : Color.white)
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppRadius.md)
+                        .stroke(type.accentColor.opacity(0.15), lineWidth: 1)
+                )
+        )
     }
 }
 

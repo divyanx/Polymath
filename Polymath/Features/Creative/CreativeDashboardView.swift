@@ -230,6 +230,22 @@ struct CreativeDashboardView: View {
                 }
                 
                 Spacer()
+
+                Button {
+                    showAddWork = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.system(size: 14, weight: .semibold))
+                        Text("Add Work")
+                            .font(.system(size: 13, weight: .semibold))
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Capsule().fill(AppColors.creativeAccent))
+                }
+                .buttonStyle(.plain)
             }
             
             if displayWorks.isEmpty {
@@ -398,8 +414,13 @@ struct CreativeWorkCard: View {
                         advancePhase(work, to: nextPhase)
                     } label: {
                         Image(systemName: "arrow.right.circle.fill")
-                            .font(AppTypography.callout)
+                            .font(.system(size: 22, weight: .semibold))
                             .foregroundStyle(AppColors.creativeAccent)
+                            .padding(4)
+                            .background(
+                                Circle()
+                                    .fill(AppColors.creativeAccent.opacity(colorScheme == .dark ? 0.2 : 0.12))
+                            )
                     }
                     .buttonStyle(.plain)
                     .help("Advance to \(nextPhase.rawValue)")

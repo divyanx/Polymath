@@ -83,6 +83,10 @@ struct TodayView: View {
     private var hasActiveFilter: Bool {
         selectedContextFilter != nil || selectedPriorityFilter != nil || showCompletedTasks
     }
+
+    private var hasScheduleTasks: Bool {
+        !filteredTasks.isEmpty || !unscheduledTasks.isEmpty
+    }
     
     private var completedHabitsCount: Int {
         cachedTodaysHabits.filter { $0.isCompletedToday }.count
@@ -122,7 +126,7 @@ struct TodayView: View {
                 if passesFilters {
                     filteredToday.append(task)
                 }
-            } else if task.scheduledDate == nil && !isCompleted {
+            } else if task.scheduledDate == nil && passesCompletionFilter {
                 // Unscheduled backlog
                 var passesFilters = true
                 if let contextFilter = selectedContextFilter {
@@ -235,7 +239,7 @@ struct TodayView: View {
                         if passesFilters {
                             filteredToday.append(task.id)
                         }
-                    } else if task.scheduledDate == nil && !isCompleted {
+                    } else if task.scheduledDate == nil && passesCompletionFilter {
                         var passesFilters = true
                         if let contextFilter = contextFilterSnapshot {
                             passesFilters = passesFilters && task.contextTagRaw == contextFilter.rawValue
@@ -922,7 +926,7 @@ struct TodayView: View {
     
     @ViewBuilder
     private var listContent: some View {
-        if filteredTasks.isEmpty {
+        if !hasScheduleTasks {
             if hasActiveFilter && !todaysTasks.isEmpty {
                 // No tasks match the filter
                 noFilterResultsView
@@ -930,11 +934,50 @@ struct TodayView: View {
                 emptyScheduleView
             }
         } else {
-            VStack(spacing: 4) {
-                ForEach(filteredTasks) { task in
-                    ScheduleTaskRow(task: task) {
-                        selectedTaskItem = SelectedTaskItem(task: task)
+            VStack(spacing: AppSpacing.sm) {
+                if !filteredTasks.isEmpty {
+                    ForEach(filteredTasks) { task in
+                        ScheduleTaskRow(task: task) {
+                            selectedTaskItem = SelectedTaskItem(task: task)
+                        }
                     }
+                }
+
+                if !unscheduledTasks.isEmpty {
+                    if !filteredTasks.isEmpty {
+                        Divider()
+                            .padding(.vertical, AppSpacing.xs)
+                    }
+
+                    unscheduledListSection
+                }
+            }
+        }
+    }
+
+    private var unscheduledListSection: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.xs) {
+            HStack(spacing: 6) {
+                Text("Unscheduled")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(AppColors.textSecondary)
+
+                Text("\(unscheduledTasks.count)")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(AppColors.textTertiary)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(
+                        Capsule()
+                            .fill(colorScheme == .dark ? Color.white.opacity(0.1) : Color.black.opacity(0.06))
+                    )
+
+                Spacer()
+            }
+
+            ForEach(unscheduledTasks) { task in
+                ScheduleTaskRow(task: task) {
+                    selectedTaskItem = SelectedTaskItem(task: task)
                 }
             }
         }
@@ -1386,9 +1429,12 @@ struct ScheduleTaskRow: View {
                     )
             )
             .contentShape(Rectangle())
-            .onTapGesture {
-                onTap?()
-            }
+            .gesture(
+                TapGesture().onEnded {
+                    onTap?()
+                },
+                including: .gesture
+            )
         }
         .padding(.vertical, 2)
     }

@@ -211,6 +211,9 @@ struct ProjectDetailView: View {
                             isFocusActive: focusManager.isActive && focusManager.activeTaskID == task.id,
                             showOriginTag: false,
                             onToggleCompletion: { toggleTaskCompletion(task) },
+                            onTap: {
+                                selectedTaskItem = SelectedTaskItem(task: task)
+                            },
                             onStartFocus: task.isCompleted ? nil : {
                                 focusManager.setActiveTask(task, modelContext: modelContext)
                                 focusManager.sessionType = .focus
@@ -218,9 +221,6 @@ struct ProjectDetailView: View {
                                 showFocusSession = true
                             }
                         )
-                            .onTapGesture {
-                                selectedTaskItem = SelectedTaskItem(task: task)
-                            }
                             .contextMenu {
                                 Button(role: .destructive) {
                                     taskToDelete = task
