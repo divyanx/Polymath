@@ -96,7 +96,7 @@ final class DataManager: ObservableObject {
         
         try context.save()
         
-        print("🗑️ All local data cleared")
+        DebugLog.log("🗑️ All local data cleared")
     }
     
     // MARK: - Sample Data (manual, background-safe)
@@ -372,7 +372,7 @@ struct DataSettingsView: View {
         ) { result in
             switch result {
             case .success:
-                print("✅ Data exported successfully")
+                DebugLog.log("✅ Data exported successfully")
             case .failure(let error):
                 exportError = error.localizedDescription
             }

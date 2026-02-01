@@ -1303,7 +1303,12 @@ struct QuickActionButton: View {
                 isHovered = hovering
             }
         }
-        .help("\(title)" + (shortcut != nil && shouldShowShortcut ? " (\(shortcut!))" : ""))
+        .help(helpText)
+    }
+
+    private var helpText: String {
+        guard shouldShowShortcut, let shortcut else { return title }
+        return "\(title) (\(shortcut))"
     }
 }
 

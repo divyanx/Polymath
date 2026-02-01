@@ -2,6 +2,24 @@ import Foundation
 import SwiftData
 import SwiftUI
 
+enum TaskTrajectoryStatus: String, CaseIterable, Codable {
+    case critical = "Critical"
+    case atRisk = "At Risk"
+    case onTrack = "On Track"
+    case ahead = "Ahead"
+    case unknown = "Unknown"
+    
+    var color: Color {
+        switch self {
+        case .critical: return AppColors.error
+        case .atRisk: return AppColors.warning
+        case .onTrack: return AppColors.healthAccent
+        case .ahead: return AppColors.careerAccent
+        case .unknown: return AppColors.textTertiary
+        }
+    }
+}
+
 @Model
 final class ProjectTask {
     var id: UUID = UUID()
@@ -91,6 +109,22 @@ final class ProjectTask {
     var scheduledDuration: TimeInterval? {
         guard let start = scheduledStartTime, let end = scheduledEndTime else { return nil }
         return end.timeIntervalSince(start)
+    }
+    
+    var trajectoryStatus: TaskTrajectoryStatus {
+        guard let dueDate, let estimatedMinutes, estimatedMinutes > 0 else { return .unknown }
+        let totalInterval = dueDate.timeIntervalSince(createdAt)
+        guard totalInterval > 0 else { return .unknown }
+        
+        let elapsed = min(max(Date().timeIntervalSince(createdAt), 0), totalInterval)
+        let expectedProgress = elapsed / totalInterval
+        let actualProgress = min(max(Double(actualMinutes ?? 0) / Double(estimatedMinutes), 0), 1)
+        
+        let ratio = (expectedProgress + 0.05) / (actualProgress + 0.05)
+        if ratio >= 2.0 { return .critical }
+        if ratio >= 1.3 { return .atRisk }
+        if ratio >= 0.8 { return .onTrack }
+        return .ahead
     }
 }
 

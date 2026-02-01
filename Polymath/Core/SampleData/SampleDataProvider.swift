@@ -88,7 +88,7 @@ final class SampleDataProvider {
     // Creates visually appealing data optimized for App Store screenshots
     
     func populateScreenshotData(context: ModelContext) throws {
-        print("📸 Creating screenshot-optimized data...")
+        DebugLog.log("📸 Creating screenshot-optimized data...")
         
         // Vision
         let vision = Vision(
@@ -122,7 +122,7 @@ final class SampleDataProvider {
         tasks.forEach { context.insert($0) }
         
         try context.save()
-        print("📸 Screenshot data created successfully!")
+        DebugLog.log("📸 Screenshot data created successfully!")
     }
     
     private func createScreenshotDomains(vision: Vision) -> [Domain] {

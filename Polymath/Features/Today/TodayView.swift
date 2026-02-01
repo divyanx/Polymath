@@ -1385,12 +1385,26 @@ struct ScheduleTaskRow: View {
                         .strikethrough(task.isCompleted)
                         .lineLimit(1)
                     
-                    if let project = task.project {
-                        Text(project.title)
-                            .font(.system(size: 11))
-                            .foregroundStyle(AppColors.textTertiary)
-                            .lineLimit(1)
-                    }
+                if let project = task.project {
+                        HStack(spacing: 6) {
+                            Text(project.title)
+                                .font(.system(size: 11))
+                                .foregroundStyle(AppColors.textTertiary)
+                                .lineLimit(1)
+                            
+                            if task.isCompleted == false, task.trajectoryStatus != .unknown {
+                                Text(task.trajectoryStatus.rawValue)
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .foregroundStyle(task.trajectoryStatus.color)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(
+                                        Capsule()
+                                            .fill(task.trajectoryStatus.color.opacity(colorScheme == .dark ? 0.15 : 0.1))
+                                    )
+                            }
+                        }
+                }
                 }
                 
                 Spacer(minLength: 8)
@@ -1620,6 +1634,9 @@ struct AddScheduledTaskSheet: View {
     @State private var priority: Priority = .medium
     @State private var contextTag: ContextTag = .shallow
     @State private var hasTime = true
+    @State private var hasDeadline = false
+    @State private var deadline = Date().addingTimeInterval(7 * 24 * 60 * 60)
+    @State private var showDeadlinePicker = false
     @State private var startTime = Date()
     @State private var duration = 30
     @State private var recurrence: TaskRecurrence = .none
@@ -1698,6 +1715,50 @@ struct AddScheduledTaskSheet: View {
                         Stepper("Duration: \(duration) min", value: $duration, in: 5...480, step: 5)
                     }
                 }
+                
+                Section("Deadline") {
+                    HStack {
+                        Text("Has Deadline")
+                        Spacer()
+                        Toggle("", isOn: $hasDeadline)
+                            .labelsHidden()
+                    }
+                    
+                    if hasDeadline {
+                        Button {
+                            showDeadlinePicker = true
+                        } label: {
+                            HStack {
+                                Text(deadlineSummary)
+                                    .foregroundStyle(AppColors.textPrimary)
+                                Spacer()
+                                Text(deadlineRelative)
+                                    .foregroundStyle(AppColors.textTertiary)
+                                Image(systemName: "chevron.up.chevron.down")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(AppColors.textTertiary)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .popover(isPresented: $showDeadlinePicker, arrowEdge: .bottom) {
+                            VStack(alignment: .leading, spacing: 12) {
+                                Text("Deadline")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(AppColors.textPrimary)
+                                DatePicker(
+                                    "",
+                                    selection: $deadline,
+                                    displayedComponents: [.date, .hourAndMinute]
+                                )
+                                .labelsHidden()
+                                .datePickerStyle(.graphical)
+                            }
+                            .padding()
+                            .frame(minWidth: 300)
+                            .background(AppColors.background)
+                        }
+                    }
+                }
             }
             .formStyle(.grouped)
             .navigationTitle("Schedule Task")
@@ -1729,6 +1790,13 @@ struct AddScheduledTaskSheet: View {
                 selectedDomain = presetDomain
             } else if let existing = selectedProject?.domain {
                 selectedDomain = existing
+            }
+            if let due = presetProject?.deadline {
+                hasDeadline = true
+                deadline = due
+            } else if let due = selectedProject?.deadline {
+                hasDeadline = true
+                deadline = due
             }
         }
         .onChange(of: selectedDomain) { _, newDomain in
@@ -1762,9 +1830,29 @@ struct AddScheduledTaskSheet: View {
         task.recurrence = recurrence
         task.targetCountPerPeriod = targetCount
         task.contextTag = contextTag
+        task.dueDate = hasDeadline ? deadline : nil
         modelContext.insert(task)
         try? modelContext.save()
         dismiss()
+    }
+
+    private var deadlineSummary: String {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        return formatter.string(from: deadline)
+    }
+    
+    private var deadlineRelative: String {
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = [.year, .month, .weekOfMonth, .day, .hour]
+        formatter.unitsStyle = .abbreviated
+        formatter.maximumUnitCount = 2
+        let interval = deadline.timeIntervalSince(Date())
+        if interval <= 0 {
+            return "Due now"
+        }
+        return "In \(formatter.string(from: interval) ?? "0d")"
     }
 }
 

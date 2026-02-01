@@ -108,7 +108,7 @@ struct InteractiveRadarChartView: View {
             InteractiveRadarChartView(
                 dataPoints: $dataPoints,
                 onPointTapped: { point in
-                    print("Tapped: \(point.label)")
+                    DebugLog.log("Tapped: \(point.label)")
                 }
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)

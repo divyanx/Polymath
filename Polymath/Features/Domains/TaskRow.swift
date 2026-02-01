@@ -57,6 +57,10 @@ struct TaskRow: View {
                         if task.recurrence != .none {
                             pill(text: recurrenceLabel, systemImage: "repeat")
                         }
+                        
+                        if task.isCompleted == false, task.trajectoryStatus != .unknown {
+                            statusPill(status: task.trajectoryStatus)
+                        }
                     }
                     
                     if task.estimatedMinutes != nil || (task.actualMinutes ?? 0) > 0 {
@@ -158,6 +162,23 @@ struct TaskRow: View {
                 .fill(AppColors.surface.opacity(colorScheme == .dark ? 0.3 : 0.18))
         )
         .foregroundStyle(AppColors.textSecondary)
+    }
+    
+    private func statusPill(status: TaskTrajectoryStatus) -> some View {
+        HStack(spacing: 4) {
+            Circle()
+                .fill(status.color)
+                .frame(width: 6, height: 6)
+            Text(status.rawValue)
+        }
+        .font(AppTypography.caption2)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(
+            Capsule()
+                .fill(status.color.opacity(colorScheme == .dark ? 0.18 : 0.12))
+        )
+        .foregroundStyle(status.color)
     }
     
     private var recurrenceLabel: String {

@@ -853,6 +853,9 @@ struct SimpleTaskEditSheet: View {
     @State private var selectedContext: ContextTag = .shallow
     @State private var selectedPriority: Priority = .medium
     @State private var showFocusSession = false
+    @State private var hasDeadline = false
+    @State private var deadline = Date().addingTimeInterval(7 * 24 * 60 * 60)
+    @State private var showDeadlinePicker = false
     
     private let taskEditLog = OSLog(subsystem: "com.polymath.app", category: "TaskEdit")
     
@@ -888,6 +891,10 @@ struct SimpleTaskEditSheet: View {
                 
                 Divider()
                 
+                deadlineSection
+                
+                Divider()
+                
                 // Scheduling section
                 schedulingSection
                     
@@ -911,6 +918,10 @@ struct SimpleTaskEditSheet: View {
                 durationMinutes = Int(duration / 60)
             } else {
                 durationMinutes = task.estimatedMinutes ?? 30
+            }
+            if let due = task.dueDate {
+                hasDeadline = true
+                deadline = due
             }
         }
         .confirmationDialog(
@@ -1109,6 +1120,93 @@ struct SimpleTaskEditSheet: View {
         }
         .padding()
     }
+
+    private var deadlineSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Has Deadline")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(AppColors.textSecondary)
+                Spacer()
+                Toggle("", isOn: $hasDeadline)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .tint(accentColor)
+            }
+            
+            if hasDeadline {
+                deadlineRow
+            }
+        }
+        .padding()
+    }
+    
+    private var deadlineRow: some View {
+        Button {
+            showDeadlinePicker = true
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "calendar.badge.clock")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(accentColor)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(deadlineSummary)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(AppColors.textPrimary)
+                    Text(deadlineRelative)
+                        .font(.system(size: 11))
+                        .foregroundStyle(AppColors.textTertiary)
+                }
+                Spacer()
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(AppColors.textTertiary)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(AppColors.surface.opacity(colorScheme == .dark ? 0.35 : 0.2))
+            )
+        }
+        .buttonStyle(.plain)
+        .popover(isPresented: $showDeadlinePicker, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Deadline")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(AppColors.textPrimary)
+                DatePicker(
+                    "",
+                    selection: $deadline,
+                    displayedComponents: [.date, .hourAndMinute]
+                )
+                .labelsHidden()
+                .datePickerStyle(.graphical)
+            }
+            .padding()
+            .frame(minWidth: 300)
+            .background(AppColors.background)
+        }
+    }
+    
+    private var deadlineSummary: String {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        return formatter.string(from: deadline)
+    }
+    
+    private var deadlineRelative: String {
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = [.year, .month, .weekOfMonth, .day, .hour]
+        formatter.unitsStyle = .abbreviated
+        formatter.maximumUnitCount = 2
+        let interval = deadline.timeIntervalSince(Date())
+        if interval <= 0 {
+            return "Due now"
+        }
+        return "In \(formatter.string(from: interval) ?? "0d")"
+    }
     
     private func pillLabel(icon: String, text: String) -> some View {
         HStack(spacing: 8) {
@@ -1258,6 +1356,8 @@ struct SimpleTaskEditSheet: View {
         task.contextTag = selectedContext
         task.priority = selectedPriority
         task.estimatedMinutes = durationMinutes
+        task.dueDate = hasDeadline ? deadline : nil
+        task.updatedAt = Date()
         
         if isScheduled {
             let calendar = Calendar.current
@@ -1294,6 +1394,9 @@ struct TaskDetailSheet: View {
     @State private var editedTitle: String = ""
     @State private var editedDuration: Int = 30
     @State private var selectedStartTime: Date = Date()
+    @State private var hasDeadline = false
+    @State private var deadline = Date().addingTimeInterval(7 * 24 * 60 * 60)
+    @State private var showDeadlinePicker = false
     
     init(task: ProjectTask, manager: TimeBlockManager) {
         self.task = task
@@ -1339,6 +1442,49 @@ struct TaskDetailSheet: View {
                     Stepper("Duration: \(editedDuration) min", value: $editedDuration, in: 15...240, step: 15)
                 }
                 
+                Section("Deadline") {
+                    HStack {
+                        Text("Has Deadline")
+                        Spacer()
+                        Toggle("", isOn: $hasDeadline)
+                            .labelsHidden()
+                    }
+                    if hasDeadline {
+                        Button {
+                            showDeadlinePicker = true
+                        } label: {
+                            HStack {
+                                Text(deadlineSummary)
+                                    .foregroundStyle(AppColors.textPrimary)
+                                Spacer()
+                                Text(deadlineRelative)
+                                    .foregroundStyle(AppColors.textTertiary)
+                                Image(systemName: "chevron.up.chevron.down")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(AppColors.textTertiary)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .popover(isPresented: $showDeadlinePicker, arrowEdge: .bottom) {
+                            VStack(alignment: .leading, spacing: 12) {
+                                Text("Deadline")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(AppColors.textPrimary)
+                                DatePicker(
+                                    "",
+                                    selection: $deadline,
+                                    displayedComponents: [.date, .hourAndMinute]
+                                )
+                                .labelsHidden()
+                                .datePickerStyle(.graphical)
+                            }
+                            .padding()
+                            .frame(minWidth: 300)
+                            .background(AppColors.background)
+                        }
+                    }
+                }
+                
                 Section {
                     Button {
                         manager.unscheduleTask(task)
@@ -1376,6 +1522,10 @@ struct TaskDetailSheet: View {
                 editedTitle = task.title
                 editedDuration = task.estimatedMinutes ?? 30
                 selectedStartTime = task.scheduledStartTime ?? Date()
+                if let due = task.dueDate {
+                    hasDeadline = true
+                    deadline = due
+                }
             }
         }
         .frame(minWidth: 400, minHeight: 450)
@@ -1385,5 +1535,25 @@ struct TaskDetailSheet: View {
         task.title = editedTitle
         task.estimatedMinutes = editedDuration
         manager.scheduleTask(task, at: selectedStartTime, duration: TimeInterval(editedDuration * 60))
+        task.dueDate = hasDeadline ? deadline : nil
+    }
+    
+    private var deadlineSummary: String {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        return formatter.string(from: deadline)
+    }
+    
+    private var deadlineRelative: String {
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = [.year, .month, .weekOfMonth, .day, .hour]
+        formatter.unitsStyle = .abbreviated
+        formatter.maximumUnitCount = 2
+        let interval = deadline.timeIntervalSince(Date())
+        if interval <= 0 {
+            return "Due now"
+        }
+        return "In \(formatter.string(from: interval) ?? "0d")"
     }
 }

@@ -68,24 +68,24 @@ final class HapticsManager {
             
             // Handle engine reset - restart it
             hapticEngine?.resetHandler = { [weak self] in
-                print("Haptic engine reset requested")
+                DebugLog.log("Haptic engine reset requested")
                 do {
                     try self?.hapticEngine?.start()
-                    print("Haptic engine restarted successfully")
+                    DebugLog.log("Haptic engine restarted successfully")
                 } catch {
-                    print("Failed to restart haptic engine: \(error)")
+                    DebugLog.log("Failed to restart haptic engine: \(error)")
                 }
             }
             
             // Handle engine stopped - mark for restart on next use
             hapticEngine?.stoppedHandler = { reason in
-                print("Haptic engine stopped: \(reason)")
+                DebugLog.log("Haptic engine stopped: \(reason)")
                 // Engine will be restarted on next haptic play
             }
             
             try hapticEngine?.start()
         } catch {
-            print("Failed to create haptic engine: \(error)")
+            DebugLog.log("Failed to create haptic engine: \(error)")
             supportsHaptics = false
         }
     }

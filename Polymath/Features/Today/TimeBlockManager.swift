@@ -78,7 +78,7 @@ class TimeBlockManager: ObservableObject {
                 )
             }
         } catch {
-            print("Error fetching tasks: \(error)")
+            DebugLog.log("Error fetching tasks: \(error)")
         }
     }
     

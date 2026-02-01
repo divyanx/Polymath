@@ -17,6 +17,7 @@ struct DomainDetailView: View {
     }
     @State private var showAddProject = false
     @State private var showAddHabit = false
+    @State private var showAddTask = false
     @State private var showEditDomain = false
     @State private var showLogMetric = false
     @State private var showMetricHistory = false
@@ -92,7 +93,7 @@ struct DomainDetailView: View {
                         case .overview: break
                         case .projects: showAddProject = true
                         case .habits: showAddHabit = true
-                        case .tasks: break
+                        case .tasks: showAddTask = true
                         }
                     } label: {
                         Image(systemName: "plus")
@@ -105,6 +106,9 @@ struct DomainDetailView: View {
         }
         .sheet(isPresented: $showAddHabit) {
             DomainAddHabitSheet(domain: domain)
+        }
+        .sheet(isPresented: $showAddTask) {
+            AddScheduledTaskSheet(selectedDate: Date(), presetDomain: domain)
         }
         .sheet(isPresented: $showEditDomain) {
             DomainGoalEditSheet(domain: domain)
@@ -1277,6 +1281,13 @@ struct DomainAddProjectSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
+#if os(macOS)
+                ToolbarItem(placement: .principal) {
+                    Text("New Project")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(AppColors.textPrimary)
+                }
+#endif
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
