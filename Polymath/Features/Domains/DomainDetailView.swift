@@ -50,7 +50,7 @@ struct DomainDetailView: View {
         
         static func tabs(for domain: Domain) -> [DomainTab] {
             switch domain.type {
-            case .academic, .fitness, .creative:
+            case .academic, .fitness, .creative, .career, .mastery:
                 return [.overview, .projects, .habits, .tasks]
             default:
                 return [.projects, .habits, .tasks]
@@ -136,7 +136,7 @@ struct DomainDetailView: View {
             Text(progressInfoMessage)
         }
         .onAppear {
-            if (domain.type == .academic || domain.type == .fitness || domain.type == .creative) && selectedTab == .projects {
+            if (domain.type == .academic || domain.type == .fitness || domain.type == .creative || domain.type == .career || domain.type == .mastery) && selectedTab == .projects {
                 selectedTab = .overview
             }
             if domain.successMetric.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || domain.targetValue == nil {
@@ -421,6 +421,10 @@ struct DomainDetailView: View {
             FitnessDashboardView(domain: domain)
         case .creative:
             CreativeDashboardView(domain: domain)
+        case .career:
+            CareerDashboardView(domain: domain)
+        case .mastery:
+            MasteryDashboardView(domain: domain)
         default:
             Text("Overview coming soon")
                 .foregroundStyle(AppColors.textTertiary)
