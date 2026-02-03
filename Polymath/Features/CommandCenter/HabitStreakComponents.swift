@@ -160,55 +160,8 @@ struct HabitStreakCard: View {
                 }
             }
         } label: {
-            HStack(spacing: AppSpacing.sm) {
-                // Left: Streak info
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(habit.name)
-                        .font(AppTypography.caption)
-                        .fontWeight(.medium)
-                        .foregroundStyle(AppColors.textPrimary)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                    
-                    HStack(spacing: 4) {
-                        Text("\(habit.currentStreak)")
-                            .font(AppTypography.headline)
-                            .fontWeight(.bold)
-                            .fontDesign(.rounded)
-                            .foregroundStyle(streakColor)
-                        
-                        Text("days")
-                            .font(AppTypography.caption2)
-                            .foregroundStyle(AppColors.textTertiary)
-                    }
-                }
-                
-                Spacer(minLength: 4)
-                
-                // Right: Emoji + status
-                VStack(spacing: 3) {
-                    Text(streakManager.getStreakEmoji(for: habit.currentStreak))
-                        .font(AppTypography.title3)
-                        .scaleEffect(showCompletionAnimation ? 1.2 : 1.0)
-                    
-                    if isCompleted {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(AppTypography.caption2)
-                            .foregroundStyle(AppColors.success)
-                    } else {
-                        Text("\(completionCount)/\(habit.targetCount)")
-                            .font(AppTypography.caption2)
-                            .foregroundStyle(AppColors.textTertiary)
-                    }
-                }
-            }
-            .padding(.horizontal, AppSpacing.md)
-            .padding(.vertical, AppSpacing.sm)
-        }
-        .buttonStyle(.plain)
-        .frame(width: cardWidth)
-        .background(
             ZStack {
+                // Background
                 RoundedRectangle(cornerRadius: AppRadius.md)
                     .fill(
                         isCompleted 
@@ -219,8 +172,8 @@ struct HabitStreakCard: View {
                         RoundedRectangle(cornerRadius: AppRadius.md)
                             .stroke(
                                 colorScheme == .dark 
-                                    ? (isCompleted ? AppColors.success.opacity(0.35) : Color.white.opacity(0.12))
-                                    : AppColors.success.opacity(0.15),
+                                    ? (isCompleted ? AppColors.success.opacity(0.35) : domainAccentColor.opacity(0.3))
+                                    : (isCompleted ? AppColors.success.opacity(0.25) : domainAccentColor.opacity(0.2)),
                                 lineWidth: 1
                             )
                     )
@@ -229,11 +182,70 @@ struct HabitStreakCard: View {
                     RoundedRectangle(cornerRadius: AppRadius.md)
                         .fill(AppColors.success.opacity(0.2))
                 }
+                
+                // Content
+                HStack(spacing: 12) {
+                    // Left: Domain icon as radio button
+                    ZStack {
+                        // Background circle
+                        Circle()
+                            .fill(isCompleted 
+                                ? domainAccentColor 
+                                : domainAccentColor.opacity(colorScheme == .dark ? 0.2 : 0.15)
+                            )
+                            .frame(width: 40, height: 40)
+                        
+                        // Icon
+                        Image(systemName: domainIcon)
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(isCompleted 
+                                ? .white 
+                                : domainAccentColor
+                            )
+                            .scaleEffect(showCompletionAnimation ? 1.2 : 1.0)
+                    }
+                    
+                    // Right: Name and streak (takes all available space)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(habit.name)
+                            .font(AppTypography.subheadline)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(AppColors.textPrimary)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                        
+                        HStack(spacing: 4) {
+                            Text("\(habit.currentStreak)")
+                                .font(AppTypography.footnote)
+                                .fontWeight(.bold)
+                                .fontDesign(.rounded)
+                                .foregroundStyle(streakColor)
+                            
+                            Text(habit.currentStreak == 1 ? "day" : "days")
+                                .font(AppTypography.caption2)
+                                .foregroundStyle(AppColors.textTertiary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
             }
-        )
+            .frame(width: cardWidth, height: 72)
+        }
+        .buttonStyle(.plain)
         .scaleEffect(isPressed ? 0.96 : 1.0)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isPressed)
         .opacity(isCompleted ? 0.8 : 1.0)
+        .contextMenu {
+            if isCompleted {
+                Button {
+                    streakManager.undoHabitCompletion(habit)
+                } label: {
+                    Label("Mark as Undone", systemImage: "arrow.uturn.backward.circle")
+                }
+            }
+        }
     }
     
     private var isCompleted: Bool {
@@ -242,6 +254,14 @@ struct HabitStreakCard: View {
     
     private var completionCount: Int {
         streakManager.getCompletionCount(for: habit)
+    }
+    
+    private var domainAccentColor: Color {
+        habit.domain?.type.accentColor ?? AppColors.healthAccent
+    }
+    
+    private var domainIcon: String {
+        habit.domain?.displayIcon ?? "heart.fill"
     }
     
     private var streakColor: Color {

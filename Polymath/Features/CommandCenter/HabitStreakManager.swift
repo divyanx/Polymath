@@ -66,6 +66,33 @@ final class HabitStreakManager: ObservableObject {
         recentCompletions.insert(completion, at: 0)
     }
     
+    func undoHabitCompletion(_ habit: Habit) {
+        // Find the most recent completion for this habit today
+        let todayCompletions = recentCompletions.filter { completion in
+            completion.habit?.id == habit.id &&
+            Calendar.current.isDate(completion.completedAt, inSameDayAs: Date())
+        }.sorted { $0.completedAt > $1.completedAt }
+        
+        guard let latestCompletion = todayCompletions.first else { return }
+        
+        // Play subtle haptic feedback
+        FeedbackManager.shared.buttonTapped()
+        
+        // Remove from context
+        modelContext.delete(latestCompletion)
+        
+        // Update habit streak
+        updateHabitStreak(habit)
+        
+        try? modelContext.save()
+        WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
+        
+        // Update in-memory list
+        if let index = recentCompletions.firstIndex(where: { $0.id == latestCompletion.id }) {
+            recentCompletions.remove(at: index)
+        }
+    }
+    
     private func updateHabitStreak(_ habit: Habit) {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
