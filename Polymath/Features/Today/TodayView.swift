@@ -1740,22 +1740,8 @@ struct AddScheduledTaskSheet: View {
                             }
                         }
                         .buttonStyle(.plain)
-                        .popover(isPresented: $showDeadlinePicker, arrowEdge: .bottom) {
-                            VStack(alignment: .leading, spacing: 12) {
-                                Text("Deadline")
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(AppColors.textPrimary)
-                                DatePicker(
-                                    "",
-                                    selection: $deadline,
-                                    displayedComponents: [.date, .hourAndMinute]
-                                )
-                                .labelsHidden()
-                                .datePickerStyle(.graphical)
-                            }
-                            .padding()
-                            .frame(minWidth: 300)
-                            .background(AppColors.background)
+                        .sheet(isPresented: $showDeadlinePicker) {
+                            DeadlinePickerSheet(title: "Deadline", selection: $deadline)
                         }
                     }
                 }
@@ -1853,6 +1839,50 @@ struct AddScheduledTaskSheet: View {
             return "Due now"
         }
         return "In \(formatter.string(from: interval) ?? "0d")"
+    }
+}
+
+private struct DeadlinePickerSheet: View {
+    let title: String
+    @Binding var selection: Date
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    
+    var body: some View {
+        VStack(spacing: AppSpacing.md) {
+            HStack {
+                Text(title)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(AppColors.textPrimary)
+                Spacer()
+                Button("Done") { dismiss() }
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(AppColors.careerAccent)
+                    .buttonStyle(.plain)
+            }
+            .padding(.horizontal, AppSpacing.md)
+            .padding(.top, AppSpacing.md)
+            
+            Divider()
+                .overlay(AppColors.borderSubtle.opacity(0.6))
+            
+            DatePicker(
+                "",
+                selection: $selection,
+                displayedComponents: [.date, .hourAndMinute]
+            )
+            .labelsHidden()
+            .datePickerStyle(.graphical)
+            .padding(AppSpacing.md)
+            
+            Spacer()
+        }
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.8) : Color.white)
+        )
+        .presentationDetents([.medium])
+        .presentationDragIndicator(.visible)
     }
 }
 

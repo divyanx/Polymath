@@ -271,8 +271,9 @@ final class HapticsManager {
     /// Double pulse for habit completion (async to avoid blocking)
     private func playDoublePulse() {
         guard supportsHaptics, let engine = hapticEngine else { return }
+        guard UIApplication.shared.applicationState == .active else { return }
         
-        Task.detached(priority: .userInitiated) {
+        Task { @MainActor in
             do {
                 try engine.start()
                 let pattern = try CHHapticPattern(events: [
@@ -297,8 +298,9 @@ final class HapticsManager {
     /// Triple pulse for streak celebration (async to avoid blocking)
     private func playTriplePulse() {
         guard supportsHaptics, let engine = hapticEngine else { return }
+        guard UIApplication.shared.applicationState == .active else { return }
         
-        Task.detached(priority: .userInitiated) {
+        Task { @MainActor in
             do {
                 try engine.start()
                 let pattern = try CHHapticPattern(events: [
@@ -327,8 +329,9 @@ final class HapticsManager {
     /// Celebration pattern for timer complete (async to avoid blocking)
     private func playCelebration() {
         guard supportsHaptics, let engine = hapticEngine else { return }
+        guard UIApplication.shared.applicationState == .active else { return }
         
-        Task.detached(priority: .userInitiated) {
+        Task { @MainActor in
             do {
                 try engine.start()
                 let pattern = try CHHapticPattern(events: [
@@ -357,8 +360,9 @@ final class HapticsManager {
     /// Epic level up celebration pattern (async to avoid blocking)
     private func playLevelUpCelebration() {
         guard supportsHaptics, let engine = hapticEngine else { return }
+        guard UIApplication.shared.applicationState == .active else { return }
         
-        Task.detached(priority: .userInitiated) {
+        Task { @MainActor in
             do {
                 try engine.start()
                 var events: [CHHapticEvent] = []

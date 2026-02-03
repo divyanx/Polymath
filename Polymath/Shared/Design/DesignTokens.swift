@@ -216,6 +216,54 @@ struct AppAnimation {
     static let bouncy = Animation.spring(response: 0.35, dampingFraction: 0.6)
 }
 
+// MARK: - Layout Utilities
+struct AppLayout {
+    /// Calculates the optimal card width for a horizontal scroll layout
+    /// - Parameters:
+    ///   - availableWidth: The total available width for the container
+    ///   - itemCount: Number of items to display
+    ///   - minWidth: Minimum card width
+    ///   - maxWidth: Maximum card width
+    ///   - spacing: Spacing between cards
+    ///   - padding: Horizontal padding on the container
+    /// - Returns: The calculated card width, clamped between minWidth and maxWidth
+    static func calculateCardWidth(
+        availableWidth: CGFloat,
+        itemCount: Int,
+        minWidth: CGFloat,
+        maxWidth: CGFloat,
+        spacing: CGFloat,
+        padding: CGFloat = 0
+    ) -> CGFloat {
+        guard itemCount > 0, availableWidth > 0, availableWidth != .infinity else {
+            return minWidth
+        }
+        
+        let effectiveWidth = availableWidth - (padding * 2)
+        let totalSpacing = spacing * CGFloat(max(0, itemCount - 1))
+        let availableForCards = effectiveWidth - totalSpacing
+        let idealWidth = availableForCards / CGFloat(itemCount)
+        
+        return min(maxWidth, max(minWidth, idealWidth))
+    }
+    
+    /// Returns whether the current layout should use compact (mobile) styling
+    static func isCompactWidth(_ width: CGFloat) -> Bool {
+        width < 500
+    }
+    
+    /// Returns the appropriate horizontal padding for a given width
+    static func horizontalPadding(for width: CGFloat) -> CGFloat {
+        if width < 500 {
+            return AppSpacing.sm // 12
+        } else if width < 880 {
+            return AppSpacing.md // 16
+        } else {
+            return 32
+        }
+    }
+}
+
 // MARK: - Color Extension
 extension Color {
     init(hex: String) {

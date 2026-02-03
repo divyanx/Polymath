@@ -6,13 +6,14 @@ import Combine
 
 struct ActiveProjectCard: View {
     let project: Project
+    var cardWidth: CGFloat = 200
     var isFocusActive: Bool = false
     @State private var isHovered = false
     @State private var pulse = false
     @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             headerView
             
             // Project title - with tooltip for full text
@@ -20,19 +21,20 @@ struct ActiveProjectCard: View {
                 .font(AppTypography.footnote)
                 .fontWeight(.semibold)
                 .foregroundStyle(AppColors.textPrimary)
-                .lineLimit(2)
+                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
                 .help(project.title) // Tooltip on hover (macOS)
             
-            Spacer()
+            Spacer(minLength: 0)
             
             progressBar
             
             // Progress percentage and deadline
             progressMeta
         }
-        .padding(10)
-        .frame(minWidth: 150, idealWidth: 180, maxWidth: 210)
-        .frame(minHeight: 100)
+        .padding(14)
+        .frame(width: cardWidth)
+        .frame(height: 150)
         .background(cardBackground)
         .scaleEffect(isHovered ? 1.01 : 1.0)
         .animation(.easeOut(duration: 0.1), value: isHovered)
@@ -64,7 +66,7 @@ struct ActiveProjectCard: View {
     }
 
     private var borderStrokeColor: Color {
-        colorScheme == .dark ? accentColor.opacity(0.2) : Color.black.opacity(0.08)
+        colorScheme == .dark ? accentColor.opacity(0.35) : Color.black.opacity(0.08)
     }
 
     private var focusStrokeColor: Color {
@@ -201,6 +203,7 @@ struct ActiveProjectCard: View {
 struct ActiveTaskCard: View {
     let task: ProjectTask
     let isActive: Bool
+    var cardWidth: CGFloat = 210
     var onOpen: (() -> Void)? = nil
     var onFocusTap: (() -> Void)? = nil
     
@@ -234,7 +237,7 @@ struct ActiveTaskCard: View {
     private var borderStrokeColor: Color {
         isActive
             ? accentColor.opacity(colorScheme == .dark ? 0.9 : 0.6)
-            : (colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.08))
+            : (colorScheme == .dark ? accentColor.opacity(0.3) : Color.black.opacity(0.08))
     }
 
     private var focusStrokeColor: Color {
@@ -246,7 +249,7 @@ struct ActiveTaskCard: View {
     }
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Circle()
                     .fill(accentColor)
@@ -272,9 +275,10 @@ struct ActiveTaskCard: View {
                 .fontWeight(.semibold)
                 .foregroundStyle(AppColors.textPrimary)
                 .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
                 .help(task.title)
             
-            Spacer()
+            Spacer(minLength: 0)
             
             // Focus progress
             if let expectedMinutes {
@@ -314,9 +318,9 @@ struct ActiveTaskCard: View {
                 .buttonStyle(.plain)
             }
         }
-        .padding(10)
-        .frame(minWidth: 170, idealWidth: 200, maxWidth: 230)
-        .frame(minHeight: 120)
+        .padding(14)
+        .frame(width: cardWidth)
+        .frame(height: 160)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(baseFill)
@@ -381,10 +385,12 @@ struct ActiveTaskCard: View {
 // MARK: - Empty Slot Card
 
 struct EmptySlotCard: View {
+    var cardWidth: CGFloat = 200
     @State private var isHovered = false
+    @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 8) {
             Image(systemName: "plus.circle.fill")
                 .font(AppTypography.title2)
                 .foregroundStyle(isHovered ? AppColors.careerAccent : AppColors.textTertiary)
@@ -394,14 +400,14 @@ struct EmptySlotCard: View {
                 .fontWeight(.medium)
                 .foregroundStyle(isHovered ? AppColors.textSecondary : AppColors.textTertiary)
         }
-        .frame(minWidth: 150, idealWidth: 180, maxWidth: 210)
-        .frame(minHeight: 100)
+        .frame(width: cardWidth)
+        .frame(height: 150)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .stroke(
                     style: StrokeStyle(lineWidth: 1.5, dash: [8, 5])
                 )
-                .foregroundStyle(isHovered ? AppColors.careerAccent.opacity(0.4) : Color.white.opacity(0.12))
+                .foregroundStyle(isHovered ? AppColors.careerAccent.opacity(0.4) : (colorScheme == .dark ? Color.white.opacity(0.12) : Color.gray.opacity(0.2)))
         )
         .scaleEffect(isHovered ? 1.01 : 1.0)
         .animation(.easeOut(duration: 0.1), value: isHovered)
@@ -416,11 +422,34 @@ struct EmptySlotCard: View {
 struct ActiveStackSection: View {
     @ObservedObject var stackManager: ActiveStackManager
     @ObservedObject var focusManager: FocusSessionManager
+    var availableWidth: CGFloat = .infinity
     let onProjectTap: (Project) -> Void
     let onTaskTap: (ProjectTask) -> Void
     let onTaskFocus: (ProjectTask) -> Void
     @State private var showAddItemSheet = false
     @Environment(\.colorScheme) private var colorScheme
+    
+    // Card sizing constants
+    private let cardSpacing: CGFloat = 12
+    private let minCardWidth: CGFloat = 200
+    private let maxCardWidth: CGFloat = 280
+    private let sectionPadding: CGFloat = 20 // AppSpacing.lg for better breathing room
+    
+    private var calculatedCardWidth: CGFloat {
+        let itemCount = stackManager.activeItems.count + stackManager.availableSlots
+        return AppLayout.calculateCardWidth(
+            availableWidth: availableWidth,
+            itemCount: itemCount,
+            minWidth: minCardWidth,
+            maxWidth: maxCardWidth,
+            spacing: cardSpacing,
+            padding: sectionPadding
+        )
+    }
+    
+    private var isWideScreen: Bool {
+        availableWidth >= 880
+    }
     
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
@@ -456,17 +485,21 @@ struct ActiveStackSection: View {
                 activeStackGrid
             }
         }
-        .padding(AppSpacing.md)
+        .padding(isWideScreen ? AppSpacing.lg : AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(colorScheme == .dark
-                    ? AppColors.surface.opacity(0.22)
-                    : Color.white.opacity(0.95)
+                    ? AppColors.surface.opacity(0.4)
+                    : Color.white
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppRadius.lg)
+                        .stroke(colorScheme == .dark ? Color.white.opacity(0.08) : Color.clear, lineWidth: 1)
                 )
                 .shadow(
                     color: colorScheme == .dark
-                        ? Color.black.opacity(0.4)
-                        : Color.black.opacity(0.06),
+                        ? Color.black.opacity(0.5)
+                        : Color.black.opacity(0.08),
                     radius: 12, x: 0, y: 4
                 )
         )
@@ -524,13 +557,16 @@ struct ActiveStackSection: View {
     }
     
     private var activeStackGrid: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
+        let cardWidth = calculatedCardWidth
+        
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: cardSpacing) {
                 ForEach(stackManager.activeItems) { item in
                     switch item {
                     case .project(let project):
                         ActiveProjectCard(
                             project: project,
+                            cardWidth: cardWidth,
                             isFocusActive: isProjectFocusActive(project)
                         )
                             .onTapGesture {
@@ -551,6 +587,7 @@ struct ActiveStackSection: View {
                         ActiveTaskCard(
                             task: task,
                             isActive: isActive,
+                            cardWidth: cardWidth,
                             onOpen: {
                                 onTaskTap(task)
                             },
@@ -577,7 +614,7 @@ struct ActiveStackSection: View {
                 }
                 
                 ForEach(0..<stackManager.availableSlots, id: \.self) { _ in
-                    EmptySlotCard()
+                    EmptySlotCard(cardWidth: cardWidth)
                         .onTapGesture {
                             showAddItemSheet = true
                         }

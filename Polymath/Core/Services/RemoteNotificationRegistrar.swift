@@ -1,6 +1,7 @@
 import Foundation
 #if os(iOS)
 import UIKit
+import UserNotifications
 #endif
 
 @MainActor
@@ -14,12 +15,22 @@ enum RemoteNotificationRegistrar {
     
     static func register(force: Bool) {
         #if os(iOS)
-        let defaults = UserDefaults.standard
-        if force == false && defaults.bool(forKey: requestKey) {
+#if targetEnvironment(simulator)
+        return
+#else
+        if force == false && UserDefaults.standard.bool(forKey: requestKey) {
             return
         }
-        defaults.set(true, forKey: requestKey)
-        UIApplication.shared.registerForRemoteNotifications()
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else {
+                return
+            }
+            DispatchQueue.main.async {
+                UIApplication.shared.registerForRemoteNotifications()
+                UserDefaults.standard.set(true, forKey: requestKey)
+            }
+        }
+#endif
         #endif
     }
     

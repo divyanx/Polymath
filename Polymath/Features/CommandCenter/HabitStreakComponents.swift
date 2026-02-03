@@ -6,7 +6,30 @@ import Combine
 
 struct HabitStreakSection: View {
     @ObservedObject var streakManager: HabitStreakManager
+    var availableWidth: CGFloat = .infinity
     @Environment(\.colorScheme) private var colorScheme
+    
+    // Card sizing constants
+    private let cardSpacing: CGFloat = 10
+    private let minCardWidth: CGFloat = 160
+    private let maxCardWidth: CGFloat = 220
+    private let sectionPadding: CGFloat = 20 // AppSpacing.lg for better breathing room
+    
+    private var calculatedCardWidth: CGFloat {
+        let itemCount = min(streakManager.todaysHabits.count, 8)
+        return AppLayout.calculateCardWidth(
+            availableWidth: availableWidth,
+            itemCount: itemCount,
+            minWidth: minCardWidth,
+            maxWidth: maxCardWidth,
+            spacing: cardSpacing,
+            padding: sectionPadding
+        )
+    }
+    
+    private var isWideScreen: Bool {
+        availableWidth >= 880
+    }
     
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
@@ -42,17 +65,21 @@ struct HabitStreakSection: View {
                 habitsGrid
             }
         }
-        .padding(AppSpacing.md)
+        .padding(isWideScreen ? AppSpacing.lg : AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(colorScheme == .dark 
-                    ? AppColors.surface.opacity(0.22)
-                    : Color.white.opacity(0.95)
+                    ? AppColors.surface.opacity(0.4)
+                    : Color.white
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppRadius.lg)
+                        .stroke(colorScheme == .dark ? Color.white.opacity(0.08) : Color.clear, lineWidth: 1)
                 )
                 .shadow(
                     color: colorScheme == .dark 
-                        ? Color.black.opacity(0.4)
-                        : Color.black.opacity(0.06),
+                        ? Color.black.opacity(0.5)
+                        : Color.black.opacity(0.08),
                     radius: 12, x: 0, y: 4
                 )
         )
@@ -83,14 +110,18 @@ struct HabitStreakSection: View {
     }
     
     private var habitsGrid: some View {
-        // Horizontal scroll on mobile
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
-                ForEach(streakManager.todaysHabits.prefix(6)) { habit in
-                    HabitStreakCard(habit: habit, streakManager: streakManager)
-                        .frame(minWidth: 130, maxWidth: 160)
+        let cardWidth = calculatedCardWidth
+        
+        // Horizontal scroll - full width utilization
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: cardSpacing) {
+                ForEach(streakManager.todaysHabits.prefix(8)) { habit in
+                    HabitStreakCard(habit: habit, streakManager: streakManager, cardWidth: cardWidth)
+                        .frame(height: 72)
                 }
             }
+            .padding(.horizontal, 4) // Minimal space for interaction
+            .padding(.vertical, 4)
         }
     }
 }
@@ -100,6 +131,7 @@ struct HabitStreakSection: View {
 struct HabitStreakCard: View {
     let habit: Habit
     let streakManager: HabitStreakManager
+    var cardWidth: CGFloat = 160
     @Environment(\.colorScheme) private var colorScheme
     
     @State private var isPressed = false
@@ -130,12 +162,13 @@ struct HabitStreakCard: View {
         } label: {
             HStack(spacing: AppSpacing.sm) {
                 // Left: Streak info
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(habit.name)
                         .font(AppTypography.caption)
                         .fontWeight(.medium)
                         .foregroundStyle(AppColors.textPrimary)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                     
                     HStack(spacing: 4) {
                         Text("\(habit.currentStreak)")
@@ -153,7 +186,7 @@ struct HabitStreakCard: View {
                 Spacer(minLength: 4)
                 
                 // Right: Emoji + status
-                VStack(spacing: 2) {
+                VStack(spacing: 3) {
                     Text(streakManager.getStreakEmoji(for: habit.currentStreak))
                         .font(AppTypography.title3)
                         .scaleEffect(showCompletionAnimation ? 1.2 : 1.0)
@@ -169,24 +202,24 @@ struct HabitStreakCard: View {
                     }
                 }
             }
-            .padding(.horizontal, AppSpacing.sm)
+            .padding(.horizontal, AppSpacing.md)
             .padding(.vertical, AppSpacing.sm)
-            .frame(minHeight: 52)
         }
         .buttonStyle(.plain)
+        .frame(width: cardWidth)
         .background(
             ZStack {
                 RoundedRectangle(cornerRadius: AppRadius.md)
                     .fill(
                         isCompleted 
-                            ? AppColors.success.opacity(colorScheme == .dark ? 0.15 : 0.12)
-                            : (colorScheme == .dark ? AppColors.surface.opacity(0.32) : AppColors.success.opacity(0.08))
+                            ? AppColors.success.opacity(colorScheme == .dark ? 0.2 : 0.12)
+                            : (colorScheme == .dark ? AppColors.surface.opacity(0.45) : AppColors.success.opacity(0.08))
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: AppRadius.md)
                             .stroke(
                                 colorScheme == .dark 
-                                    ? Color.white.opacity(0.08) 
+                                    ? (isCompleted ? AppColors.success.opacity(0.35) : Color.white.opacity(0.12))
                                     : AppColors.success.opacity(0.15),
                                 lineWidth: 1
                             )
