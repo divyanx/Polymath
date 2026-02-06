@@ -29,23 +29,49 @@ struct FocusSessionView: View {
     }
 
     private var iosBody: some View {
-        ScrollView(.vertical) {
-            VStack(spacing: AppSpacing.lg) {
+        ZStack {
+            AppColors.background
+                .ignoresSafeArea()
+            
+            VStack(spacing: 0) {
+                // Header
                 headerRow
-                if manager.activeTaskTitle?.isEmpty == false {
-                    taskSummary
+                    .padding(.horizontal, AppSpacing.lg)
+                    .padding(.top, AppSpacing.md)
+                
+                // Main content - centered with spacers
+                Spacer()
+                
+                VStack(spacing: AppSpacing.xl) {
+                    if manager.activeTaskTitle?.isEmpty == false {
+                        taskSummary
+                            .padding(.horizontal, AppSpacing.lg)
+                    }
+                    
+                    // Large prominent timer
+                    VStack(spacing: AppSpacing.md) {
+                        timerRing(size: 280, lineWidth: 10)
+                        sessionIndicator
+                    }
                 }
-                timerCard
-                if manager.isActive {
-                    activeControls
-                } else {
-                    startControls
+                
+                Spacer()
+                
+                // Bottom controls
+                VStack(spacing: AppSpacing.lg) {
+                    if manager.isActive {
+                        activeControls
+                    } else {
+                        ScrollView(.vertical, showsIndicators: false) {
+                            startControls
+                        }
+                        .frame(maxHeight: 320)
+                    }
                 }
+                .padding(.horizontal, AppSpacing.lg)
+                .padding(.bottom, AppSpacing.xl)
             }
-            .padding(AppSpacing.xl)
-            .frame(maxWidth: 520, alignment: .center)
         }
-        .background(AppColors.background)
     }
 
     #if os(macOS)

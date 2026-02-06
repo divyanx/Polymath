@@ -120,7 +120,7 @@ struct AnalyticsView: View {
                                 .foregroundStyle(AppColors.textPrimary)
                             ProgressView(value: domain.progress)
                                 .tint(domain.type.accentColor)
-                                .scaleEffect(y: 0.7)
+                                .frame(height: 8)
                         }
                         
                         Spacer()

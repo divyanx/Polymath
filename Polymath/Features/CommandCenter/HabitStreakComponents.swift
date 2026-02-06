@@ -212,7 +212,7 @@ struct HabitStreakCard: View {
                             .fontWeight(.semibold)
                             .foregroundStyle(AppColors.textPrimary)
                             .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .truncationMode(.tail)
                         
                         HStack(spacing: 4) {
                             Text("\(habit.currentStreak)")
@@ -227,11 +227,13 @@ struct HabitStreakCard: View {
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(height: 48) // Fixed height to prevent overflow
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
             }
             .frame(width: cardWidth, height: 72)
+            .clipped() // Prevent content from overflowing
         }
         .buttonStyle(.plain)
         .scaleEffect(isPressed ? 0.96 : 1.0)

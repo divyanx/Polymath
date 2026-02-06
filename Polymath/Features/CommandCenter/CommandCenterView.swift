@@ -90,9 +90,13 @@ struct CommandCenterView: View {
         .onAppear {
             if stackManager == nil {
                 stackManager = ActiveStackManager(modelContext: modelContext)
+            } else {
+                stackManager?.loadActiveItems()
             }
             if streakManager == nil {
                 streakManager = HabitStreakManager(modelContext: modelContext)
+            } else {
+                streakManager?.refresh()
             }
         }
         // Sheets
@@ -245,7 +249,9 @@ struct CommandCenterView: View {
         if isCompact {
             return .single
         }
-        if width >= 880 {
+        // Use double column only for wider screens (12.9" iPad, Mac, etc.)
+        // 11" iPad portrait (~834pt) stays in single column
+        if width >= 1024 {
             return .double
         }
         return .single
@@ -276,8 +282,8 @@ struct CommandCenterView: View {
     private func dashboardContent(layout: DashboardLayout, isCompact: Bool, availableWidth: CGFloat) -> some View {
         switch layout {
         case .single:
-            // Mobile: Vertical stack
-            todayPulseSection(isCompact: isCompact)
+            // Mobile/Tablet: Vertical stack - chips expand to fill width
+            todayPulseSection(isCompact: isCompact, expandChips: true)
             quickActionsSection
             focusSessionSection
             domainBarChartSection(isCompact: isCompact, availableWidth: .infinity)
@@ -287,15 +293,14 @@ struct CommandCenterView: View {
         case .double:
             // Wide Screen: Centralized Layout with proper spacing
             VStack(alignment: .leading, spacing: AppSpacing.xl) {
-                // Row 1: Today Pulse + Quick Actions
+                // Row 1: Today Pulse + Quick Actions (matched heights)
                 HStack(alignment: .top, spacing: AppSpacing.lg) {
-                    todayPulseSection(isCompact: isCompact)
+                    todayPulseSection(isCompact: isCompact, expandChips: false)
                         .frame(maxWidth: .infinity)
                     
-                    quickActionsSection
+                    quickActionsSectionMatched
                         .frame(width: 280)
                 }
-                .frame(maxWidth: .infinity)
                 
                 // Row 2: Focus Session (if active)
                 focusSessionSection
@@ -314,119 +319,47 @@ struct CommandCenterView: View {
 
     // MARK: - Today Pulse
     
-    private func todayPulseSection(isCompact: Bool) -> some View {
+    private func todayPulseSection(isCompact: Bool, expandChips: Bool) -> some View {
         let summary = todayPulseData
         let status = todayPulseStatus(for: summary)
         
         return VStack(alignment: .leading, spacing: AppSpacing.md) {
-            if isCompact {
-                // Mobile: Vertical layout
-                HStack(spacing: AppSpacing.md) {
-                    ProgressRing(
-                        progress: summary.score,
-                        lineWidth: 5,
-                        size: 52,
-                        gradient: LinearGradient(
-                            colors: [status.color, status.color.opacity(0.6)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        showPercentage: true
-                    )
-                    
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Today")
-                            .font(AppTypography.caption)
-                            .foregroundStyle(AppColors.textSecondary)
-                        Text(status.title)
-                            .font(AppTypography.headline)
-                            .fontWeight(.semibold)
-                            .foregroundStyle(AppColors.textPrimary)
-                    }
-                    
-                    Spacer()
+            // Header with ring and status
+            HStack(spacing: AppSpacing.md) {
+                ProgressRing(
+                    progress: summary.score,
+                    lineWidth: 5,
+                    size: isCompact ? 52 : 48,
+                    gradient: LinearGradient(
+                        colors: [status.color, status.color.opacity(0.6)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    showPercentage: true
+                )
+                
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Today")
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColors.textSecondary)
+                    Text(status.title)
+                        .font(isCompact ? AppTypography.headline : AppTypography.subheadline)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(AppColors.textPrimary)
                 }
                 
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: AppSpacing.sm) {
-                        todayMetricChip(
-                            icon: "checkmark.circle",
-                            title: "Tasks",
-                            value: "\(summary.tasksCompleted)/\(summary.tasksTotal)",
-                            color: AppColors.careerAccent
-                        )
-                        todayMetricChip(
-                            icon: "repeat.circle",
-                            title: "Habits",
-                            value: "\(summary.habitsCompleted)/\(summary.habitsTotal)",
-                            color: AppColors.healthAccent
-                        )
-                        todayMetricChip(
-                            icon: "brain.head.profile",
-                            title: "Focus",
-                            value: focusTimeLabel(minutes: summary.focusMinutes),
-                            color: AppColors.academicAccent
-                        )
-                    }
-                }
-            } else {
-                // Wide: All in one row - Ring + Status + Metric Chips
-                HStack(spacing: AppSpacing.lg) {
-                    // Status with ring
-                    HStack(spacing: AppSpacing.md) {
-                        ProgressRing(
-                            progress: summary.score,
-                            lineWidth: 5,
-                            size: 48,
-                            gradient: LinearGradient(
-                                colors: [status.color, status.color.opacity(0.6)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            showPercentage: true
-                        )
-                        
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Today")
-                                .font(AppTypography.caption)
-                                .foregroundStyle(AppColors.textSecondary)
-                            Text(status.title)
-                                .font(AppTypography.subheadline)
-                                .fontWeight(.semibold)
-                                .foregroundStyle(AppColors.textPrimary)
-                        }
-                    }
-                    
-                    // Divider
-                    Rectangle()
-                        .fill(AppColors.textTertiary.opacity(0.3))
-                        .frame(width: 1, height: 36)
-                    
-                    // Metric chips
-                    HStack(spacing: AppSpacing.sm) {
-                        todayMetricChip(
-                            icon: "checkmark.circle",
-                            title: "Tasks",
-                            value: "\(summary.tasksCompleted)/\(summary.tasksTotal)",
-                            color: AppColors.careerAccent
-                        )
-                        todayMetricChip(
-                            icon: "repeat.circle",
-                            title: "Habits",
-                            value: "\(summary.habitsCompleted)/\(summary.habitsTotal)",
-                            color: AppColors.healthAccent
-                        )
-                        todayMetricChip(
-                            icon: "brain.head.profile",
-                            title: "Focus",
-                            value: focusTimeLabel(minutes: summary.focusMinutes),
-                            color: AppColors.academicAccent
-                        )
-                    }
-                    
-                    Spacer()
-                }
+                Spacer()
             }
+            
+            // Metric chips - responsive layout
+            todayMetricChipsLayout(
+                tasksCompleted: summary.tasksCompleted,
+                tasksTotal: summary.tasksTotal,
+                habitsCompleted: summary.habitsCompleted,
+                habitsTotal: summary.habitsTotal,
+                focusMinutes: summary.focusMinutes,
+                expandWidth: expandChips
+            )
             
             todayNextUpRow(summary: summary)
         }
@@ -512,7 +445,60 @@ struct CommandCenterView: View {
         )
     }
 
-    private func todayMetricChip(icon: String, title: String, value: String, color: Color) -> some View {
+    private func todayMetricChipsLayout(
+        tasksCompleted: Int,
+        tasksTotal: Int,
+        habitsCompleted: Int,
+        habitsTotal: Int,
+        focusMinutes: Int,
+        expandWidth: Bool
+    ) -> some View {
+        // Always use horizontal row, but chips expand based on expandWidth
+        HStack(spacing: AppSpacing.sm) {
+            todayMetricChipsContent(
+                tasksCompleted: tasksCompleted,
+                tasksTotal: tasksTotal,
+                habitsCompleted: habitsCompleted,
+                habitsTotal: habitsTotal,
+                focusMinutes: focusMinutes,
+                expandWidth: expandWidth
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func todayMetricChipsContent(
+        tasksCompleted: Int,
+        tasksTotal: Int,
+        habitsCompleted: Int,
+        habitsTotal: Int,
+        focusMinutes: Int,
+        expandWidth: Bool
+    ) -> some View {
+        todayMetricChip(
+            icon: "checkmark.circle",
+            title: "Tasks",
+            value: "\(tasksCompleted)/\(tasksTotal)",
+            color: AppColors.careerAccent,
+            expandWidth: expandWidth
+        )
+        todayMetricChip(
+            icon: "repeat.circle",
+            title: "Habits",
+            value: "\(habitsCompleted)/\(habitsTotal)",
+            color: AppColors.healthAccent,
+            expandWidth: expandWidth
+        )
+        todayMetricChip(
+            icon: "brain.head.profile",
+            title: "Focus",
+            value: focusTimeLabel(minutes: focusMinutes),
+            color: AppColors.academicAccent,
+            expandWidth: expandWidth
+        )
+    }
+
+    private func todayMetricChip(icon: String, title: String, value: String, color: Color, expandWidth: Bool) -> some View {
         HStack(spacing: 8) {
             Image(systemName: icon)
                 .font(AppTypography.callout)
@@ -523,14 +509,24 @@ struct CommandCenterView: View {
                     .font(AppTypography.footnote)
                     .fontWeight(.semibold)
                     .foregroundStyle(AppColors.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .monospacedDigit()
                 
                 Text(title)
                     .font(AppTypography.caption2)
                     .foregroundStyle(AppColors.textTertiary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+            
+            if expandWidth {
+                Spacer(minLength: 0)
             }
         }
         .padding(.vertical, 10)
         .padding(.horizontal, 14)
+        .frame(minWidth: 110, maxWidth: expandWidth ? .infinity : nil)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
                 .fill(colorScheme == .dark
@@ -1145,10 +1141,14 @@ struct CommandCenterView: View {
     // MARK: - Quick Actions
     
     private var quickActionsSection: some View {
-        quickActionsSectionView(isCompact: false)
+        quickActionsSectionView(isCompact: false, matchHeight: false)
     }
     
-    private func quickActionsSectionView(isCompact: Bool) -> some View {
+    private var quickActionsSectionMatched: some View {
+        quickActionsSectionView(isCompact: false, matchHeight: true)
+    }
+    
+    private func quickActionsSectionView(isCompact: Bool, matchHeight: Bool) -> some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
             Text("Quick Actions")
                 .font(AppTypography.subheadline)
@@ -1184,9 +1184,13 @@ struct CommandCenterView: View {
                     showGoalReview = true
                 }
             }
+            
+            if matchHeight {
+                Spacer(minLength: 0)
+            }
         }
         .padding(isCompact ? AppSpacing.md : AppSpacing.lg)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: matchHeight ? .infinity : nil, alignment: .top)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(colorScheme == .dark 

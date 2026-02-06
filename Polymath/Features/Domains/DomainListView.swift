@@ -305,7 +305,7 @@ struct DomainCard: View {
                 // Progress bar
                 ProgressView(value: domain.progress)
                     .tint(domain.type.accentColor)
-                    .scaleEffect(y: 0.8)
+                    .frame(height: 8)
                 
                 // Current vs Target
                 HStack {

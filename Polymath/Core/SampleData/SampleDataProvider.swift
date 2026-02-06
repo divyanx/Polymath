@@ -57,47 +57,29 @@ final class SampleDataProvider {
     }
     
     private func populateStandardData(context: ModelContext) throws {
-        // 1. Create Vision
-        let vision = createVision()
-        context.insert(vision)
-        
-        // 2. Create Domains
-        let domains = createDomains(vision: vision)
-        domains.forEach { context.insert($0) }
-        
-        // 3. Create Projects
-        let projects = createProjects(domains: domains)
-        projects.forEach { context.insert($0) }
-        
-        // 4. Create Habits
-        let habits = createHabits(domains: domains)
-        habits.forEach { context.insert($0) }
-        
-        // 5. Create Habit Completions (for streaks)
-        let completions = createHabitCompletions(habits: habits)
-        completions.forEach { context.insert($0) }
-        
-        // 6. Create Tasks
-        let tasks = createTasks(projects: projects)
-        tasks.forEach { context.insert($0) }
-        
-        try context.save()
+        // Use the same beautiful data for both standard and screenshot modes
+        try populateScreenshotData(context: context)
     }
     
     // MARK: - Screenshot Mode Data
     // Creates visually appealing data optimized for App Store screenshots
     
     func populateScreenshotData(context: ModelContext) throws {
-        DebugLog.log("📸 Creating screenshot-optimized data...")
+        DebugLog.log("📸 Creating beautiful sample data...")
         
-        // Vision
+        // Vision - inspiring and actionable
         let vision = Vision(
-            title: "Master the Art of Living Well",
+            title: "Build Impactful Technology While Living a Renaissance Life",
             details: """
-            A balanced life where I excel in my career, stay physically fit,
-            nurture creativity, and continuously grow as a person.
+            By 2029, I want to:
+            • Lead a team building AI products that help millions of people
+            • Complete my Master's in Computer Science with distinction
+            • Release a short film that plays at major festivals
+            • Achieve elite fitness and run a sub-4 hour marathon
+            • Perform advanced piano repertoire from memory
+            • Maintain deep mindfulness practice and mental clarity
             """,
-            timeframeYears: 3
+            timeframeYears: 5
         )
         context.insert(vision)
         
@@ -126,94 +108,165 @@ final class SampleDataProvider {
     }
     
     private func createScreenshotDomains(vision: Vision) -> [Domain] {
-        // Career - Tech Lead journey
+        // Career - Tech Leadership
         let career = Domain(name: "Career", type: .career, successMetric: "Impact Score")
         career.vision = vision
-        career.currentValue = 78
+        career.currentValue = 82
         career.targetValue = 100
         career.sortOrder = 0
         
-        // Health & Fitness
-        let fitness = Domain(name: "Health", type: .fitness, successMetric: "Wellness Score")
+        // Fitness - Athletic Performance
+        let fitness = Domain(name: "Fitness", type: .fitness, successMetric: "Wellness Score")
         fitness.vision = vision
-        fitness.currentValue = 85
+        fitness.currentValue = 88
         fitness.targetValue = 100
         fitness.sortOrder = 1
         
-        // Learning - Graduate Studies
-        let academic = Domain(name: "Learning", type: .academic, successMetric: "Courses Complete")
+        // Academic - Computer Science
+        let academic = Domain(name: "OMSCS", type: .academic, successMetric: "Courses Complete")
         academic.vision = vision
-        academic.currentValue = 6
+        academic.currentValue = 7
         academic.targetValue = 10
         academic.sortOrder = 2
         
-        // Creative - Photography & Writing
-        let creative = Domain(name: "Creative", type: .creative, successMetric: "Projects Shipped")
+        // Creative - Filmmaking
+        let creative = Domain(name: "Filmmaking", type: .creative, successMetric: "Projects Shipped")
         creative.vision = vision
-        creative.currentValue = 4
+        creative.currentValue = 5
         creative.targetValue = 8
         creative.sortOrder = 3
         
-        // Mastery - Piano
+        // Mastery - Piano Performance
         let mastery = Domain(name: "Piano", type: .mastery, successMetric: "Pieces Mastered")
         mastery.vision = vision
-        mastery.currentValue = 12
-        mastery.targetValue = 20
+        mastery.currentValue = 15
+        mastery.targetValue = 25
         mastery.sortOrder = 4
         
-        // Personal Finance
-        let finance = Domain(name: "Finance", type: .career, successMetric: "Savings Rate %")
-        finance.vision = vision
-        finance.currentValue = 35
-        finance.targetValue = 50
-        finance.sortOrder = 5
+        // Mindfulness - Mental Wellness (using custom type)
+        let mindfulness = Domain(name: "Mindfulness", type: .custom, successMetric: "Practice Days")
+        mindfulness.vision = vision
+        mindfulness.currentValue = 180
+        mindfulness.targetValue = 365
+        mindfulness.sortOrder = 5
+        mindfulness.icon = "brain.head.profile"
         
-        return [career, fitness, academic, creative, mastery, finance]
+        return [career, fitness, academic, creative, mastery, mindfulness]
     }
     
     private func createScreenshotProjects(domains: [Domain]) -> [Project] {
         var projects: [Project] = []
         
-        // Career
+        // Career Projects
         if let career = domains.first(where: { $0.name == "Career" }) {
-            let p1 = Project(title: "Launch AI Assistant Feature", details: "Ship the new AI-powered search", deadline: Date().addingDays(14), status: .inProgress, priority: .high)
+            // Active project 1
+            let p1 = Project(title: "Launch AI Assistant Feature", details: "Ship the new AI-powered search and recommendations", deadline: Date().addingDays(14), status: .inProgress, priority: .critical)
             p1.domain = career
+            p1.isInActiveStack = true
+            p1.phase = .production
+            projects.append(p1)
+            
+            // Active project 2
+            let p2 = Project(title: "Q1 Team Planning", details: "Set OKRs and roadmap for Q1", deadline: Date().addingDays(7), status: .inProgress, priority: .high)
+            p2.domain = career
+            p2.isInActiveStack = true
+            p2.phase = .ideation
+            projects.append(p2)
+            
+            // Completed project
+            let p3 = Project(title: "Performance Review System", details: "New 360 feedback system", deadline: Date().addingDays(-5), status: .completed, priority: .medium)
+            p3.domain = career
+            p3.completedAt = Date().addingDays(-5)
+            projects.append(p3)
+            
+            // Backlog project
+            let p4 = Project(title: "API Documentation Overhaul", details: "Modernize API docs", deadline: Date().addingDays(60), status: .planning, priority: .low)
+            p4.domain = career
+            projects.append(p4)
+        }
+        
+        // Fitness Projects
+        if let fitness = domains.first(where: { $0.name == "Fitness" }) {
+            let p1 = Project(title: "Half Marathon Training", details: "16-week training program", deadline: Date().addingDays(90), status: .inProgress, priority: .high)
+            p1.domain = fitness
+            p1.isInActiveStack = true
+            p1.phase = .production
+            projects.append(p1)
+            
+            let p2 = Project(title: "Strength Program: Intermediate", details: "Progress to 1.5x bodyweight bench", deadline: Date().addingDays(120), status: .inProgress, priority: .medium)
+            p2.domain = fitness
+            projects.append(p2)
+            
+            let p3 = Project(title: "Body Recomposition Phase 1", details: "Cut to 12% body fat", deadline: Date().addingDays(-10), status: .completed, priority: .medium)
+            p3.domain = fitness
+            p3.completedAt = Date().addingDays(-10)
+            projects.append(p3)
+        }
+        
+        // Academic Projects
+        if let academic = domains.first(where: { $0.name == "OMSCS" }) {
+            let p1 = Project(title: "CS6400: Database Systems", details: "Full-stack app with PostgreSQL", deadline: Date().addingDays(21), status: .inProgress, priority: .critical)
+            p1.domain = academic
+            p1.isInActiveStack = true
+            p1.phase = .production
+            projects.append(p1)
+            
+            let p2 = Project(title: "ML4T: Machine Learning for Trading", details: "Algorithmic trading strategies", deadline: Date().addingDays(45), status: .inProgress, priority: .high)
+            p2.domain = academic
+            p2.phase = .ideation
+            projects.append(p2)
+            
+            let p3 = Project(title: "Graduate Algorithms", details: "Advanced algorithms course", deadline: Date().addingDays(-30), status: .completed, priority: .high)
+            p3.domain = academic
+            p3.completedAt = Date().addingDays(-30)
+            projects.append(p3)
+        }
+        
+        // Creative Projects
+        if let creative = domains.first(where: { $0.name == "Filmmaking" }) {
+            let p1 = Project(title: "Short Film: 'Echoes'", details: "5-minute psychological thriller", deadline: Date().addingDays(35), status: .inProgress, priority: .high)
+            p1.domain = creative
+            p1.isInActiveStack = true
+            p1.phase = .production
+            projects.append(p1)
+            
+            let p2 = Project(title: "Documentary: Local Artists", details: "15-minute documentary series", deadline: Date().addingDays(90), status: .inProgress, priority: .medium)
+            p2.domain = creative
+            p2.phase = .preProduction
+            projects.append(p2)
+            
+            let p3 = Project(title: "Music Video: 'Neon Dreams'", details: "Cinematic music video", deadline: Date().addingDays(-15), status: .completed, priority: .medium)
+            p3.domain = creative
+            p3.completedAt = Date().addingDays(-15)
+            projects.append(p3)
+        }
+        
+        // Piano Projects
+        if let piano = domains.first(where: { $0.name == "Piano" }) {
+            let p1 = Project(title: "Master Clair de Lune", details: "Debussy's iconic piece", deadline: Date().addingDays(50), status: .inProgress, priority: .high)
+            p1.domain = piano
             p1.isInActiveStack = true
             projects.append(p1)
             
-            let p2 = Project(title: "Q1 Planning", details: "Set team OKRs", deadline: Date().addingDays(7), status: .inProgress, priority: .medium)
-            p2.domain = career
+            let p2 = Project(title: "Chopin Nocturnes (Op. 9)", details: "All three nocturnes", deadline: Date().addingDays(120), status: .inProgress, priority: .medium)
+            p2.domain = piano
             projects.append(p2)
+            
+            let p3 = Project(title: "Bach Prelude in C", details: "Well-Tempered Clavier", deadline: Date().addingDays(-20), status: .completed, priority: .medium)
+            p3.domain = piano
+            p3.completedAt = Date().addingDays(-20)
+            projects.append(p3)
         }
         
-        // Fitness
-        if let fitness = domains.first(where: { $0.name == "Health" }) {
-            let p = Project(title: "Marathon Training", details: "16-week half marathon prep", deadline: Date().addingDays(90), status: .inProgress, priority: .medium)
-            p.domain = fitness
-            p.isInActiveStack = true
-            projects.append(p)
-        }
-        
-        // Academic
-        if let academic = domains.first(where: { $0.name == "Learning" }) {
-            let p = Project(title: "Machine Learning Course", details: "Stanford CS229 equivalent", deadline: Date().addingDays(30), status: .inProgress, priority: .high)
-            p.domain = academic
-            p.isInActiveStack = true
-            projects.append(p)
-        }
-        
-        // Creative
-        if let creative = domains.first(where: { $0.name == "Creative" }) {
-            let p = Project(title: "Photo Essay: Urban Life", details: "Street photography series", deadline: Date().addingDays(21), status: .inProgress, priority: .medium)
-            p.domain = creative
-            projects.append(p)
-        }
-        
-        // Piano
-        if let piano = domains.first(where: { $0.name == "Piano" }) {
-            let p = Project(title: "Learn Clair de Lune", details: "Debussy's masterpiece", deadline: Date().addingDays(60), status: .inProgress, priority: .medium)
-            p.domain = piano
-            projects.append(p)
+        // Mindfulness Projects
+        if let health = domains.first(where: { $0.name == "Mindfulness" }) {
+            let p1 = Project(title: "Meditation: 100 Days", details: "Daily meditation challenge", deadline: Date().addingDays(60), status: .inProgress, priority: .medium)
+            p1.domain = health
+            projects.append(p1)
+            
+            let p2 = Project(title: "Vipassana Retreat", details: "10-day silent retreat", deadline: Date().addingDays(180), status: .planning, priority: .low)
+            p2.domain = health
+            projects.append(p2)
         }
         
         return projects
@@ -222,65 +275,128 @@ final class SampleDataProvider {
     private func createScreenshotHabits(domains: [Domain]) -> [Habit] {
         var habits: [Habit] = []
         
-        // Fitness habits with great streaks
-        if let fitness = domains.first(where: { $0.name == "Health" }) {
-            let workout = Habit(name: "Workout", icon: "figure.run", frequency: .daily, targetCount: 1, durationMinutes: 60)
-            workout.domain = fitness
-            workout.currentStreak = 47
-            workout.bestStreak = 60
-            workout.isActive = true
-            habits.append(workout)
+        // Fitness habits - impressive streaks
+        if let fitness = domains.first(where: { $0.name == "Fitness" }) {
+            let gym = Habit(name: "Gym", icon: "figure.strengthtraining.traditional", frequency: .daily, targetCount: 1, durationMinutes: 75)
+            gym.domain = fitness
+            gym.currentStreak = 52
+            gym.bestStreak = 65
+            gym.isActive = true
+            habits.append(gym)
             
             let steps = Habit(name: "10K Steps", icon: "figure.walk", frequency: .daily, targetCount: 1)
             steps.domain = fitness
-            steps.currentStreak = 23
-            steps.bestStreak = 45
+            steps.currentStreak = 38
+            steps.bestStreak = 55
             steps.isActive = true
             habits.append(steps)
             
-            let sleep = Habit(name: "8h Sleep", icon: "bed.double.fill", frequency: .daily, targetCount: 1)
-            sleep.domain = fitness
-            sleep.currentStreak = 12
-            sleep.bestStreak = 30
-            sleep.isActive = true
-            habits.append(sleep)
+            let run = Habit(name: "Morning Run", icon: "figure.run", frequency: .daily, targetCount: 1, durationMinutes: 30)
+            run.domain = fitness
+            run.currentStreak = 25
+            run.bestStreak = 40
+            run.isActive = true
+            habits.append(run)
+            
+            let stretch = Habit(name: "Stretching", icon: "figure.flexibility", frequency: .daily, targetCount: 1, durationMinutes: 15)
+            stretch.domain = fitness
+            stretch.currentStreak = 18
+            stretch.bestStreak = 30
+            stretch.isActive = true
+            habits.append(stretch)
         }
         
-        // Learning habits
-        if let academic = domains.first(where: { $0.name == "Learning" }) {
-            let reading = Habit(name: "Read 30min", icon: "book.fill", frequency: .daily, targetCount: 1, durationMinutes: 30)
+        // Academic habits
+        if let academic = domains.first(where: { $0.name == "OMSCS" }) {
+            let study = Habit(name: "Study Session", icon: "book.fill", frequency: .daily, targetCount: 1, durationMinutes: 90)
+            study.domain = academic
+            study.currentStreak = 42
+            study.bestStreak = 58
+            study.isActive = true
+            habits.append(study)
+            
+            let reading = Habit(name: "Read Papers", icon: "doc.text.fill", frequency: .daily, targetCount: 1, durationMinutes: 30)
             reading.domain = academic
-            reading.currentStreak = 34
-            reading.bestStreak = 50
+            reading.currentStreak = 31
+            reading.bestStreak = 45
             reading.isActive = true
             habits.append(reading)
         }
         
-        // Piano practice
-        if let piano = domains.first(where: { $0.name == "Piano" }) {
-            let practice = Habit(name: "Piano", icon: "pianokeys", frequency: .daily, targetCount: 1, durationMinutes: 45)
-            practice.domain = piano
-            practice.currentStreak = 28
-            practice.bestStreak = 42
-            practice.isActive = true
-            habits.append(practice)
+        // Creative habits
+        if let creative = domains.first(where: { $0.name == "Filmmaking" }) {
+            let film = Habit(name: "Film Work", icon: "video.fill", frequency: .daily, targetCount: 1, durationMinutes: 60)
+            film.domain = creative
+            film.currentStreak = 22
+            film.bestStreak = 35
+            film.isActive = true
+            habits.append(film)
+            
+            let sketch = Habit(name: "Storyboarding", icon: "pencil.and.scribble", frequency: .daily, targetCount: 1, durationMinutes: 20)
+            sketch.domain = creative
+            sketch.currentStreak = 15
+            sketch.bestStreak = 28
+            sketch.isActive = true
+            habits.append(sketch)
         }
         
-        // Mindfulness
-        let meditate = Habit(name: "Meditate", icon: "brain.head.profile", frequency: .daily, targetCount: 1, durationMinutes: 10)
-        meditate.currentStreak = 15
-        meditate.bestStreak = 25
-        meditate.isActive = true
-        meditate.domain = domains.first(where: { $0.name == "Health" }) ?? domains.first
-        habits.append(meditate)
+        // Piano practice
+        if let piano = domains.first(where: { $0.name == "Piano" }) {
+            let practice = Habit(name: "Piano Practice", icon: "pianokeys", frequency: .daily, targetCount: 1, durationMinutes: 60)
+            practice.domain = piano
+            practice.currentStreak = 35
+            practice.bestStreak = 50
+            practice.isActive = true
+            habits.append(practice)
+            
+            let theory = Habit(name: "Music Theory", icon: "music.note", frequency: .daily, targetCount: 1, durationMinutes: 20)
+            theory.domain = piano
+            theory.currentStreak = 12
+            theory.bestStreak = 25
+            theory.isActive = true
+            habits.append(theory)
+        }
         
-        // Journal
-        let journal = Habit(name: "Journal", icon: "pencil.and.scribble", frequency: .daily, targetCount: 1, durationMinutes: 10)
-        journal.currentStreak = 21
-        journal.bestStreak = 35
-        journal.isActive = true
-        journal.domain = domains.first(where: { $0.name == "Health" }) ?? domains.first
-        habits.append(journal)
+        // Career habits
+        if let career = domains.first(where: { $0.name == "Career" }) {
+            let code = Habit(name: "Code Review", icon: "chevron.left.forwardslash.chevron.right", frequency: .daily, targetCount: 1, durationMinutes: 30)
+            code.domain = career
+            code.currentStreak = 28
+            code.bestStreak = 45
+            code.isActive = true
+            habits.append(code)
+            
+            let learning = Habit(name: "Tech Learning", icon: "brain.head.profile", frequency: .daily, targetCount: 1, durationMinutes: 30)
+            learning.domain = career
+            learning.currentStreak = 19
+            learning.bestStreak = 32
+            learning.isActive = true
+            habits.append(learning)
+        }
+        
+        // Mindfulness habits
+        if let health = domains.first(where: { $0.name == "Mindfulness" }) {
+            let meditate = Habit(name: "Meditation", icon: "figure.mind.and.body", frequency: .daily, targetCount: 1, durationMinutes: 20)
+            meditate.domain = health
+            meditate.currentStreak = 45
+            meditate.bestStreak = 60
+            meditate.isActive = true
+            habits.append(meditate)
+            
+            let journal = Habit(name: "Gratitude Journal", icon: "heart.text.square.fill", frequency: .daily, targetCount: 1, durationMinutes: 10)
+            journal.domain = health
+            journal.currentStreak = 33
+            journal.bestStreak = 48
+            journal.isActive = true
+            habits.append(journal)
+            
+            let breathwork = Habit(name: "Breathwork", icon: "wind", frequency: .daily, targetCount: 1, durationMinutes: 5)
+            breathwork.domain = health
+            breathwork.currentStreak = 20
+            breathwork.bestStreak = 35
+            breathwork.isActive = true
+            habits.append(breathwork)
+        }
         
         return habits
     }
@@ -291,307 +407,191 @@ final class SampleDataProvider {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
         
-        // Morning routine block
-        let morningRoutine = ProjectTask(title: "Morning Routine", priority: .medium, contextTag: .deepWork, estimatedMinutes: 30, scheduledDate: today)
-        morningRoutine.scheduledStartTime = calendar.date(bySettingHour: 6, minute: 30, second: 0, of: today)
-        morningRoutine.scheduledEndTime = calendar.date(bySettingHour: 7, minute: 0, second: 0, of: today)
+        // Morning routine block (completed)
+        let morningRoutine = ProjectTask(title: "Morning Routine & Meditation", priority: .high, contextTag: .deepWork, estimatedMinutes: 45, scheduledDate: today)
+        morningRoutine.scheduledStartTime = calendar.date(bySettingHour: 6, minute: 0, second: 0, of: today)
+        morningRoutine.scheduledEndTime = calendar.date(bySettingHour: 6, minute: 45, second: 0, of: today)
         morningRoutine.isCompleted = true
         morningRoutine.completedAt = morningRoutine.scheduledEndTime
+        if let health = domains.first(where: { $0.name == "Mindfulness" }) {
+            morningRoutine.domain = health
+        }
         tasks.append(morningRoutine)
         
-        // Workout
-        let workout = ProjectTask(title: "Morning Run - 5K", priority: .high, contextTag: .deepWork, estimatedMinutes: 45, scheduledDate: today)
-        workout.scheduledStartTime = calendar.date(bySettingHour: 7, minute: 0, second: 0, of: today)
-        workout.scheduledEndTime = calendar.date(bySettingHour: 7, minute: 45, second: 0, of: today)
+        // Morning workout (completed)
+        let workout = ProjectTask(title: "Morning Run - 5K", priority: .high, contextTag: .deepWork, estimatedMinutes: 35, scheduledDate: today)
+        workout.scheduledStartTime = calendar.date(bySettingHour: 6, minute: 45, second: 0, of: today)
+        workout.scheduledEndTime = calendar.date(bySettingHour: 7, minute: 20, second: 0, of: today)
         workout.isCompleted = true
         workout.completedAt = workout.scheduledEndTime
-        if let p = projects.first(where: { $0.title.contains("Marathon") }) { workout.project = p }
+        if let p = projects.first(where: { $0.title.contains("Half Marathon") }) { workout.project = p }
         tasks.append(workout)
         
-        // Deep work block 1
+        // Breakfast & prep (completed)
+        let breakfast = ProjectTask(title: "Breakfast & Prep", priority: .low, contextTag: .errand, estimatedMinutes: 30, scheduledDate: today)
+        breakfast.scheduledStartTime = calendar.date(bySettingHour: 7, minute: 20, second: 0, of: today)
+        breakfast.scheduledEndTime = calendar.date(bySettingHour: 7, minute: 50, second: 0, of: today)
+        breakfast.isCompleted = true
+        breakfast.completedAt = breakfast.scheduledEndTime
+        tasks.append(breakfast)
+        
+        // Study session (completed)
+        let studyMorning = ProjectTask(title: "CS6400: SQL Optimization", priority: .critical, contextTag: .deepWork, estimatedMinutes: 90, scheduledDate: today)
+        studyMorning.scheduledStartTime = calendar.date(bySettingHour: 8, minute: 0, second: 0, of: today)
+        studyMorning.scheduledEndTime = calendar.date(bySettingHour: 9, minute: 30, second: 0, of: today)
+        studyMorning.isCompleted = true
+        studyMorning.completedAt = studyMorning.scheduledEndTime
+        if let p = projects.first(where: { $0.title.contains("CS6400") }) { studyMorning.project = p }
+        tasks.append(studyMorning)
+        
+        // Team standup (completed)
+        let standup = ProjectTask(title: "Team Standup", priority: .medium, contextTag: .meeting, estimatedMinutes: 15, scheduledDate: today)
+        standup.scheduledStartTime = calendar.date(bySettingHour: 9, minute: 30, second: 0, of: today)
+        standup.scheduledEndTime = calendar.date(bySettingHour: 9, minute: 45, second: 0, of: today)
+        standup.isCompleted = true
+        standup.completedAt = standup.scheduledEndTime
+        if let career = domains.first(where: { $0.name == "Career" }) {
+            standup.domain = career
+        }
+        tasks.append(standup)
+        
+        // Deep work block 1 (completed)
         if let p = projects.first(where: { $0.title.contains("AI Assistant") }) {
-            let deep1 = ProjectTask(title: "Code Review: AI Model Integration", priority: .high, contextTag: .deepWork, estimatedMinutes: 90, scheduledDate: today)
-            deep1.scheduledStartTime = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: today)
-            deep1.scheduledEndTime = calendar.date(bySettingHour: 10, minute: 30, second: 0, of: today)
+            let deep1 = ProjectTask(title: "Code Review: AI Model Integration", priority: .critical, contextTag: .deepWork, estimatedMinutes: 120, scheduledDate: today)
+            deep1.scheduledStartTime = calendar.date(bySettingHour: 10, minute: 0, second: 0, of: today)
+            deep1.scheduledEndTime = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: today)
             deep1.project = p
+            deep1.isCompleted = true
+            deep1.completedAt = deep1.scheduledEndTime
             tasks.append(deep1)
         }
         
-        // Standup
-        let standup = ProjectTask(title: "Team Standup", priority: .medium, contextTag: .meeting, estimatedMinutes: 15, scheduledDate: today)
-        standup.scheduledStartTime = calendar.date(bySettingHour: 10, minute: 30, second: 0, of: today)
-        standup.scheduledEndTime = calendar.date(bySettingHour: 10, minute: 45, second: 0, of: today)
-        tasks.append(standup)
+        // Lunch break (completed)
+        let lunch = ProjectTask(title: "Lunch & Walk", priority: .low, contextTag: .errand, estimatedMinutes: 45, scheduledDate: today)
+        lunch.scheduledStartTime = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: today)
+        lunch.scheduledEndTime = calendar.date(bySettingHour: 12, minute: 45, second: 0, of: today)
+        lunch.isCompleted = true
+        lunch.completedAt = lunch.scheduledEndTime
+        tasks.append(lunch)
         
-        // Deep work block 2
+        // Deep work block 2 (in progress - current time)
         if let p = projects.first(where: { $0.title.contains("AI Assistant") }) {
-            let deep2 = ProjectTask(title: "Implement Search Ranking Algorithm", priority: .high, contextTag: .deepWork, estimatedMinutes: 120, scheduledDate: today)
-            deep2.scheduledStartTime = calendar.date(bySettingHour: 11, minute: 0, second: 0, of: today)
-            deep2.scheduledEndTime = calendar.date(bySettingHour: 13, minute: 0, second: 0, of: today)
+            let deep2 = ProjectTask(title: "Implement Search Ranking Algorithm", priority: .critical, contextTag: .deepWork, estimatedMinutes: 120, scheduledDate: today)
+            deep2.scheduledStartTime = calendar.date(bySettingHour: 13, minute: 0, second: 0, of: today)
+            deep2.scheduledEndTime = calendar.date(bySettingHour: 15, minute: 0, second: 0, of: today)
             deep2.project = p
             tasks.append(deep2)
         }
         
-        // Lunch
-        let lunch = ProjectTask(title: "Lunch Break", priority: .low, contextTag: .errand, estimatedMinutes: 60, scheduledDate: today)
-        lunch.scheduledStartTime = calendar.date(bySettingHour: 13, minute: 0, second: 0, of: today)
-        lunch.scheduledEndTime = calendar.date(bySettingHour: 14, minute: 0, second: 0, of: today)
-        tasks.append(lunch)
-        
-        // Learning block
-        if let p = projects.first(where: { $0.title.contains("Machine Learning") }) {
-            let learn = ProjectTask(title: "ML Course: Neural Networks", priority: .medium, contextTag: .deepWork, estimatedMinutes: 60, scheduledDate: today)
-            learn.scheduledStartTime = calendar.date(bySettingHour: 14, minute: 0, second: 0, of: today)
-            learn.scheduledEndTime = calendar.date(bySettingHour: 15, minute: 0, second: 0, of: today)
-            learn.project = p
-            tasks.append(learn)
-        }
-        
-        // 1:1 Meeting
-        let oneOnOne = ProjectTask(title: "1:1 with Manager", priority: .medium, contextTag: .meeting, estimatedMinutes: 30, scheduledDate: today)
+        // 1:1 meeting (upcoming)
+        let oneOnOne = ProjectTask(title: "1:1 with Manager", priority: .high, contextTag: .meeting, estimatedMinutes: 30, scheduledDate: today)
         oneOnOne.scheduledStartTime = calendar.date(bySettingHour: 15, minute: 0, second: 0, of: today)
         oneOnOne.scheduledEndTime = calendar.date(bySettingHour: 15, minute: 30, second: 0, of: today)
+        if let career = domains.first(where: { $0.name == "Career" }) {
+            oneOnOne.domain = career
+        }
         tasks.append(oneOnOne)
         
-        // Admin block
+        // Admin work (upcoming)
         let admin = ProjectTask(title: "Email & Slack Catch-up", priority: .low, contextTag: .shallow, estimatedMinutes: 30, scheduledDate: today)
         admin.scheduledStartTime = calendar.date(bySettingHour: 15, minute: 30, second: 0, of: today)
         admin.scheduledEndTime = calendar.date(bySettingHour: 16, minute: 0, second: 0, of: today)
         tasks.append(admin)
         
-        // Deep work block 3
-        if let p = projects.first(where: { $0.title.contains("AI Assistant") }) {
-            let deep3 = ProjectTask(title: "Write Unit Tests for Search", priority: .medium, contextTag: .deepWork, estimatedMinutes: 60, scheduledDate: today)
-            deep3.scheduledStartTime = calendar.date(bySettingHour: 16, minute: 0, second: 0, of: today)
-            deep3.scheduledEndTime = calendar.date(bySettingHour: 17, minute: 0, second: 0, of: today)
-            deep3.project = p
-            tasks.append(deep3)
+        // ML study session (upcoming)
+        if let p = projects.first(where: { $0.title.contains("ML4T") }) {
+            let mlStudy = ProjectTask(title: "ML4T: Trading Strategies", priority: .high, contextTag: .deepWork, estimatedMinutes: 90, scheduledDate: today)
+            mlStudy.scheduledStartTime = calendar.date(bySettingHour: 16, minute: 0, second: 0, of: today)
+            mlStudy.scheduledEndTime = calendar.date(bySettingHour: 17, minute: 30, second: 0, of: today)
+            mlStudy.project = p
+            tasks.append(mlStudy)
         }
         
-        // Piano practice
+        // Gym session (upcoming)
+        if let p = projects.first(where: { $0.title.contains("Strength") }) {
+            let gym = ProjectTask(title: "Gym: Push Day - Chest & Shoulders", priority: .high, contextTag: .deepWork, estimatedMinutes: 75, scheduledDate: today)
+            gym.scheduledStartTime = calendar.date(bySettingHour: 17, minute: 30, second: 0, of: today)
+            gym.scheduledEndTime = calendar.date(bySettingHour: 18, minute: 45, second: 0, of: today)
+            gym.project = p
+            tasks.append(gym)
+        }
+        
+        // Dinner prep (upcoming)
+        let dinner = ProjectTask(title: "Dinner & Unwind", priority: .low, contextTag: .errand, estimatedMinutes: 45, scheduledDate: today)
+        dinner.scheduledStartTime = calendar.date(bySettingHour: 19, minute: 0, second: 0, of: today)
+        dinner.scheduledEndTime = calendar.date(bySettingHour: 19, minute: 45, second: 0, of: today)
+        tasks.append(dinner)
+        
+        // Piano practice (upcoming)
         if let p = projects.first(where: { $0.title.contains("Clair de Lune") }) {
-            let piano = ProjectTask(title: "Piano: Clair de Lune", priority: .medium, contextTag: .deepWork, estimatedMinutes: 45, scheduledDate: today)
-            piano.scheduledStartTime = calendar.date(bySettingHour: 18, minute: 0, second: 0, of: today)
-            piano.scheduledEndTime = calendar.date(bySettingHour: 18, minute: 45, second: 0, of: today)
+            let piano = ProjectTask(title: "Piano: Clair de Lune - Practice", priority: .high, contextTag: .deepWork, estimatedMinutes: 60, scheduledDate: today)
+            piano.scheduledStartTime = calendar.date(bySettingHour: 20, minute: 0, second: 0, of: today)
+            piano.scheduledEndTime = calendar.date(bySettingHour: 21, minute: 0, second: 0, of: today)
             piano.project = p
             tasks.append(piano)
         }
         
-        // Evening reading
-        let reading = ProjectTask(title: "Read: Atomic Habits", priority: .low, contextTag: .deepWork, estimatedMinutes: 30, scheduledDate: today)
-        reading.scheduledStartTime = calendar.date(bySettingHour: 21, minute: 0, second: 0, of: today)
-        reading.scheduledEndTime = calendar.date(bySettingHour: 21, minute: 30, second: 0, of: today)
+        // Film editing (upcoming)
+        if let p = projects.first(where: { $0.title.contains("Echoes") }) {
+            let film = ProjectTask(title: "Edit Scene 3: Dream Sequence", priority: .high, contextTag: .deepWork, estimatedMinutes: 90, scheduledDate: today)
+            film.scheduledStartTime = calendar.date(bySettingHour: 21, minute: 0, second: 0, of: today)
+            film.scheduledEndTime = calendar.date(bySettingHour: 22, minute: 30, second: 0, of: today)
+            film.project = p
+            tasks.append(film)
+        }
+        
+        // Evening wind down (upcoming)
+        let reading = ProjectTask(title: "Read & Journal", priority: .medium, contextTag: .deepWork, estimatedMinutes: 30, scheduledDate: today)
+        reading.scheduledStartTime = calendar.date(bySettingHour: 22, minute: 30, second: 0, of: today)
+        reading.scheduledEndTime = calendar.date(bySettingHour: 23, minute: 0, second: 0, of: today)
+        if let health = domains.first(where: { $0.name == "Mindfulness" }) {
+            reading.domain = health
+        }
         tasks.append(reading)
         
-        // Some unscheduled tasks in backlog
-        let backlog1 = ProjectTask(title: "Review pull requests", priority: .medium, contextTag: .shallow, estimatedMinutes: 30)
+        // Unscheduled backlog tasks - varied priorities
+        let backlog1 = ProjectTask(title: "Review team pull requests", priority: .medium, contextTag: .shallow, estimatedMinutes: 45)
         if let p = projects.first(where: { $0.title.contains("AI Assistant") }) { backlog1.project = p }
         tasks.append(backlog1)
         
-        let backlog2 = ProjectTask(title: "Plan weekend photo walk", priority: .low, contextTag: .errand, estimatedMinutes: 15)
-        if let p = projects.first(where: { $0.title.contains("Photo Essay") }) { backlog2.project = p }
+        let backlog2 = ProjectTask(title: "Write unit tests for new API", priority: .high, contextTag: .deepWork, estimatedMinutes: 90)
+        if let p = projects.first(where: { $0.title.contains("AI Assistant") }) { backlog2.project = p }
         tasks.append(backlog2)
         
-        let backlog3 = ProjectTask(title: "Schedule dentist appointment", priority: .low, contextTag: .errand, estimatedMinutes: 10)
+        let backlog3 = ProjectTask(title: "Research camera settings for night scenes", priority: .medium, contextTag: .shallow, estimatedMinutes: 30)
+        if let p = projects.first(where: { $0.title.contains("Echoes") }) { backlog3.project = p }
         tasks.append(backlog3)
+        
+        let backlog4 = ProjectTask(title: "Practice difficult passage (bars 25-40)", priority: .medium, contextTag: .deepWork, estimatedMinutes: 30)
+        if let p = projects.first(where: { $0.title.contains("Clair de Lune") }) { backlog4.project = p }
+        tasks.append(backlog4)
+        
+        let backlog5 = ProjectTask(title: "Database schema design review", priority: .critical, contextTag: .deepWork, estimatedMinutes: 60)
+        if let p = projects.first(where: { $0.title.contains("CS6400") }) { backlog5.project = p }
+        tasks.append(backlog5)
+        
+        let backlog6 = ProjectTask(title: "Plan next week's training runs", priority: .low, contextTag: .shallow, estimatedMinutes: 20)
+        if let p = projects.first(where: { $0.title.contains("Half Marathon") }) { backlog6.project = p }
+        tasks.append(backlog6)
+        
+        let backlog7 = ProjectTask(title: "Order new running shoes", priority: .low, contextTag: .errand, estimatedMinutes: 15)
+        tasks.append(backlog7)
+        
+        let backlog8 = ProjectTask(title: "Schedule Q1 planning meeting", priority: .medium, contextTag: .meeting, estimatedMinutes: 10)
+        if let p = projects.first(where: { $0.title.contains("Q1 Team") }) { backlog8.project = p }
+        tasks.append(backlog8)
+        
+        let backlog9 = ProjectTask(title: "Read ML paper: Attention mechanisms", priority: .medium, contextTag: .deepWork, estimatedMinutes: 60)
+        if let p = projects.first(where: { $0.title.contains("ML4T") }) { backlog9.project = p }
+        tasks.append(backlog9)
+        
+        let backlog10 = ProjectTask(title: "Color grade Scene 1 & 2", priority: .high, contextTag: .deepWork, estimatedMinutes: 120)
+        if let p = projects.first(where: { $0.title.contains("Echoes") }) { backlog10.project = p }
+        tasks.append(backlog10)
         
         return tasks
     }
     
-    // MARK: - Vision
-    
-    private func createVision() -> Vision {
-        Vision(
-            title: "Build Impactful Technology While Living a Renaissance Life",
-            details: """
-            By 2029, I want to:
-            • Lead a team building AI products that help millions
-            • Complete my Master's in Computer Science
-            • Release a short film that plays at a festival
-            • Achieve elite fitness (10% body fat, 2x bodyweight deadlift)
-            • Perform Chopin's Ballade No. 1 from memory
-            """,
-            timeframeYears: 5
-        )
-    }
-    
-    // MARK: - Domains
-    
-    private func createDomains(vision: Vision) -> [Domain] {
-        let career = Domain(name: "Career", type: .career, successMetric: "OKR Score")
-        career.vision = vision
-        career.currentValue = 85
-        career.targetValue = 100
-        career.sortOrder = 0
-        
-        let omscs = Domain(name: "OMSCS", type: .academic, successMetric: "GPA")
-        omscs.vision = vision
-        omscs.currentValue = 3.8
-        omscs.targetValue = 4.0
-        omscs.sortOrder = 1
-        
-        let filmmaking = Domain(name: "Filmmaking", type: .creative, successMetric: "Films Completed")
-        filmmaking.vision = vision
-        filmmaking.currentValue = 2
-        filmmaking.targetValue = 5
-        filmmaking.sortOrder = 2
-        
-        let fitness = Domain(name: "Fitness", type: .fitness, successMetric: "Body Fat %")
-        fitness.vision = vision
-        fitness.currentValue = 15
-        fitness.targetValue = 10
-        fitness.sortOrder = 3
-        
-        let piano = Domain(name: "Piano", type: .mastery, successMetric: "Hours Practiced")
-        piano.vision = vision
-        piano.currentValue = 120
-        piano.targetValue = 500
-        piano.sortOrder = 4
-        
-        return [career, omscs, filmmaking, fitness, piano]
-    }
-    
-    // MARK: - Projects
-    
-    private func createProjects(domains: [Domain]) -> [Project] {
-        var projects: [Project] = []
-        
-        // Career Projects
-        if let career = domains.first(where: { $0.name == "Career" }) {
-            let project1 = Project(
-                title: "Q4 Feature: AI Recommendations",
-                details: "Implement personalized recommendations using transformer models",
-                deadline: Calendar.current.date(byAdding: .day, value: 45, to: Date()),
-                status: .inProgress,
-                priority: .high
-            )
-            project1.domain = career
-            project1.isInActiveStack = true
-            projects.append(project1)
-            
-            let project2 = Project(
-                title: "Team Performance Reviews",
-                details: "Complete performance reviews for Q3",
-                deadline: Calendar.current.date(byAdding: .day, value: 7, to: Date()),
-                status: .inProgress,
-                priority: .medium
-            )
-            project2.domain = career
-            projects.append(project2)
-        }
-        
-        // OMSCS Projects
-        if let omscs = domains.first(where: { $0.name == "OMSCS" }) {
-            let project = Project(
-                title: "CS6400: Database Systems Project",
-                details: "Full-stack application with PostgreSQL, React, and Flask",
-                deadline: Calendar.current.date(byAdding: .day, value: 14, to: Date()),
-                status: .inProgress,
-                priority: .critical
-            )
-            project.domain = omscs
-            project.isInActiveStack = true
-            projects.append(project)
-        }
-        
-        // Filmmaking Projects
-        if let filmmaking = domains.first(where: { $0.name == "Filmmaking" }) {
-            let project = Project(
-                title: "Short Film: 'Echoes'",
-                details: "5-minute psychological thriller about memory and identity",
-                deadline: Calendar.current.date(byAdding: .day, value: 60, to: Date()),
-                status: .inProgress,
-                priority: .high
-            )
-            project.domain = filmmaking
-            project.phase = .production
-            project.isInActiveStack = true
-            projects.append(project)
-        }
-        
-        return projects
-    }
-    
-    // MARK: - Habits
-    
-    private func createHabits(domains: [Domain]) -> [Habit] {
-        var habits: [Habit] = []
-        
-        // Fitness Habits
-        if let fitness = domains.first(where: { $0.name == "Fitness" }) {
-            let gym = Habit(
-                name: "Gym",
-                icon: "figure.strengthtraining.traditional",
-                frequency: .daily,
-                targetCount: 1,
-                durationMinutes: 75
-            )
-            gym.domain = fitness
-            gym.currentStreak = 45
-            gym.bestStreak = 60
-            gym.isActive = true
-            habits.append(gym)
-            
-            let cardio = Habit(
-                name: "10k Steps",
-                icon: "figure.walk",
-                frequency: .daily,
-                targetCount: 1
-            )
-            cardio.domain = fitness
-            cardio.currentStreak = 12
-            cardio.bestStreak = 30
-            cardio.isActive = true
-            habits.append(cardio)
-        }
-        
-        // Piano Habits
-        if let piano = domains.first(where: { $0.name == "Piano" }) {
-            let practice = Habit(
-                name: "Piano Practice",
-                icon: "pianokeys",
-                frequency: .daily,
-                targetCount: 1,
-                durationMinutes: 45
-            )
-            practice.domain = piano
-            practice.currentStreak = 23
-            practice.bestStreak = 45
-            practice.isActive = true
-            habits.append(practice)
-        }
-        
-        // Career Habits
-        if let career = domains.first(where: { $0.name == "Career" }) {
-            let learning = Habit(
-                name: "Tech Reading",
-                icon: "book.fill",
-                frequency: .daily,
-                targetCount: 1,
-                durationMinutes: 30
-            )
-            learning.domain = career
-            learning.currentStreak = 8
-            learning.bestStreak = 20
-            learning.isActive = true
-            habits.append(learning)
-        }
-        
-        // General
-        let journal = Habit(
-            name: "Journal",
-            icon: "pencil.and.scribble",
-            frequency: .daily,
-            targetCount: 1,
-            durationMinutes: 15
-        )
-        journal.currentStreak = 5
-        journal.bestStreak = 30
-        journal.isActive = true
-        habits.append(journal)
-        
-        return habits
-    }
     
     // MARK: - Habit Completions
     
@@ -600,6 +600,11 @@ final class SampleDataProvider {
         let calendar = Calendar.current
         
         for habit in habits {
+            // Initialize completions array if nil (required for bidirectional relationship)
+            if habit.completions == nil {
+                habit.completions = []
+            }
+            
             // Create completions for the current streak
             for dayOffset in 0..<habit.currentStreak {
                 let date = calendar.date(byAdding: .day, value: -dayOffset, to: Date())!
@@ -607,120 +612,14 @@ final class SampleDataProvider {
                     completedAt: date,
                     durationMinutes: habit.durationMinutes
                 )
+                // Set both sides of the relationship explicitly
                 completion.habit = habit
+                habit.completions?.append(completion)
                 completions.append(completion)
             }
         }
         
         return completions
-    }
-    
-    // MARK: - Tasks
-    
-    private func createTasks(projects: [Project]) -> [ProjectTask] {
-        var tasks: [ProjectTask] = []
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        
-        // Create tasks for each project
-        for project in projects {
-            if project.title.contains("Database") {
-                // CS6400 Tasks
-                let task1 = ProjectTask(
-                    title: "Implement user authentication flow",
-                    priority: .high,
-                    contextTag: .deepWork,
-                    estimatedMinutes: 120,
-                    scheduledDate: today
-                )
-                task1.scheduledStartTime = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: today)
-                task1.scheduledEndTime = calendar.date(bySettingHour: 11, minute: 0, second: 0, of: today)
-                task1.project = project
-                tasks.append(task1)
-                
-                let task2 = ProjectTask(
-                    title: "Design ER diagram for reviews feature",
-                    priority: .medium,
-                    contextTag: .deepWork,
-                    estimatedMinutes: 60
-                )
-                task2.project = project
-                tasks.append(task2)
-                
-                let task3 = ProjectTask(
-                    title: "Write SQL queries for search",
-                    priority: .medium,
-                    contextTag: .deepWork,
-                    estimatedMinutes: 90
-                )
-                task3.project = project
-                task3.isCompleted = true
-                task3.completedAt = calendar.date(byAdding: .day, value: -1, to: Date())
-                tasks.append(task3)
-            }
-            
-            if project.title.contains("AI Recommendations") {
-                let task1 = ProjectTask(
-                    title: "Team standup",
-                    priority: .medium,
-                    contextTag: .meeting,
-                    estimatedMinutes: 15,
-                    scheduledDate: today
-                )
-                task1.scheduledStartTime = calendar.date(bySettingHour: 11, minute: 0, second: 0, of: today)
-                task1.scheduledEndTime = calendar.date(bySettingHour: 11, minute: 15, second: 0, of: today)
-                task1.project = project
-                tasks.append(task1)
-                
-                let task2 = ProjectTask(
-                    title: "Review transformer paper implementation",
-                    priority: .high,
-                    contextTag: .deepWork,
-                    estimatedMinutes: 180
-                )
-                task2.project = project
-                tasks.append(task2)
-            }
-            
-            if project.title.contains("Echoes") {
-                let task1 = ProjectTask(
-                    title: "Edit Scene 3 - Dream Sequence",
-                    priority: .high,
-                    contextTag: .deepWork,
-                    estimatedMinutes: 120,
-                    scheduledDate: today
-                )
-                task1.scheduledStartTime = calendar.date(bySettingHour: 19, minute: 0, second: 0, of: today)
-                task1.scheduledEndTime = calendar.date(bySettingHour: 21, minute: 0, second: 0, of: today)
-                task1.project = project
-                tasks.append(task1)
-            }
-        }
-        
-        // Standalone tasks
-        let gymTask = ProjectTask(
-            title: "Push Day: Chest & Shoulders",
-            priority: .medium,
-            contextTag: .deepWork,
-            estimatedMinutes: 75,
-            scheduledDate: today
-        )
-        gymTask.scheduledStartTime = calendar.date(bySettingHour: 15, minute: 0, second: 0, of: today)
-        gymTask.scheduledEndTime = calendar.date(bySettingHour: 16, minute: 15, second: 0, of: today)
-        tasks.append(gymTask)
-        
-        let pianoTask = ProjectTask(
-            title: "Piano: Chopin Nocturne Op. 9 No. 2",
-            priority: .medium,
-            contextTag: .deepWork,
-            estimatedMinutes: 45,
-            scheduledDate: today
-        )
-        pianoTask.scheduledStartTime = calendar.date(bySettingHour: 17, minute: 0, second: 0, of: today)
-        pianoTask.scheduledEndTime = calendar.date(bySettingHour: 17, minute: 45, second: 0, of: today)
-        tasks.append(pianoTask)
-        
-        return tasks
     }
 }
 

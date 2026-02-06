@@ -388,14 +388,17 @@ private struct ToolCard: View {
                 Text(title)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(AppColors.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.9)
                 
                 Text(subtitle)
                     .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textSecondary)
                     .lineLimit(2)
+                    .frame(minHeight: 34, alignment: .topLeading)
             }
             .padding(AppSpacing.md)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 156, maxHeight: 156, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: AppRadius.lg)
                     .fill(colorScheme == .dark ? AppColors.surface.opacity(0.22) : Color.white)

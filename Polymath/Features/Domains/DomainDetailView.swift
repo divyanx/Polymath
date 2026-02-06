@@ -985,7 +985,7 @@ struct ProjectCard: View {
             VStack(spacing: 4) {
                 ProgressView(value: project.progress)
                     .tint(accentColor)
-                    .scaleEffect(y: 0.6)
+                    .frame(height: 8)
                 
                 HStack {
                     Text("\(Int(project.progress * 100))%")

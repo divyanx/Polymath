@@ -1,10 +1,12 @@
 import SwiftUI
 import SwiftData
 import Combine
+import CoreData
 
 @MainActor
 final class HabitStreakManager: ObservableObject {
     private let modelContext: ModelContext
+    private var cancellables = Set<AnyCancellable>()
     
     @Published var todaysHabits: [Habit] = []
     @Published var recentCompletions: [HabitCompletion] = []
@@ -12,6 +14,20 @@ final class HabitStreakManager: ObservableObject {
     
     init(modelContext: ModelContext) {
         self.modelContext = modelContext
+        loadTodaysHabits()
+        loadRecentCompletions()
+        observeContextSaves()
+    }
+    
+    private func observeContextSaves() {
+        NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave, object: modelContext)
+            .sink { [weak self] _ in
+                self?.refresh()
+            }
+            .store(in: &cancellables)
+    }
+    
+    func refresh() {
         loadTodaysHabits()
         loadRecentCompletions()
     }

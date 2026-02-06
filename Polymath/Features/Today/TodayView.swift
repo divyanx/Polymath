@@ -520,7 +520,19 @@ struct TodayView: View {
     // MARK: - Quick Stats
     
     private var quickStatsSection: some View {
-        HStack(spacing: AppSpacing.md) {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: AppSpacing.md) {
+                quickStatsContent
+            }
+            
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: AppSpacing.md)], spacing: AppSpacing.md) {
+                quickStatsContent
+            }
+        }
+    }
+
+    private var quickStatsContent: some View {
+        Group {
             // Tasks progress
             quickStatCard(
                 icon: "checkmark.circle",
@@ -566,6 +578,8 @@ struct TodayView: View {
             Text(label)
                 .font(.system(size: 11))
                 .foregroundStyle(AppColors.textTertiary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
         }
         .frame(maxWidth: .infinity)
         .frame(height: 80)

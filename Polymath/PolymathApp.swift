@@ -106,6 +106,15 @@ struct PolymathApp: App {
                 .environmentObject(tourManager)
         }
         .modelContainer(modelContainer)
+        
+        // Menu Bar Extra - shows mini dashboard in system menu bar
+        MenuBarExtra {
+            MenuBarView()
+                .modelContainer(modelContainer)
+        } label: {
+            MenuBarLabel()
+        }
+        .menuBarExtraStyle(.window)
         #endif
     }
     

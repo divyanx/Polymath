@@ -132,7 +132,7 @@ struct CareerDashboardView: View {
                 
                 ProgressView(value: domain.progress)
                     .tint(domain.type.accentColor)
-                    .scaleEffect(y: 0.6)
+                    .frame(height: 8)
             }
         }
         .padding(AppSpacing.md)
@@ -189,7 +189,7 @@ struct CareerDashboardView: View {
                     
                     ProgressView(value: weekCompletionRate)
                         .tint(domain.type.accentColor)
-                        .scaleEffect(y: 0.6)
+                        .frame(height: 8)
                 }
                 
                 // Habit Consistency
@@ -215,7 +215,7 @@ struct CareerDashboardView: View {
                         
                         ProgressView(value: habitCompletionRate)
                             .tint(AppColors.healthAccent)
-                            .scaleEffect(y: 0.6)
+                            .frame(height: 8)
                     }
                 }
             }
@@ -370,7 +370,7 @@ struct CareerDashboardView: View {
             HStack(spacing: 6) {
                 ProgressView(value: project.progress)
                     .tint(domain.type.accentColor)
-                    .scaleEffect(y: 0.5)
+                    .frame(height: 6)
                 
                 Text("\(Int(project.progress * 100))%")
                     .font(AppTypography.caption2)
