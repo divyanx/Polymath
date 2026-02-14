@@ -223,6 +223,12 @@ struct ThemedRootView: View {
                 if containerInitWarning != nil {
                     showContainerWarning = true
                 }
+                
+                // Wire up Watch connectivity
+                #if os(iOS)
+                PhoneSessionManager.shared.configure(modelContext: container.mainContext)
+                PhoneSessionManager.shared.syncToWatch()
+                #endif
             }
             .onChange(of: appTheme) { _, _ in
                 applyAppearanceOverride()

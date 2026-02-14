@@ -51,8 +51,10 @@ struct TodayView: View {
 
     #if os(iOS)
     private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+    private var isSmallPhone: Bool { isPhone && UIScreen.main.bounds.width <= 390 }
     #else
     private var isPhone: Bool { false }
+    private var isSmallPhone: Bool { false }
     #endif
     
     // MARK: - Cached Computed Data
@@ -339,8 +341,8 @@ struct TodayView: View {
                         overdueSection
                     }
                 }
-                .padding(.horizontal, AppSpacing.md)
-                .padding(.vertical, AppSpacing.md)
+                .padding(.horizontal, isSmallPhone ? AppSpacing.sm : AppSpacing.md)
+                .padding(.vertical, isSmallPhone ? AppSpacing.sm : AppSpacing.md)
             }
             .background(
                 LinearGradient(
@@ -623,33 +625,66 @@ struct TodayView: View {
     // MARK: - Schedule Section
     
     private var scheduleHeaderRow: some View {
-        HStack(spacing: 12) {
-            // Title with count
-            HStack(spacing: 8) {
-                Text("Schedule")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(AppColors.textPrimary)
-                
-                if !filteredTasks.isEmpty {
-                    Text("\(filteredTasks.count)")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(AppColors.textTertiary)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 3)
-                        .background(
-                            Capsule()
-                                .fill(colorScheme == .dark ? Color.white.opacity(0.1) : Color.black.opacity(0.06))
-                        )
+        Group {
+            if isSmallPhone {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 8) {
+                        Text("Schedule")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(AppColors.textPrimary)
+
+                        if !filteredTasks.isEmpty {
+                            Text("\(filteredTasks.count)")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(AppColors.textTertiary)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 3)
+                                .background(
+                                    Capsule()
+                                        .fill(colorScheme == .dark ? Color.white.opacity(0.1) : Color.black.opacity(0.06))
+                                )
+                        }
+
+                        Spacer()
+                    }
+
+                    HStack(spacing: 6) {
+                        viewModeToggle
+                        filterMenuButton
+                        addTaskButtonCompact
+                        Spacer(minLength: 0)
+                    }
                 }
-            }
-            
-            Spacer()
-            
-            // Controls - grouped together
-            HStack(spacing: 8) {
-                viewModeToggle
-                filterMenuButton
-                addTaskButtonCompact
+            } else {
+                HStack(spacing: 12) {
+                    // Title with count
+                    HStack(spacing: 8) {
+                        Text("Schedule")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(AppColors.textPrimary)
+
+                        if !filteredTasks.isEmpty {
+                            Text("\(filteredTasks.count)")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(AppColors.textTertiary)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 3)
+                                .background(
+                                    Capsule()
+                                        .fill(colorScheme == .dark ? Color.white.opacity(0.1) : Color.black.opacity(0.06))
+                                )
+                        }
+                    }
+
+                    Spacer()
+
+                    // Controls - grouped together
+                    HStack(spacing: 8) {
+                        viewModeToggle
+                        filterMenuButton
+                        addTaskButtonCompact
+                    }
+                }
             }
         }
     }
@@ -1030,7 +1065,7 @@ struct TodayView: View {
             filterChipsRow
             scheduleContentView
         }
-        .padding(AppSpacing.lg)
+        .padding(isSmallPhone ? AppSpacing.md : AppSpacing.lg)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(colorScheme == .dark 
@@ -1237,7 +1272,7 @@ struct TodayView: View {
                 }
             }
         }
-        .padding(AppSpacing.md)
+        .padding(isSmallPhone ? AppSpacing.sm : AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(colorScheme == .dark 

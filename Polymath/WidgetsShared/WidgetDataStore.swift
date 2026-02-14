@@ -24,6 +24,24 @@ struct WidgetSummary: Codable {
     )
 }
 
+struct NextTaskWidgetData: Codable {
+    var title: String
+    var priorityRaw: String
+    var scheduledTime: Date?
+    var dueDate: Date?
+    var estimatedMinutes: Int?
+    var lastUpdated: Date
+
+    static let empty = NextTaskWidgetData(
+        title: "",
+        priorityRaw: "Medium",
+        scheduledTime: nil,
+        dueDate: nil,
+        estimatedMinutes: nil,
+        lastUpdated: Date.distantPast
+    )
+}
+
 struct FocusWidgetState: Codable {
     var taskTitle: String?
     var expectedMinutes: Int?
@@ -50,6 +68,7 @@ enum WidgetDataStore {
     static let appGroupID = "group.life.polymaths.Polymath"
     private static let summaryKey = "widget.summary"
     private static let focusKey = "widget.focus"
+    private static let nextTaskKey = "widget.nextTask"
     private static var pendingWorkItem: DispatchWorkItem?
     
     static func registerDefaults() {
@@ -70,6 +89,16 @@ enum WidgetDataStore {
             return .empty
         }
         return summary
+    }
+
+    static func loadNextTask() -> NextTaskWidgetData? {
+        let defaults = userDefaults()
+        guard let data = defaults.data(forKey: nextTaskKey),
+              let task = try? JSONDecoder().decode(NextTaskWidgetData.self, from: data),
+              !task.title.isEmpty else {
+            return nil
+        }
+        return task
     }
 
     static func loadFocusState() -> FocusWidgetState {
@@ -145,7 +174,36 @@ enum WidgetDataStore {
             activeHabits: activeHabits,
             lastUpdated: Date()
         )
-        saveSummary(summary, defaults: userDefaults())
+        
+        // Find next upcoming task for complications
+        let upcomingDescriptor = FetchDescriptor<ProjectTask>(
+            predicate: #Predicate { task in
+                task.isCompleted == false
+            },
+            sortBy: [SortDescriptor(\.scheduledStartTime)]
+        )
+        let upcomingTasks = (try? modelContext.fetch(upcomingDescriptor)) ?? []
+        let nextTask = upcomingTasks.first { task in
+            task.isScheduledToday || task.isOverdue || task.isInActiveStack
+        }
+        
+        let defaults = userDefaults()
+        saveSummary(summary, defaults: defaults)
+        
+        if let nextTask {
+            let nextTaskData = NextTaskWidgetData(
+                title: nextTask.title,
+                priorityRaw: nextTask.priorityRaw,
+                scheduledTime: nextTask.scheduledStartTime,
+                dueDate: nextTask.dueDate,
+                estimatedMinutes: nextTask.estimatedMinutes,
+                lastUpdated: Date()
+            )
+            saveNextTask(nextTaskData, defaults: defaults)
+        } else {
+            defaults.removeObject(forKey: nextTaskKey)
+        }
+        
         reloadTimelines()
     }
 #endif
@@ -172,6 +230,12 @@ enum WidgetDataStore {
     private static func saveSummary(_ summary: WidgetSummary, defaults: UserDefaults) {
         if let data = try? JSONEncoder().encode(summary) {
             defaults.set(data, forKey: summaryKey)
+        }
+    }
+
+    private static func saveNextTask(_ task: NextTaskWidgetData, defaults: UserDefaults) {
+        if let data = try? JSONEncoder().encode(task) {
+            defaults.set(data, forKey: nextTaskKey)
         }
     }
 
