@@ -3,6 +3,7 @@ import SwiftData
 
 struct DomainListView: View {
     @Environment(\.modelContext) private var modelContext
+    @EnvironmentObject private var tourManager: AppTourManager
     @Query(sort: \Domain.sortOrder) private var domains: [Domain]
     
     @State private var showCreateSheet = false
@@ -21,25 +22,40 @@ struct DomainListView: View {
     
     var body: some View {
         NavigationStack {
-            ScrollView {
-                LazyVStack(spacing: AppSpacing.lg) {
-                    // Header
-                    header
-                    
-                    // Domain grid
-                    if filteredDomains.isEmpty {
-                        emptyState
-                    } else {
-                        domainGrid
+            ScrollViewReader { scrollProxy in
+                ScrollView {
+                    LazyVStack(spacing: AppSpacing.lg) {
+                        // Header
+                        header
+                        
+                        // Domain grid
+                        if filteredDomains.isEmpty {
+                            emptyState
+                        } else {
+                            domainGrid
+                        }
+                    }
+                    .padding(AppSpacing.lg)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(AppColors.background)
+                .onAppear {
+                    if tourManager.isActive {
+                        scrollToTourStep(using: scrollProxy)
                     }
                 }
-                .padding(AppSpacing.lg)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(AppColors.background)
-            .searchable(text: $searchText, prompt: "Search domains...")
-            .navigationDestination(item: $selectedDomain) { domain in
-                DomainDetailView(domain: domain)
+                .searchable(text: $searchText, prompt: "Search domains...")
+                .navigationDestination(item: $selectedDomain) { domain in
+                    DomainDetailView(domain: domain)
+                }
+                .onChange(of: tourManager.currentIndex) { _, _ in
+                    scrollToTourStep(using: scrollProxy)
+                }
+                .onChange(of: tourManager.isActive) { _, isActive in
+                    if isActive {
+                        scrollToTourStep(using: scrollProxy)
+                    }
+                }
             }
         }
         .sheet(isPresented: $showCreateSheet) {
@@ -97,7 +113,11 @@ struct DomainListView: View {
                 )
             }
             .buttonStyle(.plain)
+            .tourAnchor(AppTourAnchors.domainsAdd)
+            .id(AppTourAnchors.domainsAdd)
         }
+        .tourAnchor(AppTourAnchors.domainsOverview)
+        .id(AppTourAnchors.domainsOverview)
     }
     
     private var emptyState: some View {
@@ -167,6 +187,15 @@ struct DomainListView: View {
         }
         domainToDelete = nil
     }
+
+    private func scrollToTourStep(using proxy: ScrollViewProxy) {
+        guard tourManager.isActive, let step = tourManager.currentStep, step.tab == .domains else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                proxy.scrollTo(step.anchorID, anchor: .center)
+            }
+        }
+    }
 }
 
 // MARK: - Domain Card
@@ -178,15 +207,18 @@ struct DomainCard: View {
     let onDelete: () -> Void
     
     @State private var isHovered = false
+    @State private var showInfo = false
     @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
-        Button {
-            onTap()
-        } label: {
-            cardContent
-        }
-        .buttonStyle(.plain)
+        cardContent
+            .onTapGesture {
+                onTap()
+            }
+            .accessibilityAddTraits(.isButton)
+            .sheet(isPresented: $showInfo) {
+                DomainTypeInfoSheet(type: domain.type)
+            }
     }
     
     private var cardContent: some View {
@@ -215,33 +247,45 @@ struct DomainCard: View {
                 
                 Spacer()
                 
-                // Actions menu
-                Menu {
+                HStack(spacing: 8) {
                     Button {
-                        onEdit()
+                        showInfo = true
                     } label: {
-                        Label("Edit Domain", systemImage: "pencil")
+                        Image(systemName: "info.circle")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(AppColors.textSecondary)
+                            .padding(4)
                     }
+                    .buttonStyle(.plain)
                     
-                    Divider()
-                    
-                    Button(role: .destructive) {
-                        onDelete()
+                    // Actions menu
+                    Menu {
+                        Button {
+                            onEdit()
+                        } label: {
+                            Label("Edit Domain", systemImage: "pencil")
+                        }
+                        
+                        Divider()
+                        
+                        Button(role: .destructive) {
+                            onDelete()
+                        } label: {
+                            Label("Delete Domain", systemImage: "trash")
+                        }
                     } label: {
-                        Label("Delete Domain", systemImage: "trash")
+                        Image(systemName: "ellipsis.circle")
+                            .font(.system(size: 18))
+                            .foregroundStyle(AppColors.textSecondary)
                     }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                        .font(.system(size: 18))
-                        .foregroundStyle(AppColors.textSecondary)
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
             
             // Stats row
             HStack(spacing: AppSpacing.lg) {
-                statItem(value: "\(domain.projects.count)", label: "Projects")
-                statItem(value: "\(domain.habits.count)", label: "Habits")
+                statItem(value: "\((domain.projects?.count ?? 0))", label: "Projects")
+                statItem(value: "\((domain.habits?.count ?? 0))", label: "Habits")
             }
             
             // Progress section
@@ -261,7 +305,7 @@ struct DomainCard: View {
                 // Progress bar
                 ProgressView(value: domain.progress)
                     .tint(domain.type.accentColor)
-                    .scaleEffect(y: 0.8)
+                    .frame(height: 8)
                 
                 // Current vs Target
                 HStack {
@@ -280,38 +324,26 @@ struct DomainCard: View {
         .padding(AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(colorScheme == .dark 
-                    ? (isHovered ? AppColors.surface.opacity(0.35) : AppColors.surface.opacity(0.2))
-                    : (isHovered ? Color.white : Color.white)
+                .fill(colorScheme == .dark
+                    ? (isHovered ? AppColors.surface.opacity(0.45) : AppColors.surface.opacity(0.32))
+                    : Color.white
                 )
                 .shadow(
-                    color: colorScheme == .light ? Color.black.opacity(0.08) : Color.clear,
-                    radius: 8, x: 0, y: 2
+                    color: colorScheme == .dark ? Color.black.opacity(0.35) : Color.black.opacity(0.08),
+                    radius: colorScheme == .dark ? 16 : 10, x: 0, y: colorScheme == .dark ? 10 : 4
                 )
         )
         .overlay(
             RoundedRectangle(cornerRadius: AppRadius.lg)
-                .stroke(
-                    colorScheme == .dark
-                        ? LinearGradient(
-                            colors: [
-                                domain.type.accentColor.opacity(0.4),
-                                domain.type.accentColor.opacity(0.15),
-                                Color.clear
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                        : LinearGradient(
-                            colors: [
-                                domain.type.accentColor.opacity(0.3),
-                                Color.black.opacity(0.08)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                    lineWidth: 1
-                )
+                .stroke(AppColors.borderSubtle.opacity(colorScheme == .dark ? 0.9 : 0.6), lineWidth: 1)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .stroke(domain.type.accentColor.opacity(colorScheme == .dark ? 0.22 : 0.18), lineWidth: 1)
+        )
+        .shadow(
+            color: domain.type.accentColor.opacity(colorScheme == .dark ? 0.12 : 0.06),
+            radius: 12, x: 0, y: 6
         )
         .onHover { hovering in
             withAnimation(.easeOut(duration: 0.1)) {
@@ -360,6 +392,9 @@ struct DomainFormSheet: View {
     @State private var successMetric = ""
     @State private var currentValue: Double = 0
     @State private var targetValue: Double = 100
+    @State private var goalDirection: GoalDirection = .auto
+    @State private var showTypeInfo = false
+    @State private var infoType: DomainType = .career
     
     private var isEditing: Bool {
         if case .edit = mode { return true }
@@ -377,20 +412,67 @@ struct DomainFormSheet: View {
                 // Basic Info
                 Section("Basic Info") {
                     TextField("Domain Name", text: $name)
-                    
-                    Picker("Type", selection: $selectedType) {
-                        ForEach(DomainType.allCases, id: \.self) { type in
-                            HStack {
-                                Circle()
-                                    .fill(type.accentColor)
-                                    .frame(width: 10, height: 10)
-                                Text(type.rawValue.capitalized)
-                            }
-                            .tag(type)
-                        }
-                    }
-                    
                     iconPicker
+                }
+
+                Section("Type") {
+                    VStack(alignment: .leading, spacing: AppSpacing.md) {
+                        let columns = [GridItem(.flexible()), GridItem(.flexible())]
+                        LazyVGrid(columns: columns, spacing: AppSpacing.sm) {
+                            ForEach(DomainType.allCases, id: \.self) { type in
+                                Button {
+                                    selectedType = type
+                                } label: {
+                                    HStack(spacing: 10) {
+                                        Circle()
+                                            .fill(type.accentColor)
+                                            .frame(width: 10, height: 10)
+                                        
+                                        Text(type.rawValue.capitalized)
+                                            .font(.system(size: 14, weight: .semibold))
+                                            .foregroundStyle(AppColors.textPrimary)
+                                        
+                                        Spacer(minLength: 0)
+                                        
+                                        if selectedType == type {
+                                            Image(systemName: "checkmark.circle.fill")
+                                                .font(.system(size: 16))
+                                                .foregroundStyle(type.accentColor)
+                                        }
+                                    }
+                                    .padding(.vertical, 10)
+                                    .padding(.horizontal, 12)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: AppRadius.md)
+                                            .fill(selectedType == type
+                                                ? type.accentColor.opacity(0.12)
+                                                : AppColors.surface.opacity(0.15)
+                                            )
+                                    )
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: AppRadius.md)
+                                            .stroke(selectedType == type ? type.accentColor.opacity(0.4) : Color.clear, lineWidth: 1)
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        
+                        Button {
+                            infoType = selectedType
+                            showTypeInfo = true
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "info.circle")
+                                Text("How to use \(selectedType.rawValue)")
+                                    .font(.system(size: 13, weight: .semibold))
+                            }
+                            .foregroundStyle(AppColors.textSecondary)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.vertical, 2)
                 }
                 
                 // Success Metric
@@ -411,6 +493,12 @@ struct DomainFormSheet: View {
                         TextField("100", value: $targetValue, format: .number)
                             .multilineTextAlignment(.trailing)
                             .frame(width: 80)
+                    }
+                    
+                    Picker("Goal Direction", selection: $goalDirection) {
+                        Text("Auto (metric-based)").tag(GoalDirection.auto)
+                        Text("Higher is better").tag(GoalDirection.higher)
+                        Text("Lower is better").tag(GoalDirection.lower)
                     }
                 }
             }
@@ -439,7 +527,11 @@ struct DomainFormSheet: View {
                     successMetric = domain.successMetric
                     currentValue = domain.currentValue ?? 0
                     targetValue = domain.targetValue ?? 100
+                    goalDirection = domain.goalDirection
                 }
+            }
+            .sheet(isPresented: $showTypeInfo) {
+                DomainTypeInfoSheet(type: infoType)
             }
         }
         .frame(minWidth: 400, minHeight: 450)
@@ -477,7 +569,7 @@ struct DomainFormSheet: View {
             }
         }
     }
-    
+
     private func saveDomain() {
         if let domain = existingDomain {
             // Update existing
@@ -487,6 +579,7 @@ struct DomainFormSheet: View {
             domain.successMetric = successMetric.isEmpty ? "Progress" : successMetric
             domain.currentValue = currentValue
             domain.targetValue = targetValue
+            domain.goalDirection = goalDirection
         } else {
             // Create new
             let domain = Domain(
@@ -497,6 +590,7 @@ struct DomainFormSheet: View {
             domain.icon = selectedIcon
             domain.currentValue = currentValue
             domain.targetValue = targetValue
+            domain.goalDirection = goalDirection
             domain.sortOrder = 999 // Will be sorted to end
             modelContext.insert(domain)
         }
@@ -506,7 +600,141 @@ struct DomainFormSheet: View {
     }
 }
 
+// MARK: - Domain Type Info
+
+struct DomainTypeInfoSheet: View {
+    let type: DomainType
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                    header
+                    
+                    infoCard(title: "Great for", items: type.useCases)
+                    
+                    metricCard
+                }
+                .padding(AppSpacing.lg)
+            }
+            .navigationTitle(type.infoTitle)
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        #if os(iOS)
+        .presentationDetents([.medium, .large])
+        #endif
+    }
+    
+    private var header: some View {
+        HStack(alignment: .center, spacing: AppSpacing.md) {
+            Circle()
+                .fill(type.gradient)
+                .frame(width: 52, height: 52)
+                .overlay(
+                    Image(systemName: type.icon)
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(.white)
+                )
+                .shadow(color: type.accentColor.opacity(0.25), radius: 8, x: 0, y: 6)
+            
+            VStack(alignment: .leading, spacing: 6) {
+                Text(type.rawValue.capitalized)
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(AppColors.textPrimary)
+                
+                Text(type.usageSummary)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(AppColors.textSecondary)
+            }
+            
+            Spacer()
+        }
+        .padding(AppSpacing.md)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.3) : Color.white)
+                .shadow(
+                    color: colorScheme == .dark ? Color.clear : Color.black.opacity(0.08),
+                    radius: 10, x: 0, y: 4
+                )
+        )
+    }
+    
+    private func infoCard(title: String, items: [String]) -> some View {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+            Text(title)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(AppColors.textSecondary)
+            
+            ForEach(items, id: \.self) { item in
+                HStack(alignment: .top, spacing: 8) {
+                    Circle()
+                        .fill(type.accentColor)
+                        .frame(width: 6, height: 6)
+                        .padding(.top, 6)
+                    
+                    Text(item)
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(AppColors.textPrimary)
+                }
+            }
+        }
+        .padding(AppSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.md)
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.25) : Color.white)
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppRadius.md)
+                        .stroke(type.accentColor.opacity(0.15), lineWidth: 1)
+                )
+        )
+    }
+    
+    private var metricCard: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+            Text("Suggested metrics")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(AppColors.textSecondary)
+            
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 8)], spacing: 8) {
+                ForEach(type.metricExamples, id: \.self) { metric in
+                    Text(metric)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(type.accentColor)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(
+                            Capsule()
+                                .fill(type.accentColor.opacity(0.12))
+                        )
+                }
+            }
+        }
+        .padding(AppSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.md)
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.25) : Color.white)
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppRadius.md)
+                        .stroke(type.accentColor.opacity(0.15), lineWidth: 1)
+                )
+        )
+    }
+}
+
 #Preview {
     DomainListView()
         .modelContainer(SampleDataProvider.previewContainer)
+        .environmentObject(AppTourManager())
 }

@@ -2,14 +2,33 @@ import Foundation
 import SwiftData
 import SwiftUI
 
+enum TaskTrajectoryStatus: String, CaseIterable, Codable {
+    case critical = "Critical"
+    case atRisk = "At Risk"
+    case onTrack = "On Track"
+    case ahead = "Ahead"
+    case unknown = "Unknown"
+    
+    var color: Color {
+        switch self {
+        case .critical: return AppColors.error
+        case .atRisk: return AppColors.warning
+        case .onTrack: return AppColors.healthAccent
+        case .ahead: return AppColors.careerAccent
+        case .unknown: return AppColors.textTertiary
+        }
+    }
+}
+
 @Model
 final class ProjectTask {
-    var id: UUID
-    var title: String
-    var details: String
-    var isCompleted: Bool
-    var priorityRaw: String
-    var contextTagRaw: String
+    var id: UUID = UUID()
+    var title: String = ""
+    var details: String = ""
+    var isCompleted: Bool = false
+    var priorityRaw: String = Priority.medium.rawValue
+    var contextTagRaw: String = ContextTag.shallow.rawValue
+    var isInActiveStack: Bool = false
     var estimatedMinutes: Int?
     var actualMinutes: Int?
     var scheduledDate: Date?
@@ -17,12 +36,12 @@ final class ProjectTask {
     var scheduledEndTime: Date?
     var dueDate: Date?
     var completedAt: Date?
-    var createdAt: Date
-    var updatedAt: Date
+    var createdAt: Date = Date()
+    var updatedAt: Date = Date()
     var domain: Domain?
     
     // Recurrence
-    var recurrenceRaw: String?
+    var recurrenceRaw: String? = TaskRecurrence.none.rawValue
     var targetCountPerPeriod: Int?
 
     // Relationships
@@ -59,6 +78,7 @@ final class ProjectTask {
         self.isCompleted = false
         self.priorityRaw = priority.rawValue
         self.contextTagRaw = contextTag.rawValue
+        self.isInActiveStack = false
         self.estimatedMinutes = estimatedMinutes
         self.scheduledDate = scheduledDate
         self.dueDate = dueDate
@@ -70,6 +90,7 @@ final class ProjectTask {
     
     func complete() {
         isCompleted = true
+        isInActiveStack = false
         completedAt = Date()
         updatedAt = Date()
     }
@@ -88,6 +109,22 @@ final class ProjectTask {
     var scheduledDuration: TimeInterval? {
         guard let start = scheduledStartTime, let end = scheduledEndTime else { return nil }
         return end.timeIntervalSince(start)
+    }
+    
+    var trajectoryStatus: TaskTrajectoryStatus {
+        guard let dueDate, let estimatedMinutes, estimatedMinutes > 0 else { return .unknown }
+        let totalInterval = dueDate.timeIntervalSince(createdAt)
+        guard totalInterval > 0 else { return .unknown }
+        
+        let elapsed = min(max(Date().timeIntervalSince(createdAt), 0), totalInterval)
+        let expectedProgress = elapsed / totalInterval
+        let actualProgress = min(max(Double(actualMinutes ?? 0) / Double(estimatedMinutes), 0), 1)
+        
+        let ratio = (expectedProgress + 0.05) / (actualProgress + 0.05)
+        if ratio >= 2.0 { return .critical }
+        if ratio >= 1.3 { return .atRisk }
+        if ratio >= 0.8 { return .onTrack }
+        return .ahead
     }
 }
 

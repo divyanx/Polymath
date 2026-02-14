@@ -1,10 +1,12 @@
 import SwiftUI
 import SwiftData
 import Combine
+import CoreData
 
 @MainActor
 final class HabitStreakManager: ObservableObject {
     private let modelContext: ModelContext
+    private var cancellables = Set<AnyCancellable>()
     
     @Published var todaysHabits: [Habit] = []
     @Published var recentCompletions: [HabitCompletion] = []
@@ -12,6 +14,20 @@ final class HabitStreakManager: ObservableObject {
     
     init(modelContext: ModelContext) {
         self.modelContext = modelContext
+        loadTodaysHabits()
+        loadRecentCompletions()
+        observeContextSaves()
+    }
+    
+    private func observeContextSaves() {
+        NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave, object: modelContext)
+            .sink { [weak self] _ in
+                self?.refresh()
+            }
+            .store(in: &cancellables)
+    }
+    
+    func refresh() {
         loadTodaysHabits()
         loadRecentCompletions()
     }
@@ -58,24 +74,47 @@ final class HabitStreakManager: ObservableObject {
         updateHabitStreak(habit)
         
         try? modelContext.save()
+        WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
         
         // XP gamification removed
+
+        // Update in-memory list to avoid a full refetch
+        recentCompletions.insert(completion, at: 0)
+    }
+    
+    func undoHabitCompletion(_ habit: Habit) {
+        // Find the most recent completion for this habit today
+        let todayCompletions = recentCompletions.filter { completion in
+            completion.habit?.id == habit.id &&
+            Calendar.current.isDate(completion.completedAt, inSameDayAs: Date())
+        }.sorted { $0.completedAt > $1.completedAt }
         
-        // Reload data
-        loadRecentCompletions()
+        guard let latestCompletion = todayCompletions.first else { return }
+        
+        // Play subtle haptic feedback
+        FeedbackManager.shared.buttonTapped()
+        
+        // Remove from context
+        modelContext.delete(latestCompletion)
+        
+        // Update habit streak
+        updateHabitStreak(habit)
+        
+        try? modelContext.save()
+        WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
+        
+        // Update in-memory list
+        if let index = recentCompletions.firstIndex(where: { $0.id == latestCompletion.id }) {
+            recentCompletions.remove(at: index)
+        }
     }
     
     private func updateHabitStreak(_ habit: Habit) {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
         
-        // Get all completions for this habit, sorted by date
-        let descriptor = FetchDescriptor<HabitCompletion>(
-            sortBy: [SortDescriptor(\.completedAt, order: .reverse)]
-        )
-        
-        guard let allCompletions = try? modelContext.fetch(descriptor) else { return }
-        let habitCompletions = allCompletions.filter { $0.habit?.id == habit.id }
+        // Use the habit relationship to avoid fetching every completion in the store.
+        let habitCompletions = habit.completions ?? []
         
         // Group completions by day and count streak
         var streak = 0

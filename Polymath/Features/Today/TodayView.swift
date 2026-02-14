@@ -23,6 +23,7 @@ private enum TodayViewFormatters {
 struct TodayView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
+    @EnvironmentObject private var tourManager: AppTourManager
     @Query private var allTasks: [ProjectTask]
     @Query private var allHabits: [Habit]
     @Query private var domains: [Domain]
@@ -45,16 +46,15 @@ struct TodayView: View {
     @State private var showCompletedTasks = false
     @AppStorage("todayViewFilter") private var savedFilter: String = ""
     
-    // View mode (daily vs weekly)
-    @State private var showWeeklyView = false
-    
     // Initialization flag
     @State private var hasInitializedCaches = false
 
     #if os(iOS)
     private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+    private var isSmallPhone: Bool { isPhone && UIScreen.main.bounds.width <= 390 }
     #else
     private var isPhone: Bool { false }
+    private var isSmallPhone: Bool { false }
     #endif
     
     // MARK: - Cached Computed Data
@@ -84,6 +84,10 @@ struct TodayView: View {
     // Check if any filter is active
     private var hasActiveFilter: Bool {
         selectedContextFilter != nil || selectedPriorityFilter != nil || showCompletedTasks
+    }
+
+    private var hasScheduleTasks: Bool {
+        !filteredTasks.isEmpty || !unscheduledTasks.isEmpty
     }
     
     private var completedHabitsCount: Int {
@@ -124,7 +128,7 @@ struct TodayView: View {
                 if passesFilters {
                     filteredToday.append(task)
                 }
-            } else if task.scheduledDate == nil && !isCompleted {
+            } else if task.scheduledDate == nil && passesCompletionFilter {
                 // Unscheduled backlog
                 var passesFilters = true
                 if let contextFilter = selectedContextFilter {
@@ -237,7 +241,7 @@ struct TodayView: View {
                         if passesFilters {
                             filteredToday.append(task.id)
                         }
-                    } else if task.scheduledDate == nil && !isCompleted {
+                    } else if task.scheduledDate == nil && passesCompletionFilter {
                         var passesFilters = true
                         if let contextFilter = contextFilterSnapshot {
                             passesFilters = passesFilters && task.contextTagRaw == contextFilter.rawValue
@@ -295,13 +299,7 @@ struct TodayView: View {
     }
     
     var body: some View {
-        Group {
-            if showWeeklyView {
-                WeeklyView(showWeeklyView: $showWeeklyView)
-            } else {
-                dailyContent
-            }
-        }
+        dailyContent
         .overlay(alignment: .center) {
             if isLoading {
                 ProgressView("Refreshing...")
@@ -323,83 +321,98 @@ struct TodayView: View {
     // MARK: - Daily Content
     
     private var dailyContent: some View {
-        ScrollView {
-            VStack(spacing: AppSpacing.md) {
-                // Header
-                headerSection
-                
-                // Quick Stats
-                quickStatsSection
-                
-                // Schedule Timeline
-                scheduleSection
-                
-                // Today's Habits
-                habitsSection
-                
-                // Overdue Tasks
-                if !cachedOverdueTasks.isEmpty {
-                    overdueSection
+        ScrollViewReader { scrollProxy in
+            ScrollView {
+                VStack(spacing: AppSpacing.md) {
+                    // Header
+                    headerSection
+                    
+                    // Quick Stats
+                    quickStatsSection
+                    
+                    // Schedule Timeline
+                    scheduleSection
+                    
+                    // Today's Habits
+                    habitsSection
+                    
+                    // Overdue Tasks
+                    if !cachedOverdueTasks.isEmpty {
+                        overdueSection
+                    }
                 }
+                .padding(.horizontal, isSmallPhone ? AppSpacing.sm : AppSpacing.md)
+                .padding(.vertical, isSmallPhone ? AppSpacing.sm : AppSpacing.md)
             }
-            .padding(.horizontal, AppSpacing.md)
-            .padding(.vertical, AppSpacing.md)
-        }
-        .background(
-            LinearGradient(
-                colors: [AppColors.background, AppColors.background.opacity(0.95)],
-                startPoint: .top,
-                endPoint: .bottom
+            .background(
+                LinearGradient(
+                    colors: [AppColors.background, AppColors.background.opacity(0.95)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea()
             )
-            .ignoresSafeArea()
-        )
-        .sheet(isPresented: $showAddTask, onDismiss: {
-            // Refresh caches after adding a task
-            triggerCacheRefresh(debounce: true)
-            timeBlockManager?.refreshTasks()
-        }) {
-            AddScheduledTaskSheet(selectedDate: selectedDate)
-        }
-        .sheet(item: $habitToEdit) { habit in
-            HabitEditSheet(habit: habit)
-        }
-        .confirmationDialog(
-            "Delete Habit?",
-            isPresented: Binding(
-                get: { habitToDelete != nil },
-                set: { if !$0 { habitToDelete = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button("Delete", role: .destructive) {
-                if let habit = habitToDelete {
-                    modelContext.delete(habit)
-                    try? modelContext.save()
-                    triggerCacheRefresh(debounce: true)
+            .onAppear {
+                if tourManager.isActive {
+                    scrollToTourStep(using: scrollProxy)
                 }
-                habitToDelete = nil
             }
-            Button("Cancel", role: .cancel) { habitToDelete = nil }
-        } message: {
-            Text("This will permanently delete the habit and its history.")
-        }
-        .onChange(of: selectedDate) { _, _ in
-            triggerCacheRefresh()
-        }
-        .onChange(of: allTasks.count) { _, _ in
-            triggerCacheRefresh(debounce: true)
-        }
-        .onChange(of: allHabits.count) { _, _ in
-            triggerCacheRefresh(debounce: true)
-        }
-        .onChange(of: selectedContextFilter) { _, _ in
-            triggerCacheRefresh(debounce: true)
-        }
-        .onChange(of: selectedPriorityFilter) { _, _ in
-            triggerCacheRefresh(debounce: true)
-        }
-        .onChange(of: showCompletedTasks) { _, _ in
-            triggerCacheRefresh(debounce: true)
+            .sheet(isPresented: $showAddTask, onDismiss: {
+                // Refresh caches after adding a task
+                triggerCacheRefresh(debounce: true)
+                timeBlockManager?.refreshTasks()
+            }) {
+                AddScheduledTaskSheet(selectedDate: selectedDate)
+            }
+            .sheet(item: $habitToEdit) { habit in
+                HabitEditSheet(habit: habit)
+            }
+            .confirmationDialog(
+                "Delete Habit?",
+                isPresented: Binding(
+                    get: { habitToDelete != nil },
+                    set: { if !$0 { habitToDelete = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button("Delete", role: .destructive) {
+                    if let habit = habitToDelete {
+                        modelContext.delete(habit)
+                        try? modelContext.save()
+                        triggerCacheRefresh(debounce: true)
+                    }
+                    habitToDelete = nil
+                }
+                Button("Cancel", role: .cancel) { habitToDelete = nil }
+            } message: {
+                Text("This will permanently delete the habit and its history.")
+            }
+            .onChange(of: selectedDate) { _, _ in
+                triggerCacheRefresh()
+            }
+            .onChange(of: allTasks.count) { _, _ in
+                triggerCacheRefresh(debounce: true)
+            }
+            .onChange(of: allHabits.count) { _, _ in
+                triggerCacheRefresh(debounce: true)
+            }
+            .onChange(of: selectedContextFilter) { _, _ in
+                triggerCacheRefresh(debounce: true)
+            }
+            .onChange(of: selectedPriorityFilter) { _, _ in
+                triggerCacheRefresh(debounce: true)
+            }
+            .onChange(of: showCompletedTasks) { _, _ in
+                triggerCacheRefresh(debounce: true)
+            }
+            .onChange(of: tourManager.currentIndex) { _, _ in
+                scrollToTourStep(using: scrollProxy)
+            }
+            .onChange(of: tourManager.isActive) { _, isActive in
+                if isActive {
+                    scrollToTourStep(using: scrollProxy)
+                }
+            }
         }
     }
     
@@ -422,17 +435,8 @@ struct TodayView: View {
                 Spacer()
             }
             
-            // View mode dropdown + date navigation, right aligned
+            // Date navigation, right aligned
             HStack(spacing: AppSpacing.sm) {
-                ViewModeToggle(
-                    showWeekly: $showWeeklyView,
-                    onChange: { isWeekly in
-                        if !isWeekly {
-                            triggerCacheRefresh(debounce: true)
-                        }
-                    }
-                )
-                
                 Button {
                     withAnimation { selectedDate = Calendar.current.date(byAdding: .day, value: -1, to: selectedDate) ?? selectedDate }
                 } label: {
@@ -518,7 +522,19 @@ struct TodayView: View {
     // MARK: - Quick Stats
     
     private var quickStatsSection: some View {
-        HStack(spacing: AppSpacing.md) {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: AppSpacing.md) {
+                quickStatsContent
+            }
+            
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: AppSpacing.md)], spacing: AppSpacing.md) {
+                quickStatsContent
+            }
+        }
+    }
+
+    private var quickStatsContent: some View {
+        Group {
             // Tasks progress
             quickStatCard(
                 icon: "checkmark.circle",
@@ -564,6 +580,8 @@ struct TodayView: View {
             Text(label)
                 .font(.system(size: 11))
                 .foregroundStyle(AppColors.textTertiary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
         }
         .frame(maxWidth: .infinity)
         .frame(height: 80)
@@ -607,33 +625,66 @@ struct TodayView: View {
     // MARK: - Schedule Section
     
     private var scheduleHeaderRow: some View {
-        HStack(spacing: 12) {
-            // Title with count
-            HStack(spacing: 8) {
-                Text("Schedule")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(AppColors.textPrimary)
-                
-                if !filteredTasks.isEmpty {
-                    Text("\(filteredTasks.count)")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(AppColors.textTertiary)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 3)
-                        .background(
-                            Capsule()
-                                .fill(colorScheme == .dark ? Color.white.opacity(0.1) : Color.black.opacity(0.06))
-                        )
+        Group {
+            if isSmallPhone {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 8) {
+                        Text("Schedule")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(AppColors.textPrimary)
+
+                        if !filteredTasks.isEmpty {
+                            Text("\(filteredTasks.count)")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(AppColors.textTertiary)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 3)
+                                .background(
+                                    Capsule()
+                                        .fill(colorScheme == .dark ? Color.white.opacity(0.1) : Color.black.opacity(0.06))
+                                )
+                        }
+
+                        Spacer()
+                    }
+
+                    HStack(spacing: 6) {
+                        viewModeToggle
+                        filterMenuButton
+                        addTaskButtonCompact
+                        Spacer(minLength: 0)
+                    }
                 }
-            }
-            
-            Spacer()
-            
-            // Controls - grouped together
-            HStack(spacing: 8) {
-                viewModeToggle
-                filterMenuButton
-                addTaskButtonCompact
+            } else {
+                HStack(spacing: 12) {
+                    // Title with count
+                    HStack(spacing: 8) {
+                        Text("Schedule")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(AppColors.textPrimary)
+
+                        if !filteredTasks.isEmpty {
+                            Text("\(filteredTasks.count)")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(AppColors.textTertiary)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 3)
+                                .background(
+                                    Capsule()
+                                        .fill(colorScheme == .dark ? Color.white.opacity(0.1) : Color.black.opacity(0.06))
+                                )
+                        }
+                    }
+
+                    Spacer()
+
+                    // Controls - grouped together
+                    HStack(spacing: 8) {
+                        viewModeToggle
+                        filterMenuButton
+                        addTaskButtonCompact
+                    }
+                }
             }
         }
     }
@@ -924,7 +975,7 @@ struct TodayView: View {
     
     @ViewBuilder
     private var listContent: some View {
-        if filteredTasks.isEmpty {
+        if !hasScheduleTasks {
             if hasActiveFilter && !todaysTasks.isEmpty {
                 // No tasks match the filter
                 noFilterResultsView
@@ -932,11 +983,50 @@ struct TodayView: View {
                 emptyScheduleView
             }
         } else {
-            VStack(spacing: 4) {
-                ForEach(filteredTasks) { task in
-                    ScheduleTaskRow(task: task) {
-                        selectedTaskItem = SelectedTaskItem(task: task)
+            VStack(spacing: AppSpacing.sm) {
+                if !filteredTasks.isEmpty {
+                    ForEach(filteredTasks) { task in
+                        ScheduleTaskRow(task: task) {
+                            selectedTaskItem = SelectedTaskItem(task: task)
+                        }
                     }
+                }
+
+                if !unscheduledTasks.isEmpty {
+                    if !filteredTasks.isEmpty {
+                        Divider()
+                            .padding(.vertical, AppSpacing.xs)
+                    }
+
+                    unscheduledListSection
+                }
+            }
+        }
+    }
+
+    private var unscheduledListSection: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.xs) {
+            HStack(spacing: 6) {
+                Text("Unscheduled")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(AppColors.textSecondary)
+
+                Text("\(unscheduledTasks.count)")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(AppColors.textTertiary)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(
+                        Capsule()
+                            .fill(colorScheme == .dark ? Color.white.opacity(0.1) : Color.black.opacity(0.06))
+                    )
+
+                Spacer()
+            }
+
+            ForEach(unscheduledTasks) { task in
+                ScheduleTaskRow(task: task) {
+                    selectedTaskItem = SelectedTaskItem(task: task)
                 }
             }
         }
@@ -975,7 +1065,7 @@ struct TodayView: View {
             filterChipsRow
             scheduleContentView
         }
-        .padding(AppSpacing.lg)
+        .padding(isSmallPhone ? AppSpacing.md : AppSpacing.lg)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(colorScheme == .dark 
@@ -989,6 +1079,8 @@ struct TodayView: View {
                     radius: 12, x: 0, y: 4
                 )
         )
+        .tourAnchor(AppTourAnchors.todaySchedule)
+        .id(AppTourAnchors.todaySchedule)
         .onAppear {
             if timeBlockManager == nil {
                 timeBlockManager = TimeBlockManager(modelContext: modelContext, selectedDate: selectedDate)
@@ -1038,6 +1130,15 @@ struct TodayView: View {
                     )
             )
             .clipShape(RoundedRectangle(cornerRadius: AppRadius.md))
+        }
+    }
+
+    private func scrollToTourStep(using proxy: ScrollViewProxy) {
+        guard tourManager.isActive, let step = tourManager.currentStep, step.tab == .today else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                proxy.scrollTo(step.anchorID, anchor: .center)
+            }
         }
     }
     
@@ -1171,7 +1272,7 @@ struct TodayView: View {
                 }
             }
         }
-        .padding(AppSpacing.md)
+        .padding(isSmallPhone ? AppSpacing.sm : AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(colorScheme == .dark 
@@ -1325,62 +1426,78 @@ struct ScheduleTaskRow: View {
                 .frame(width: 8, height: 8)
             
             // Task content card - tappable
-            Button {
-                onTap?()
-            } label: {
-                HStack {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(task.title)
-                            .font(.system(size: 15, weight: .medium))
-                            .foregroundStyle(task.isCompleted ? AppColors.textTertiary : AppColors.textPrimary)
-                            .strikethrough(task.isCompleted)
-                            .lineLimit(1)
-                        
-                        if let project = task.project {
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(task.title)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(task.isCompleted ? AppColors.textTertiary : AppColors.textPrimary)
+                        .strikethrough(task.isCompleted)
+                        .lineLimit(1)
+                    
+                if let project = task.project {
+                        HStack(spacing: 6) {
                             Text(project.title)
                                 .font(.system(size: 11))
                                 .foregroundStyle(AppColors.textTertiary)
                                 .lineLimit(1)
+                            
+                            if task.isCompleted == false, task.trajectoryStatus != .unknown {
+                                Text(task.trajectoryStatus.rawValue)
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .foregroundStyle(task.trajectoryStatus.color)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(
+                                        Capsule()
+                                            .fill(task.trajectoryStatus.color.opacity(colorScheme == .dark ? 0.15 : 0.1))
+                                    )
+                            }
                         }
-                    }
-                    
-                    Spacer(minLength: 8)
-                    
-                    // Complete button
-                    Button {
-                        toggleComplete()
-                    } label: {
-                        Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
-                            .font(.system(size: 22))
-                            .foregroundStyle(task.isCompleted 
-                                ? AppColors.success 
-                                : (colorScheme == .dark ? AppColors.textTertiary : Color.gray.opacity(0.4))
-                            )
-                    }
-                    .buttonStyle(.plain)
                 }
-                .padding(.horizontal, AppSpacing.md)
-                .padding(.vertical, AppSpacing.sm)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    RoundedRectangle(cornerRadius: AppRadius.md)
-                        .fill(colorScheme == .dark 
-                            ? (task.isCompleted 
-                                ? AppColors.success.opacity(0.12) 
-                                : Color.white.opacity(0.06))
-                            : (task.isCompleted 
-                                ? AppColors.success.opacity(0.08) 
-                                : Color.white)
+                }
+                
+                Spacer(minLength: 8)
+                
+                // Complete button
+                Button {
+                    toggleComplete()
+                } label: {
+                    Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: 22))
+                        .foregroundStyle(task.isCompleted 
+                            ? AppColors.success 
+                            : (colorScheme == .dark ? AppColors.textTertiary : Color.gray.opacity(0.4))
                         )
-                        .shadow(
-                            color: colorScheme == .dark 
-                                ? Color.black.opacity(0.3) 
-                                : Color.black.opacity(0.06),
-                            radius: 6, x: 0, y: 2
-                        )
-                )
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
+            .padding(.horizontal, AppSpacing.md)
+            .padding(.vertical, AppSpacing.sm)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: AppRadius.md)
+                    .fill(colorScheme == .dark 
+                        ? (task.isCompleted 
+                            ? AppColors.success.opacity(0.12) 
+                            : Color.white.opacity(0.06))
+                        : (task.isCompleted 
+                            ? AppColors.success.opacity(0.08) 
+                            : Color.white)
+                    )
+                    .shadow(
+                        color: colorScheme == .dark 
+                            ? Color.black.opacity(0.3) 
+                            : Color.black.opacity(0.06),
+                        radius: 6, x: 0, y: 2
+                    )
+            )
+            .contentShape(Rectangle())
+            .gesture(
+                TapGesture().onEnded {
+                    onTap?()
+                },
+                including: .gesture
+            )
         }
         .padding(.vertical, 2)
     }
@@ -1490,10 +1607,7 @@ struct TodayHabitRow: View {
     }
     
     private func toggleHabitCompletion() {
-        // Check completion status once (cache the result)
-        let calendar = Calendar.current
-        let todayCompletion = habit.completions.first { calendar.isDateInToday($0.completedAt) }
-        let wasCompleted = todayCompletion != nil
+        let wasCompleted = habit.isCompletedToday
         
         // Play haptic IMMEDIATELY (before any DB work)
         if wasCompleted {
@@ -1502,23 +1616,12 @@ struct TodayHabitRow: View {
             HapticsManager.shared.play(.habitComplete)
         }
         
-        // Do database work outside animation block
+        let repository = HabitRepository(modelContext: modelContext)
         if wasCompleted {
-            if let completion = todayCompletion {
-                modelContext.delete(completion)
-                habit.currentStreak = max(0, habit.currentStreak - 1)
-            }
+            try? repository.removeCompletion(for: habit)
         } else {
-            let completion = HabitCompletion()
-            completion.habit = habit
-            modelContext.insert(completion)
-            habit.currentStreak += 1
-            if habit.currentStreak > habit.bestStreak {
-                habit.bestStreak = habit.currentStreak
-            }
+            try? repository.logCompletion(for: habit)
         }
-        
-        try? modelContext.save()
         onChange?()
     }
 }
@@ -1580,6 +1683,9 @@ struct AddScheduledTaskSheet: View {
     @State private var priority: Priority = .medium
     @State private var contextTag: ContextTag = .shallow
     @State private var hasTime = true
+    @State private var hasDeadline = false
+    @State private var deadline = Date().addingTimeInterval(7 * 24 * 60 * 60)
+    @State private var showDeadlinePicker = false
     @State private var startTime = Date()
     @State private var duration = 30
     @State private var recurrence: TaskRecurrence = .none
@@ -1658,6 +1764,36 @@ struct AddScheduledTaskSheet: View {
                         Stepper("Duration: \(duration) min", value: $duration, in: 5...480, step: 5)
                     }
                 }
+                
+                Section("Deadline") {
+                    HStack {
+                        Text("Has Deadline")
+                        Spacer()
+                        Toggle("", isOn: $hasDeadline)
+                            .labelsHidden()
+                    }
+                    
+                    if hasDeadline {
+                        Button {
+                            showDeadlinePicker = true
+                        } label: {
+                            HStack {
+                                Text(deadlineSummary)
+                                    .foregroundStyle(AppColors.textPrimary)
+                                Spacer()
+                                Text(deadlineRelative)
+                                    .foregroundStyle(AppColors.textTertiary)
+                                Image(systemName: "chevron.up.chevron.down")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(AppColors.textTertiary)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .sheet(isPresented: $showDeadlinePicker) {
+                            DeadlinePickerSheet(title: "Deadline", selection: $deadline)
+                        }
+                    }
+                }
             }
             .formStyle(.grouped)
             .navigationTitle("Schedule Task")
@@ -1690,6 +1826,13 @@ struct AddScheduledTaskSheet: View {
             } else if let existing = selectedProject?.domain {
                 selectedDomain = existing
             }
+            if let due = presetProject?.deadline {
+                hasDeadline = true
+                deadline = due
+            } else if let due = selectedProject?.deadline {
+                hasDeadline = true
+                deadline = due
+            }
         }
         .onChange(of: selectedDomain) { _, newDomain in
             if let project = selectedProject, let domainId = newDomain?.id, project.domain?.id != domainId {
@@ -1712,6 +1855,7 @@ struct AddScheduledTaskSheet: View {
             task.scheduledStartTime = startTime
             task.scheduledEndTime = Calendar.current.date(byAdding: .minute, value: duration, to: startTime)
         }
+        task.estimatedMinutes = duration
         task.project = selectedProject
         if let projectDomain = selectedProject?.domain {
             task.domain = projectDomain
@@ -1721,13 +1865,78 @@ struct AddScheduledTaskSheet: View {
         task.recurrence = recurrence
         task.targetCountPerPeriod = targetCount
         task.contextTag = contextTag
+        task.dueDate = hasDeadline ? deadline : nil
         modelContext.insert(task)
         try? modelContext.save()
         dismiss()
+    }
+
+    private var deadlineSummary: String {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        return formatter.string(from: deadline)
+    }
+    
+    private var deadlineRelative: String {
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = [.year, .month, .weekOfMonth, .day, .hour]
+        formatter.unitsStyle = .abbreviated
+        formatter.maximumUnitCount = 2
+        let interval = deadline.timeIntervalSince(Date())
+        if interval <= 0 {
+            return "Due now"
+        }
+        return "In \(formatter.string(from: interval) ?? "0d")"
+    }
+}
+
+private struct DeadlinePickerSheet: View {
+    let title: String
+    @Binding var selection: Date
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    
+    var body: some View {
+        VStack(spacing: AppSpacing.md) {
+            HStack {
+                Text(title)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(AppColors.textPrimary)
+                Spacer()
+                Button("Done") { dismiss() }
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(AppColors.careerAccent)
+                    .buttonStyle(.plain)
+            }
+            .padding(.horizontal, AppSpacing.md)
+            .padding(.top, AppSpacing.md)
+            
+            Divider()
+                .overlay(AppColors.borderSubtle.opacity(0.6))
+            
+            DatePicker(
+                "",
+                selection: $selection,
+                displayedComponents: [.date, .hourAndMinute]
+            )
+            .labelsHidden()
+            .datePickerStyle(.graphical)
+            .padding(AppSpacing.md)
+            
+            Spacer()
+        }
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.8) : Color.white)
+        )
+        .presentationDetents([.medium])
+        .presentationDragIndicator(.visible)
     }
 }
 
 #Preview {
     TodayView()
         .modelContainer(SampleDataProvider.previewContainer)
+        .environmentObject(AppTourManager())
 }

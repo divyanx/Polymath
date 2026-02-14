@@ -323,9 +323,8 @@ struct UnscheduledTaskCard: View {
         .onTapGesture {
             onTap()
         }
-        // TEMPORARILY DISABLED draggable on iOS - expensive
-        #if os(macOS)
-        .draggable(task.id.uuidString) {
+        #if os(macOS) || os(iOS)
+        .draggable(TaskTransferable(taskID: task.id)) {
             Text(task.title)
                 .font(AppTypography.subheadline)
                 .padding(8)
@@ -564,9 +563,7 @@ struct TimelineHourRow: View {
                     .frame(height: 1)
             }
             .contentShape(Rectangle())
-        // TEMPORARILY DISABLED dropDestination on iOS - it's VERY expensive
-        // TODO: Re-enable with lazy loading or on-demand setup
-        #if os(macOS)
+        #if os(macOS) || os(iOS)
             .dropDestination(for: TaskTransferable.self) { items, _ in
                 guard let item = items.first else { return false }
                 HapticsManager.shared.play(.dragDrop)
@@ -699,8 +696,7 @@ struct CompactTaskBlock: View {
     }
     
     var body: some View {
-        // TEMPORARILY DISABLED draggable on iOS - expensive to set up
-        #if os(macOS)
+        #if os(macOS) || os(iOS)
         taskContent
             .draggable(TaskTransferable(taskID: task.id)) {
                 DispatchQueue.main.async {
@@ -844,6 +840,10 @@ struct SimpleTaskEditSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
+#if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+#endif
+    @StateObject private var focusManager = FocusSessionManager.shared
     
     @State private var editedTitle: String = ""
     @State private var selectedHour: Int = 9
@@ -852,6 +852,10 @@ struct SimpleTaskEditSheet: View {
     @State private var showDeleteConfirmation = false
     @State private var selectedContext: ContextTag = .shallow
     @State private var selectedPriority: Priority = .medium
+    @State private var showFocusSession = false
+    @State private var hasDeadline = false
+    @State private var deadline = Date().addingTimeInterval(7 * 24 * 60 * 60)
+    @State private var showDeadlinePicker = false
     
     private let taskEditLog = OSLog(subsystem: "com.polymath.app", category: "TaskEdit")
     
@@ -869,7 +873,9 @@ struct SimpleTaskEditSheet: View {
     private var durations: [Int] { [15, 30, 45, 60, 90, 120, 180] }
     
     var body: some View {
-        NavigationStack {
+        VStack(spacing: 0) {
+            sheetHeader
+            Divider()
             ScrollView {
                 VStack(spacing: 0) {
                 // Task info header
@@ -881,6 +887,14 @@ struct SimpleTaskEditSheet: View {
                 
                 Divider()
                 
+                expectedTimeSection
+                
+                Divider()
+                
+                deadlineSection
+                
+                Divider()
+                
                 // Scheduling section
                 schedulingSection
                     
@@ -888,74 +902,81 @@ struct SimpleTaskEditSheet: View {
                     actionButtons
                         .padding(.bottom, 24)
                 }
-            }
-            .navigationTitle("Edit Task")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        let signpostID = OSSignpostID(log: taskEditLog)
-                        os_signpost(.begin, log: taskEditLog, name: "SaveTask", signpostID: signpostID)
-                        saveChanges()
-                        dismiss()
-                        os_signpost(.end, log: taskEditLog, name: "SaveTask", signpostID: signpostID)
-                    }
-                    .fontWeight(.semibold)
-                }
-                #if os(iOS)
-                ToolbarItem(placement: .bottomBar) {
-                    Button(role: .destructive) {
-                        showDeleteConfirmation = true
-                    } label: {
-                        Label("Delete Task", systemImage: "trash")
-                    }
-                }
-                #else
-                ToolbarItem {
-                    Button(role: .destructive) {
-                        showDeleteConfirmation = true
-                    } label: {
-                        Label("Delete Task", systemImage: "trash")
-                    }
-                }
-                #endif
-            }
-            .onAppear {
-                editedTitle = task.title
-                selectedContext = task.contextTag
-                selectedPriority = task.priority
-                if let startTime = task.scheduledStartTime {
-                    selectedHour = Calendar.current.component(.hour, from: startTime)
-                    isScheduled = true
-                }
-                if let duration = task.scheduledDuration {
-                    durationMinutes = Int(duration / 60)
-                } else {
-                    durationMinutes = task.estimatedMinutes ?? 30
-                }
-            }
-            .confirmationDialog(
-                "Delete Task?",
-                isPresented: $showDeleteConfirmation,
-                titleVisibility: .visible
-            ) {
-                Button("Delete", role: .destructive) {
-                    deleteTask()
-                }
-                Button("Cancel", role: .cancel) { }
-            } message: {
-                Text("This will permanently delete the task.")
+                .padding(.top, AppSpacing.md)
             }
         }
-        .presentationDetents([.medium, .large])
+        .background(AppColors.background)
+        .onAppear {
+            editedTitle = task.title
+            selectedContext = task.contextTag
+            selectedPriority = task.priority
+            if let startTime = task.scheduledStartTime {
+                selectedHour = Calendar.current.component(.hour, from: startTime)
+                isScheduled = true
+            }
+            if let duration = task.scheduledDuration {
+                durationMinutes = Int(duration / 60)
+            } else {
+                durationMinutes = task.estimatedMinutes ?? 30
+            }
+            if let due = task.dueDate {
+                hasDeadline = true
+                deadline = due
+            }
+        }
+        .confirmationDialog(
+            "Delete Task?",
+            isPresented: $showDeleteConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) {
+                deleteTask()
+            }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("This will permanently delete the task.")
+        }
+        #if os(iOS)
+        .presentationDetents(horizontalSizeClass == .compact ? [.medium, .large] : [.large])
+        #else
+        .presentationDetents([.large])
+        #endif
         .safeAreaInset(edge: .bottom) {
             Color.clear.frame(height: 12)
         }
+        .sheet(isPresented: $showFocusSession) {
+            FocusSessionView(manager: focusManager)
+        }
+    }
+
+    private var sheetHeader: some View {
+        HStack {
+            Button("Cancel") { dismiss() }
+                .foregroundStyle(AppColors.textSecondary)
+                .buttonStyle(.plain)
+            
+            Spacer()
+            
+            Text("Edit Task")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(AppColors.textPrimary)
+            
+            Spacer()
+            
+            Button("Save") {
+                let signpostID = OSSignpostID(log: taskEditLog)
+                os_signpost(.begin, log: taskEditLog, name: "SaveTask", signpostID: signpostID)
+                saveChanges()
+                dismiss()
+                os_signpost(.end, log: taskEditLog, name: "SaveTask", signpostID: signpostID)
+            }
+            .fontWeight(.semibold)
+            .foregroundStyle(accentColor)
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, AppSpacing.md)
+        .padding(.top, AppSpacing.md)
+        .padding(.bottom, AppSpacing.sm)
     }
     
     private var taskHeader: some View {
@@ -1082,6 +1103,96 @@ struct SimpleTaskEditSheet: View {
         }
         .padding()
     }
+
+    private var expectedTimeSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Expected Time")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(AppColors.textSecondary)
+            
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(durations, id: \.self) { mins in
+                        durationPill(mins)
+                    }
+                }
+            }
+        }
+        .padding()
+    }
+
+    private var deadlineSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Has Deadline")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(AppColors.textSecondary)
+                Spacer()
+                Toggle("", isOn: $hasDeadline)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .tint(accentColor)
+            }
+            
+            if hasDeadline {
+                deadlineRow
+            }
+        }
+        .padding()
+    }
+    
+    private var deadlineRow: some View {
+        Button {
+            showDeadlinePicker = true
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "calendar.badge.clock")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(accentColor)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(deadlineSummary)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(AppColors.textPrimary)
+                    Text(deadlineRelative)
+                        .font(.system(size: 11))
+                        .foregroundStyle(AppColors.textTertiary)
+                }
+                Spacer()
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(AppColors.textTertiary)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(AppColors.surface.opacity(colorScheme == .dark ? 0.35 : 0.2))
+            )
+        }
+        .buttonStyle(.plain)
+        .sheet(isPresented: $showDeadlinePicker) {
+            DeadlinePickerSheet(title: "Deadline", selection: $deadline)
+        }
+    }
+    
+    private var deadlineSummary: String {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        return formatter.string(from: deadline)
+    }
+    
+    private var deadlineRelative: String {
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = [.year, .month, .weekOfMonth, .day, .hour]
+        formatter.unitsStyle = .abbreviated
+        formatter.maximumUnitCount = 2
+        let interval = deadline.timeIntervalSince(Date())
+        if interval <= 0 {
+            return "Due now"
+        }
+        return "In \(formatter.string(from: interval) ?? "0d")"
+    }
     
     private func pillLabel(icon: String, text: String) -> some View {
         HStack(spacing: 8) {
@@ -1142,9 +1253,30 @@ struct SimpleTaskEditSheet: View {
     
     private var actionButtons: some View {
         VStack(spacing: 12) {
+            if task.isCompleted == false {
+                Button {
+                    focusManager.setActiveTask(task, modelContext: modelContext)
+                    focusManager.sessionType = .focus
+                    focusManager.previewDuration(minutes: FocusDurationDefaults.minutes(for: .focus))
+                    showFocusSession = true
+                } label: {
+                    Label("Start Focus", systemImage: "timer")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10)
+                                .fill(accentColor)
+                        )
+                }
+                .buttonStyle(.plain)
+            }
+            
             // Complete task button
             Button {
                 task.isCompleted = true
+                task.isInActiveStack = false
                 task.completedAt = Date()
                 try? modelContext.save()
                 
@@ -1186,6 +1318,21 @@ struct SimpleTaskEditSheet: View {
                 }
                 .buttonStyle(.plain)
             }
+            
+            Button(role: .destructive) {
+                showDeleteConfirmation = true
+            } label: {
+                Label("Delete Task", systemImage: "trash")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(AppColors.error)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10)
+                            .fill(AppColors.error.opacity(0.15))
+                    )
+            }
+            .buttonStyle(.plain)
         }
         .padding()
     }
@@ -1194,6 +1341,9 @@ struct SimpleTaskEditSheet: View {
         task.title = editedTitle
         task.contextTag = selectedContext
         task.priority = selectedPriority
+        task.estimatedMinutes = durationMinutes
+        task.dueDate = hasDeadline ? deadline : nil
+        task.updatedAt = Date()
         
         if isScheduled {
             let calendar = Calendar.current
@@ -1230,6 +1380,9 @@ struct TaskDetailSheet: View {
     @State private var editedTitle: String = ""
     @State private var editedDuration: Int = 30
     @State private var selectedStartTime: Date = Date()
+    @State private var hasDeadline = false
+    @State private var deadline = Date().addingTimeInterval(7 * 24 * 60 * 60)
+    @State private var showDeadlinePicker = false
     
     init(task: ProjectTask, manager: TimeBlockManager) {
         self.task = task
@@ -1275,6 +1428,49 @@ struct TaskDetailSheet: View {
                     Stepper("Duration: \(editedDuration) min", value: $editedDuration, in: 15...240, step: 15)
                 }
                 
+                Section("Deadline") {
+                    HStack {
+                        Text("Has Deadline")
+                        Spacer()
+                        Toggle("", isOn: $hasDeadline)
+                            .labelsHidden()
+                    }
+                    if hasDeadline {
+                        Button {
+                            showDeadlinePicker = true
+                        } label: {
+                            HStack {
+                                Text(deadlineSummary)
+                                    .foregroundStyle(AppColors.textPrimary)
+                                Spacer()
+                                Text(deadlineRelative)
+                                    .foregroundStyle(AppColors.textTertiary)
+                                Image(systemName: "chevron.up.chevron.down")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(AppColors.textTertiary)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .popover(isPresented: $showDeadlinePicker, arrowEdge: .bottom) {
+                            VStack(alignment: .leading, spacing: 12) {
+                                Text("Deadline")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(AppColors.textPrimary)
+                                DatePicker(
+                                    "",
+                                    selection: $deadline,
+                                    displayedComponents: [.date, .hourAndMinute]
+                                )
+                                .labelsHidden()
+                                .datePickerStyle(.graphical)
+                            }
+                            .padding()
+                            .frame(minWidth: 300)
+                            .background(AppColors.background)
+                        }
+                    }
+                }
+                
                 Section {
                     Button {
                         manager.unscheduleTask(task)
@@ -1285,8 +1481,7 @@ struct TaskDetailSheet: View {
                     }
                     
                     Button {
-                        var mutableTask = task
-                        mutableTask.complete()
+                        task.complete()
                         dismiss()
                     } label: {
                         Label("Mark Complete", systemImage: "checkmark.circle.fill")
@@ -1313,6 +1508,10 @@ struct TaskDetailSheet: View {
                 editedTitle = task.title
                 editedDuration = task.estimatedMinutes ?? 30
                 selectedStartTime = task.scheduledStartTime ?? Date()
+                if let due = task.dueDate {
+                    hasDeadline = true
+                    deadline = due
+                }
             }
         }
         .frame(minWidth: 400, minHeight: 450)
@@ -1322,5 +1521,69 @@ struct TaskDetailSheet: View {
         task.title = editedTitle
         task.estimatedMinutes = editedDuration
         manager.scheduleTask(task, at: selectedStartTime, duration: TimeInterval(editedDuration * 60))
+        task.dueDate = hasDeadline ? deadline : nil
+    }
+    
+    private var deadlineSummary: String {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        return formatter.string(from: deadline)
+    }
+    
+    private var deadlineRelative: String {
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = [.year, .month, .weekOfMonth, .day, .hour]
+        formatter.unitsStyle = .abbreviated
+        formatter.maximumUnitCount = 2
+        let interval = deadline.timeIntervalSince(Date())
+        if interval <= 0 {
+            return "Due now"
+        }
+        return "In \(formatter.string(from: interval) ?? "0d")"
+    }
+}
+
+private struct DeadlinePickerSheet: View {
+    let title: String
+    @Binding var selection: Date
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    
+    var body: some View {
+        VStack(spacing: AppSpacing.md) {
+            HStack {
+                Text(title)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(AppColors.textPrimary)
+                Spacer()
+                Button("Done") { dismiss() }
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(AppColors.careerAccent)
+                    .buttonStyle(.plain)
+            }
+            .padding(.horizontal, AppSpacing.md)
+            .padding(.top, AppSpacing.md)
+            
+            Divider()
+                .overlay(AppColors.borderSubtle.opacity(0.6))
+            
+            DatePicker(
+                "",
+                selection: $selection,
+                displayedComponents: [.date, .hourAndMinute]
+            )
+            .labelsHidden()
+            .datePickerStyle(.graphical)
+            .padding(AppSpacing.md)
+            
+            Spacer()
+        }
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.8) : Color.white)
+        )
+        .presentationDetents([.medium])
+        .presentationDragIndicator(.visible)
     }
 }

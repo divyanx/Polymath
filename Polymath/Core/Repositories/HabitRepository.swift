@@ -77,6 +77,10 @@ final class HabitRepository {
         notes: String? = nil,
         durationMinutes: Int? = nil
     ) throws {
+        let calendar = Calendar.current
+        if (habit.completions ?? []).contains(where: { calendar.isDate($0.completedAt, inSameDayAs: date) }) {
+            return
+        }
         let completion = HabitCompletion(
             completedAt: date,
             notes: notes,
@@ -90,14 +94,32 @@ final class HabitRepository {
         updateStreak(for: habit)
         
         try modelContext.save()
+        WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
+    }
+
+    func removeCompletion(for habit: Habit, on date: Date = Date()) throws {
+        let calendar = Calendar.current
+        let completions = habit.completions ?? []
+        let toDelete = completions.filter { calendar.isDate($0.completedAt, inSameDayAs: date) }
+        guard toDelete.isEmpty == false else { return }
+        
+        for completion in toDelete {
+            modelContext.delete(completion)
+        }
+        let remaining = completions.filter { completion in
+            toDelete.contains(where: { $0.id == completion.id }) == false
+        }
+        updateStreak(for: habit, completions: remaining)
+        try modelContext.save()
+        WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
     }
     
-    private func updateStreak(for habit: Habit) {
+    private func updateStreak(for habit: Habit, completions: [HabitCompletion]? = nil) {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
         
         // Sort completions by date descending
-        let sortedCompletions = habit.completions
+        let sortedCompletions = (completions ?? habit.completions ?? [])
             .map { calendar.startOfDay(for: $0.completedAt) }
             .sorted(by: >)
         
@@ -125,6 +147,7 @@ final class HabitRepository {
         habit.isActive.toggle()
         habit.updatedAt = Date()
         try modelContext.save()
+        WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
     }
     
     // MARK: - Delete Operations
@@ -132,6 +155,6 @@ final class HabitRepository {
     func delete(_ habit: Habit) throws {
         modelContext.delete(habit)
         try modelContext.save()
+        WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
     }
 }
-

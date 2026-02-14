@@ -3,16 +3,16 @@ import SwiftData
 
 @Model
 final class Vision {
-    var id: UUID
-    var title: String
-    var details: String
-    var timeframeYears: Int // 3-5 years typical
-    var createdAt: Date
-    var updatedAt: Date
+    var id: UUID = UUID()
+    var title: String = ""
+    var details: String = ""
+    var timeframeYears: Int = 5 // 3-5 years typical
+    var createdAt: Date = Date()
+    var updatedAt: Date = Date()
     
     // Relationships
     @Relationship(deleteRule: .cascade, inverse: \Domain.vision)
-    var domains: [Domain] = []
+    var domains: [Domain]?
     
     init(
         title: String,
@@ -37,4 +37,3 @@ extension Vision {
         )
     }
 }
-

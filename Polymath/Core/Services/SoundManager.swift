@@ -92,7 +92,7 @@ final class SoundManager {
             )
             try AVAudioSession.sharedInstance().setActive(true)
         } catch {
-            print("Failed to configure audio session: \(error)")
+            DebugLog.log("Failed to configure audio session: \(error)")
         }
         #endif
     }
@@ -139,7 +139,7 @@ final class SoundManager {
             audioPlayers[sound] = player
             return player
         } catch {
-            print("Failed to load sound \(sound.rawValue): \(error)")
+            DebugLog.log("Failed to load sound \(sound.rawValue): \(error)")
             return nil
         }
     }

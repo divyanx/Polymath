@@ -7,11 +7,15 @@ import UIKit
 struct CommandCenterView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
+    @EnvironmentObject private var tourManager: AppTourManager
     @Query private var domains: [Domain]
+    @Query private var tasks: [ProjectTask]
+    @Query private var habits: [Habit]
     @State private var stackManager: ActiveStackManager?
     @State private var streakManager: HabitStreakManager?
-    @StateObject private var focusManager = FocusSessionManager()
+    @StateObject private var focusManager = FocusSessionManager.shared
     @State private var selectedDomain: Domain?
+    @State private var selectedTask: ProjectTask?
     
     @State private var navigationPath = NavigationPath()
     
@@ -20,47 +24,60 @@ struct CommandCenterView: View {
     @State private var showQuickEntry = false
     @State private var showGoalReview = false
     
+    // Balance view mode
+    @State private var balanceViewMode: BalanceViewMode = .overall
+    
+    enum BalanceViewMode: String, CaseIterable {
+        case today = "Today"
+        case overall = "Overall"
+    }
+
+    private enum DashboardLayout {
+        case single
+        case double
+    }
+    
     var body: some View {
         NavigationStack(path: $navigationPath) {
             GeometryReader { geometry in
                 let isCompact = geometry.size.width < 500
-                let horizontalPadding: CGFloat = isCompact ? 12 : 16
+                let layout = dashboardLayout(for: geometry.size.width, isCompact: isCompact)
+                let horizontalPadding = horizontalPadding(for: layout, isCompact: isCompact)
+                let availableWidth = geometry.size.width - (horizontalPadding * 2)
                 
                 ZStack {
                     // Elegant background
                     backgroundView
                     
-                    ScrollView(.vertical, showsIndicators: true) {
-                        VStack(spacing: isCompact ? 12 : 16) {
-                            // Compact header (removed redundant hero section)
-                            headerRow(isCompact: isCompact)
-                            
-                            // Life balance radar - primary focus
-                            radarSection(isCompact: isCompact)
-                            
-                            // Active stack management
-                            if let stackManager = stackManager {
-                                ActiveStackSection(stackManager: stackManager) { project in
-                                    if let domain = project.domain {
-                                        selectedDomain = domain
-                                    }
-                                }
+                    ScrollViewReader { scrollProxy in
+                        ScrollView(.vertical, showsIndicators: true) {
+                            VStack(spacing: isCompact ? 12 : 16) {
+                                // Compact header (removed redundant hero section)
+                                headerRow(isCompact: isCompact)
+                                
+                                dashboardContent(layout: layout, isCompact: isCompact, availableWidth: availableWidth)
+                                
+                                // Bottom spacing for tab bar on iOS
+                                Spacer(minLength: isCompact ? 80 : 24)
                             }
-                            
-                            // Habit streak tracking
-                            if let streakManager = streakManager {
-                                HabitStreakSection(streakManager: streakManager)
-                            }
-                            
-                            // Bottom row: Quick actions + Domain metrics
-                            bottomSectionsView(isCompact: isCompact)
-                            
-                            // Bottom spacing for tab bar on iOS
-                            Spacer(minLength: isCompact ? 80 : 24)
+                            .padding(.horizontal, horizontalPadding)
+                            .padding(.top, 8)
+                            .padding(.bottom, 12)
+                            .frame(maxWidth: contentMaxWidth(for: layout), alignment: .topLeading)
                         }
-                        .padding(.horizontal, horizontalPadding)
-                        .padding(.vertical, 12)
-                        .frame(maxWidth: .infinity, alignment: .center)
+                        .onAppear {
+                            if tourManager.isActive {
+                                scrollToTourStep(using: scrollProxy)
+                            }
+                        }
+                        .onChange(of: tourManager.currentIndex) { _, _ in
+                            scrollToTourStep(using: scrollProxy)
+                        }
+                        .onChange(of: tourManager.isActive) { _, isActive in
+                            if isActive {
+                                scrollToTourStep(using: scrollProxy)
+                            }
+                        }
                     }
                 }
             }
@@ -73,14 +90,21 @@ struct CommandCenterView: View {
         .onAppear {
             if stackManager == nil {
                 stackManager = ActiveStackManager(modelContext: modelContext)
+            } else {
+                stackManager?.loadActiveItems()
             }
             if streakManager == nil {
                 streakManager = HabitStreakManager(modelContext: modelContext)
+            } else {
+                streakManager?.refresh()
             }
         }
         // Sheets
         .sheet(isPresented: $showFocusSession) {
             FocusSessionView(manager: focusManager)
+        }
+        .sheet(item: $selectedTask) { task in
+            SimpleTaskEditSheet(task: task, selectedDate: task.scheduledDate ?? Date())
         }
         .sheet(isPresented: $showQuickEntry) {
             QuickEntryView()
@@ -183,7 +207,10 @@ struct CommandCenterView: View {
     
     // Simplified header row - no redundant "Command Center" title
     private func headerRow(isCompact: Bool) -> some View {
-        HStack(alignment: .center) {
+        let summary = todayPulseData
+        let status = todayPulseStatus(for: summary)
+        
+        return HStack(alignment: .center) {
             // Just greeting - title is in navigation bar already
             Text(getCurrentGreeting())
                 .font(isCompact ? AppTypography.subheadline : AppTypography.callout)
@@ -192,121 +219,936 @@ struct CommandCenterView: View {
             
             Spacer()
             
-            // Today's progress indicator
-            HStack(spacing: 6) {
+            // Compact status indicator (avoid duplicating Today Pulse metrics)
+            if summary.totalItems > 0 {
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("Today")
+                        .font(AppTypography.caption2)
+                        .foregroundStyle(AppColors.textTertiary)
+                    
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(status.color)
+                            .frame(width: 6, height: 6)
+                        Text(status.title)
+                            .font(AppTypography.captionBold)
+                            .foregroundStyle(AppColors.textPrimary)
+                    }
+                }
+            } else {
                 Text("Today")
                     .font(AppTypography.caption2)
                     .foregroundStyle(AppColors.textTertiary)
-                Text("4/6")
-                    .font(AppTypography.captionBold)
-                    .foregroundStyle(AppColors.textPrimary)
-                
-                ZStack {
-                    Circle()
-                        .stroke(AppColors.borderSubtle, lineWidth: 2)
-                        .frame(width: 24, height: 24)
+            }
+        }
+    }
+
+    // MARK: - Layout
+
+    private func dashboardLayout(for width: CGFloat, isCompact: Bool) -> DashboardLayout {
+        if isCompact {
+            return .single
+        }
+        // Use double column only for wider screens (12.9" iPad, Mac, etc.)
+        // 11" iPad portrait (~834pt) stays in single column
+        if width >= 1024 {
+            return .double
+        }
+        return .single
+    }
+
+    private func contentMaxWidth(for layout: DashboardLayout) -> CGFloat {
+        switch layout {
+        case .single:
+            return .infinity
+        case .double:
+            return 1440
+        }
+    }
+
+    private func horizontalPadding(for layout: DashboardLayout, isCompact: Bool) -> CGFloat {
+        if isCompact {
+            return 12
+        }
+        switch layout {
+        case .single:
+            return 16
+        case .double:
+            return 32
+        }
+    }
+
+    @ViewBuilder
+    private func dashboardContent(layout: DashboardLayout, isCompact: Bool, availableWidth: CGFloat) -> some View {
+        switch layout {
+        case .single:
+            // Mobile/Tablet: Vertical stack - chips expand to fill width
+            todayPulseSection(isCompact: isCompact, expandChips: true)
+            quickActionsSection
+            focusSessionSection
+            domainBarChartSection(isCompact: isCompact, availableWidth: .infinity)
+            activeStackSectionView()
+            habitStreakSectionView()
+            
+        case .double:
+            // Wide Screen: Centralized Layout with proper spacing
+            VStack(alignment: .leading, spacing: AppSpacing.xl) {
+                // Row 1: Today Pulse + Quick Actions (matched heights)
+                HStack(alignment: .top, spacing: AppSpacing.lg) {
+                    todayPulseSection(isCompact: isCompact, expandChips: false)
+                        .frame(maxWidth: .infinity)
                     
-                    Circle()
-                        .trim(from: 0, to: 0.67)
-                        .stroke(AppColors.academicAccent, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                        .frame(width: 24, height: 24)
-                        .rotationEffect(.degrees(-90))
+                    quickActionsSectionMatched
+                        .frame(width: 280)
                 }
+                
+                // Row 2: Focus Session (if active)
+                focusSessionSection
+                
+                // Row 3: Domains Bar Chart (Full Width)
+                domainBarChartSection(isCompact: isCompact, availableWidth: availableWidth)
+                
+                // Row 4: Active Stack (full width, responsive cards)
+                activeStackSectionView(availableWidth: availableWidth)
+                
+                // Row 5: Habits (Full Width, responsive cards)
+                habitStreakSectionView(availableWidth: availableWidth)
+            }
+        }
+    }
+
+    // MARK: - Today Pulse
+    
+    private func todayPulseSection(isCompact: Bool, expandChips: Bool) -> some View {
+        let summary = todayPulseData
+        let status = todayPulseStatus(for: summary)
+        
+        return VStack(alignment: .leading, spacing: AppSpacing.md) {
+            // Header with ring and status
+            HStack(spacing: AppSpacing.md) {
+                ProgressRing(
+                    progress: summary.score,
+                    lineWidth: 5,
+                    size: isCompact ? 52 : 48,
+                    gradient: LinearGradient(
+                        colors: [status.color, status.color.opacity(0.6)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    showPercentage: true
+                )
+                
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Today")
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColors.textSecondary)
+                    Text(status.title)
+                        .font(isCompact ? AppTypography.headline : AppTypography.subheadline)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(AppColors.textPrimary)
+                }
+                
+                Spacer()
+            }
+            
+            // Metric chips - responsive layout
+            todayMetricChipsLayout(
+                tasksCompleted: summary.tasksCompleted,
+                tasksTotal: summary.tasksTotal,
+                habitsCompleted: summary.habitsCompleted,
+                habitsTotal: summary.habitsTotal,
+                focusMinutes: summary.focusMinutes,
+                expandWidth: expandChips
+            )
+            
+            todayNextUpRow(summary: summary)
+        }
+        .padding(isCompact ? AppSpacing.md : AppSpacing.lg)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.lg)
+                .fill(colorScheme == .dark
+                    ? AppColors.surface.opacity(0.4)
+                    : Color.white
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppRadius.lg)
+                        .stroke(colorScheme == .dark ? Color.white.opacity(0.08) : Color.clear, lineWidth: 1)
+                )
+                .shadow(
+                    color: colorScheme == .dark
+                        ? Color.black.opacity(0.5)
+                        : Color.black.opacity(0.08),
+                    radius: 12, x: 0, y: 4
+                )
+        )
+        .frame(maxWidth: .infinity)
+        .tourAnchor(AppTourAnchors.commandOverview)
+        .id(AppTourAnchors.commandOverview)
+    }
+
+    private func todayNextUpRow(summary: TodayPulseData) -> some View {
+        let title = nextUpTitle(for: summary.nextUp, summary: summary)
+        let subtitle = nextUpSubtitle(for: summary.nextUp, summary: summary)
+        let action = nextUpAction(for: summary.nextUp, summary: summary)
+        
+        return HStack(spacing: AppSpacing.sm) {
+            Image(systemName: "clock.arrow.circlepath")
+                .font(AppTypography.callout)
+                .foregroundStyle(AppColors.textTertiary)
+            
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Next up")
+                    .font(AppTypography.caption2)
+                    .foregroundStyle(AppColors.textTertiary)
+                
+                Text(title)
+                    .font(AppTypography.footnote)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(AppColors.textPrimary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            
+            Spacer()
+            
+            VStack(alignment: .trailing, spacing: 4) {
+                Text(subtitle)
+                    .font(AppTypography.caption2)
+                    .foregroundStyle(AppColors.textSecondary)
+                
+                if let action {
+                    Button(action.label) {
+                        action.action()
+                    }
+                    .font(AppTypography.caption)
+                    .foregroundStyle(action.tint)
+                    .padding(.vertical, 4)
+                    .padding(.horizontal, 10)
+                    .background(action.tint.opacity(0.15))
+                    .clipShape(Capsule())
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(.vertical, AppSpacing.sm)
+        .padding(.horizontal, AppSpacing.md)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.md)
+                .fill(colorScheme == .dark
+                    ? AppColors.surface.opacity(0.6)
+                    : Color.black.opacity(0.04)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppRadius.md)
+                        .stroke(colorScheme == .dark ? Color.white.opacity(0.06) : Color.clear, lineWidth: 1)
+                )
+        )
+    }
+
+    private func todayMetricChipsLayout(
+        tasksCompleted: Int,
+        tasksTotal: Int,
+        habitsCompleted: Int,
+        habitsTotal: Int,
+        focusMinutes: Int,
+        expandWidth: Bool
+    ) -> some View {
+        // Always use horizontal row, but chips expand based on expandWidth
+        HStack(spacing: AppSpacing.sm) {
+            todayMetricChipsContent(
+                tasksCompleted: tasksCompleted,
+                tasksTotal: tasksTotal,
+                habitsCompleted: habitsCompleted,
+                habitsTotal: habitsTotal,
+                focusMinutes: focusMinutes,
+                expandWidth: expandWidth
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func todayMetricChipsContent(
+        tasksCompleted: Int,
+        tasksTotal: Int,
+        habitsCompleted: Int,
+        habitsTotal: Int,
+        focusMinutes: Int,
+        expandWidth: Bool
+    ) -> some View {
+        todayMetricChip(
+            icon: "checkmark.circle",
+            title: "Tasks",
+            value: "\(tasksCompleted)/\(tasksTotal)",
+            color: AppColors.careerAccent,
+            expandWidth: expandWidth
+        )
+        todayMetricChip(
+            icon: "repeat.circle",
+            title: "Habits",
+            value: "\(habitsCompleted)/\(habitsTotal)",
+            color: AppColors.healthAccent,
+            expandWidth: expandWidth
+        )
+        todayMetricChip(
+            icon: "brain.head.profile",
+            title: "Focus",
+            value: focusTimeLabel(minutes: focusMinutes),
+            color: AppColors.academicAccent,
+            expandWidth: expandWidth
+        )
+    }
+
+    private func todayMetricChip(icon: String, title: String, value: String, color: Color, expandWidth: Bool) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(AppTypography.callout)
+                .foregroundStyle(color)
+            
+            VStack(alignment: .leading, spacing: 2) {
+                Text(value)
+                    .font(AppTypography.footnote)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(AppColors.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .monospacedDigit()
+                
+                Text(title)
+                    .font(AppTypography.caption2)
+                    .foregroundStyle(AppColors.textTertiary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+            
+            if expandWidth {
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 14)
+        .frame(minWidth: 110, maxWidth: expandWidth ? .infinity : nil)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.md)
+                .fill(colorScheme == .dark
+                    ? color.opacity(0.25)
+                    : color.opacity(0.12)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppRadius.md)
+                        .stroke(colorScheme == .dark ? color.opacity(0.3) : Color.clear, lineWidth: 1)
+                )
+        )
+    }
+    
+    // MARK: - Domain Bar Chart Section
+    
+    private var activeDomains: [Domain] {
+        domains
+            .filter { $0.isActive }
+            .sorted { $0.sortOrder < $1.sortOrder }
+    }
+    
+    private var domainSectionHeader: some View {
+        HStack {
+            Text("Domains")
+                .font(AppTypography.subheadline)
+                .fontWeight(.semibold)
+                .foregroundStyle(AppColors.textPrimary)
+            
+            Spacer()
+            
+            if !activeDomains.isEmpty {
+                domainModeToggle
             }
         }
     }
     
-    // MARK: - Radar Section
-    
-    private func radarSection(isCompact: Bool) -> some View {
-        let chartSize: CGFloat = isCompact ? 180 : 220
-        let domainData = domains.prefix(5).map { domain in
-            RadarDataPoint(
-                label: domain.name,
-                value: domain.progress,
-                color: domain.type.accentColor
-            )
+    private var domainModeToggle: some View {
+        HStack(spacing: 0) {
+            ForEach(BalanceViewMode.allCases, id: \.self) { mode in
+                BalanceToggleButton(
+                    mode: mode,
+                    isSelected: balanceViewMode == mode,
+                    colorScheme: colorScheme
+                ) {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                        balanceViewMode = mode
+                    }
+                }
+            }
         }
-        let hasData = !domainData.isEmpty
+        .padding(3)
+        .background(
+            RoundedRectangle(cornerRadius: 8)
+                .fill(colorScheme == .dark
+                    ? AppColors.surface.opacity(0.4)
+                    : Color.black.opacity(0.05)
+                )
+        )
+    }
+    
+    private var emptyDomainsView: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "chart.bar.doc.horizontal")
+                .font(.system(size: 28))
+                .foregroundStyle(AppColors.textTertiary)
+            Text("Add a domain to track your progress")
+                .font(AppTypography.caption)
+                .foregroundStyle(AppColors.textSecondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, AppSpacing.lg)
+    }
+    
+    private func domainBarChartSection(isCompact: Bool, availableWidth: CGFloat = .infinity) -> some View {
+        VStack(alignment: .leading, spacing: AppSpacing.md) {
+            domainSectionHeader
+            
+            if activeDomains.isEmpty {
+                emptyDomainsView
+            } else {
+                VStack(spacing: isCompact ? 6 : 8) {
+                    ForEach(activeDomains) { domain in
+                        domainBarRow(domain: domain, isCompact: isCompact)
+                    }
+                }
+            }
+        }
+        .padding(isCompact ? AppSpacing.md : AppSpacing.lg)
+        .frame(maxWidth: .infinity)
+        .background(domainSectionBackground)
+    }
+    
+    private var domainSectionBackground: some View {
+        RoundedRectangle(cornerRadius: AppRadius.lg)
+            .fill(colorScheme == .dark
+                ? AppColors.surface.opacity(0.4)
+                : Color.white
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: AppRadius.lg)
+                    .stroke(colorScheme == .dark ? Color.white.opacity(0.08) : Color.clear, lineWidth: 1)
+            )
+            .shadow(
+                color: colorScheme == .dark
+                    ? Color.black.opacity(0.5)
+                    : Color.black.opacity(0.08),
+                radius: 12, x: 0, y: 4
+            )
+    }
+    
+    private func domainBarRow(domain: Domain, isCompact: Bool) -> some View {
+        let progress: Double
+        let subtitle: String
         
-        return VStack(alignment: .leading, spacing: AppSpacing.sm) {
-            // Section header
+        switch balanceViewMode {
+        case .today:
+            let todayData = domainTodayData(for: domain)
+            progress = todayData.completionRate
+            subtitle = "\(todayData.completed)/\(todayData.total) today"
+        case .overall:
+            progress = domain.progress
+            subtitle = "\(Int(progress * 100))% complete"
+        }
+        
+        return Button {
+            selectedDomain = domain
+        } label: {
+            domainBarRowContent(domain: domain, progress: progress, subtitle: subtitle, isCompact: isCompact)
+        }
+        .buttonStyle(.plain)
+    }
+    
+    private func domainBarRowContent(domain: Domain, progress: Double, subtitle: String, isCompact: Bool) -> some View {
+        HStack(spacing: 12) {
+            domainIcon(for: domain)
+            domainProgressContent(domain: domain, progress: progress, subtitle: subtitle)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, isCompact ? AppSpacing.sm : AppSpacing.md)
+        .padding(.vertical, isCompact ? 10 : 12)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.md)
+                .fill(colorScheme == .dark
+                    ? domain.type.accentColor.opacity(0.18)
+                    : domain.type.accentColor.opacity(0.08)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppRadius.md)
+                        .stroke(colorScheme == .dark ? domain.type.accentColor.opacity(0.25) : Color.clear, lineWidth: 1)
+                )
+        )
+    }
+    
+    private func domainIcon(for domain: Domain) -> some View {
+        ZStack {
+            Circle()
+                .fill(domain.type.accentColor.opacity(0.15))
+                .frame(width: 36, height: 36)
+            Image(systemName: domain.displayIcon)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(domain.type.accentColor)
+        }
+    }
+    
+    private func domainProgressContent(domain: Domain, progress: Double, subtitle: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Life Balance")
+                Text(domain.name)
                     .font(AppTypography.subheadline)
                     .fontWeight(.semibold)
                     .foregroundStyle(AppColors.textPrimary)
                 
                 Spacer()
                 
-                if !isCompact {
-                    Text("Track progress across dimensions")
-                        .font(AppTypography.caption2)
-                        .foregroundStyle(AppColors.textTertiary)
-                }
+                Text("\(Int(progress * 100))%")
+                    .font(AppTypography.subheadline)
+                    .fontWeight(.bold)
+                    .foregroundStyle(domain.type.accentColor)
+                    .monospacedDigit()
             }
             
-            // Radar chart - centered
-            HStack {
-                Spacer()
-                if hasData {
-                    RadarChartView(
-                        dataPoints: domainData,
-                        size: chartSize
-                    )
-                } else {
-                    VStack(spacing: 8) {
-                        Image(systemName: "circle.grid.cross")
-                            .font(.system(size: 28))
-                            .foregroundStyle(AppColors.textTertiary)
-                        Text("Add a domain to see your radar")
-                            .font(AppTypography.caption)
-                            .foregroundStyle(AppColors.textSecondary)
-                    }
-                    .frame(width: chartSize, height: chartSize)
-                }
-                Spacer()
-            }
+            domainProgressBar(domain: domain, progress: progress)
+            
+            Text(subtitle)
+                .font(AppTypography.caption2)
+                .foregroundStyle(AppColors.textSecondary)
         }
-        .padding(AppSpacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(colorScheme == .dark 
-                    ? AppColors.surface.opacity(0.22)
-                    : Color.white  // Fully opaque
-                )
-                .shadow(
-                    color: colorScheme == .dark 
-                        ? Color.black.opacity(0.4) 
-                        : Color.black.opacity(0.06),
-                    radius: 12, x: 0, y: 4
-                )
-        )
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
     
-    // MARK: - Bottom Sections (Side by Side on Wide Screens)
+    private func domainProgressBar(domain: Domain, progress: Double) -> some View {
+        ZStack(alignment: .leading) {
+            RoundedRectangle(cornerRadius: 4)
+                .fill(colorScheme == .dark
+                    ? AppColors.surface.opacity(0.5)
+                    : Color.black.opacity(0.06)
+                )
+                .frame(height: 6)
+            
+            GeometryReader { geometry in
+                RoundedRectangle(cornerRadius: 4)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                domain.type.accentColor,
+                                domain.type.accentColor.opacity(0.8)
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .frame(width: max(0, geometry.size.width * progress), height: 6)
+            }
+            .frame(height: 6)
+        }
+        .frame(height: 6)
+    }
     
+    private func domainTodayData(for domain: Domain) -> (completed: Int, total: Int, completionRate: Double) {
+        // Today's tasks for this domain
+        let domainTasks = tasks.filter { task in
+            guard task.domain?.id == domain.id else { return false }
+            return isTaskRelevantForToday(task)
+        }
+        let completedTasks = domainTasks.filter { $0.isCompleted }.count
+        
+        // Today's habits for this domain
+        let domainHabits = habits.filter { $0.domain?.id == domain.id && $0.isActive }
+        let completedHabits = domainHabits.filter { $0.isCompletedToday }.count
+        
+        let total = domainTasks.count + domainHabits.count
+        let completed = completedTasks + completedHabits
+        
+        let rate = total > 0 ? Double(completed) / Double(total) : 0
+        return (completed, total, rate)
+    }
+
+    // MARK: - Focus Session Section
+
     @ViewBuilder
-    private func bottomSectionsView(isCompact: Bool) -> some View {
-        if isCompact {
-            // Stack vertically on mobile
-            VStack(spacing: 12) {
-                quickActionsSection
-                domainMetricsSection
+    private var focusSessionSection: some View {
+        if focusManager.isActive {
+            let isPaused = focusManager.isPaused
+            let accent = focusManager.sessionType.color
+            VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                HStack(alignment: .center, spacing: 10) {
+                    ZStack {
+                        Circle()
+                            .fill(accent.opacity(0.15))
+                            .frame(width: 36, height: 36)
+                        Image(systemName: focusManager.sessionType.icon)
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(accent)
+                    }
+                    
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(focusManager.activeTaskTitle?.isEmpty == false ? "Focused Task" : "Focus Session")
+                            .font(AppTypography.caption2)
+                            .foregroundStyle(AppColors.textTertiary)
+                        
+                        Text(focusManager.activeTaskTitle ?? focusManager.sessionType.rawValue)
+                            .font(AppTypography.subheadline)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(AppColors.textPrimary)
+                            .lineLimit(2)
+                    }
+                    
+                    Spacer()
+                    
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Text(focusManager.formattedTime)
+                            .font(.system(size: 18, weight: .bold, design: .rounded))
+                            .foregroundStyle(AppColors.textPrimary)
+                            .monospacedDigit()
+                        
+                        if isPaused {
+                            Text("Paused")
+                                .font(AppTypography.caption2)
+                                .foregroundStyle(AppColors.textTertiary)
+                        }
+                    }
+                }
+                
+                ProgressView(value: focusManager.progress)
+                    .tint(accent)
             }
-        } else {
-            // Side by side on wider screens
-            HStack(alignment: .top, spacing: 12) {
-                quickActionsSection
-                domainMetricsSection
+            .padding(AppSpacing.md)
+            .background(
+                RoundedRectangle(cornerRadius: AppRadius.lg)
+                    .fill(colorScheme == .dark
+                        ? AppColors.surface.opacity(0.4)
+                        : Color.white
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AppRadius.lg)
+                            .stroke(accent.opacity(colorScheme == .dark ? 0.4 : 0.35), lineWidth: 1)
+                    )
+                    .shadow(
+                        color: accent.opacity(colorScheme == .dark ? 0.25 : 0.12),
+                        radius: 12, x: 0, y: 4
+                    )
+            )
+            .onTapGesture {
+                showFocusSession = true
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Focus session, \(focusManager.activeTaskTitle ?? focusManager.sessionType.rawValue)")
+        }
+    }
+
+
+    // MARK: - Today Pulse Data
+    
+    private struct TodayPulseData {
+        let tasksTotal: Int
+        let tasksCompleted: Int
+        let habitsTotal: Int
+        let habitsCompleted: Int
+        let focusMinutes: Int
+        let score: Double
+        let nextUp: TodayPulseNextUp?
+        
+        var totalItems: Int {
+            tasksTotal + habitsTotal
+        }
+        
+        var completedItems: Int {
+            tasksCompleted + habitsCompleted
+        }
+        
+        var itemCompletionRatio: Double {
+            guard totalItems > 0 else { return 0 }
+            return Double(completedItems) / Double(totalItems)
+        }
+    }
+    
+    private enum TodayPulseNextUp {
+        case task(ProjectTask)
+        case habit(Habit)
+    }
+    
+    private struct TodayPulseStatus {
+        let title: String
+        let subtitle: String
+        let color: Color
+    }
+    
+    private struct TodayPulseAction {
+        let label: String
+        let tint: Color
+        let action: () -> Void
+    }
+    
+    private static let timeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.timeStyle = .short
+        return formatter
+    }()
+    
+    private var todayPulseData: TodayPulseData {
+        let todayTasks = todayTasksSnapshot
+        let todayHabits = todayHabitsSnapshot
+        let tasksCompleted = todayTasks.filter { $0.isCompleted }.count
+        let habitsCompleted = todayHabits.filter { $0.isCompletedToday }.count
+        let focusMinutes = todayFocusMinutes
+        let score = todayPulseScore(
+            tasksTotal: todayTasks.count,
+            tasksCompleted: tasksCompleted,
+            habitsTotal: todayHabits.count,
+            habitsCompleted: habitsCompleted
+        )
+        
+        return TodayPulseData(
+            tasksTotal: todayTasks.count,
+            tasksCompleted: tasksCompleted,
+            habitsTotal: todayHabits.count,
+            habitsCompleted: habitsCompleted,
+            focusMinutes: focusMinutes,
+            score: score,
+            nextUp: nextUpItem(tasks: todayTasks, habits: todayHabits)
+        )
+    }
+    
+    private var todayTasksSnapshot: [ProjectTask] {
+        let filtered = tasks.filter { task in
+            isTaskRelevantForToday(task)
+        }
+        return filtered.sorted { lhs, rhs in
+            taskSortKey(lhs) < taskSortKey(rhs)
+        }
+    }
+    
+    private var todayHabitsSnapshot: [Habit] {
+        habits
+            .filter { $0.isActive }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+    
+    private var todayFocusMinutes: Int {
+        let calendar = Calendar.current
+        return tasks.compactMap { task in
+            guard task.contextTag == .deepWork else { return nil }
+            guard let completedAt = task.completedAt, calendar.isDateInToday(completedAt) else { return nil }
+            return task.actualMinutes ?? task.estimatedMinutes ?? 0
+        }.reduce(0, +)
+    }
+    
+    private func todayPulseScore(
+        tasksTotal: Int,
+        tasksCompleted: Int,
+        habitsTotal: Int,
+        habitsCompleted: Int
+    ) -> Double {
+        var components: [Double] = []
+        if tasksTotal > 0 {
+            components.append(Double(tasksCompleted) / Double(tasksTotal))
+        }
+        if habitsTotal > 0 {
+            components.append(Double(habitsCompleted) / Double(habitsTotal))
+        }
+        guard components.isEmpty == false else { return 0 }
+        return components.reduce(0, +) / Double(components.count)
+    }
+    
+    private func todayPulseStatus(for summary: TodayPulseData) -> TodayPulseStatus {
+        guard summary.totalItems > 0 else {
+            return TodayPulseStatus(
+                title: "No plan yet",
+                subtitle: "Add tasks or habits to start your day",
+                color: AppColors.textTertiary
+            )
+        }
+        
+        if summary.score >= 0.75 {
+            return TodayPulseStatus(
+                title: "On track",
+                subtitle: "Strong momentum so far",
+                color: AppColors.success
+            )
+        }
+        
+        if summary.score >= 0.5 {
+            return TodayPulseStatus(
+                title: "Catching up",
+                subtitle: "A few items left to close out",
+                color: AppColors.warning
+            )
+        }
+        
+        return TodayPulseStatus(
+            title: "Needs focus",
+            subtitle: "Start with one small win",
+            color: AppColors.error
+        )
+    }
+    
+    private func nextUpItem(tasks: [ProjectTask], habits: [Habit]) -> TodayPulseNextUp? {
+        if let task = tasks.first(where: { !$0.isCompleted }) {
+            return .task(task)
+        }
+        
+        if let habit = habits.first(where: { !$0.isCompletedToday }) {
+            return .habit(habit)
+        }
+        
+        return nil
+    }
+    
+    private func nextUpTitle(for nextUp: TodayPulseNextUp?, summary: TodayPulseData) -> String {
+        guard let nextUp else {
+            return summary.totalItems == 0 ? "Add your first task or habit" : "You're clear for now"
+        }
+        switch nextUp {
+        case .task(let task):
+            return task.title
+        case .habit(let habit):
+            return habit.name
+        }
+    }
+    
+    private func nextUpSubtitle(for nextUp: TodayPulseNextUp?, summary: TodayPulseData) -> String {
+        guard let nextUp else {
+            return summary.totalItems == 0 ? "Plan your day" : "Nothing urgent"
+        }
+        switch nextUp {
+        case .task(let task):
+            if let start = task.scheduledStartTime {
+                return "Starts \(Self.timeFormatter.string(from: start))"
+            }
+            if let due = task.dueDate, Calendar.current.isDateInToday(due) {
+                return "Due today"
+            }
+            if task.isOverdue {
+                return "Overdue"
+            }
+            return "Today"
+        case .habit:
+            return "Habit"
+        }
+    }
+    
+    private func nextUpAction(for nextUp: TodayPulseNextUp?, summary: TodayPulseData) -> TodayPulseAction? {
+        switch nextUp {
+        case .task(let task):
+            return TodayPulseAction(
+                label: "Focus",
+                tint: AppColors.careerAccent
+            ) {
+                focusManager.setActiveTask(task, modelContext: modelContext)
+                focusManager.sessionType = .focus
+                focusManager.previewDuration(minutes: FocusDurationDefaults.minutes(for: .focus))
+                showFocusSession = true
+            }
+        case .habit:
+            return TodayPulseAction(
+                label: "Log",
+                tint: AppColors.healthAccent
+            ) {
+                streakManager?.showingHabitLogger = true
+            }
+        case .none:
+            return TodayPulseAction(
+                label: "Add",
+                tint: AppColors.careerAccent
+            ) {
+                showQuickEntry = true
+            }
+        }
+    }
+    
+    private func isTaskRelevantForToday(_ task: ProjectTask) -> Bool {
+        let calendar = Calendar.current
+        if let scheduledDate = task.scheduledDate, calendar.isDateInToday(scheduledDate) {
+            return true
+        }
+        if let dueDate = task.dueDate, calendar.isDateInToday(dueDate) {
+            return true
+        }
+        if task.isOverdue {
+            return true
+        }
+        return false
+    }
+    
+    private func taskSortKey(_ task: ProjectTask) -> Date {
+        if let start = task.scheduledStartTime {
+            return start
+        }
+        if let scheduledDate = task.scheduledDate {
+            return scheduledDate
+        }
+        if let dueDate = task.dueDate {
+            return dueDate
+        }
+        return Date.distantFuture
+    }
+    
+    private func focusTimeLabel(minutes: Int) -> String {
+        guard minutes > 0 else { return "0m" }
+        if minutes >= 90 {
+            return String(format: "%.1fh", Double(minutes) / 60.0)
+        }
+        if minutes >= 60 {
+            return String(format: "%.0fm", Double(minutes))
+        }
+        return "\(minutes)m"
+    }
+
+    private func scrollToTourStep(using proxy: ScrollViewProxy) {
+        guard tourManager.isActive, let step = tourManager.currentStep, step.tab == .commandCenter else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                proxy.scrollTo(step.anchorID, anchor: .center)
+            }
+        }
+    }
+    
+    // MARK: - Sections
+
+    @ViewBuilder
+    private func activeStackSectionView(availableWidth: CGFloat = .infinity) -> some View {
+        if let stackManager = stackManager {
+            ActiveStackSection(
+                stackManager: stackManager,
+                focusManager: focusManager,
+                availableWidth: availableWidth,
+                onProjectTap: { project in
+                    if let domain = project.domain {
+                        selectedDomain = domain
+                    }
+                },
+                onTaskTap: { task in
+                    selectedTask = task
+                },
+                onTaskFocus: { task in
+                    focusManager.setActiveTask(task, modelContext: modelContext)
+                    focusManager.sessionType = .focus
+                    focusManager.previewDuration(minutes: FocusDurationDefaults.minutes(for: .focus))
+                    showFocusSession = true
+                }
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func habitStreakSectionView(availableWidth: CGFloat = .infinity) -> some View {
+        if let streakManager = streakManager {
+            HabitStreakSection(streakManager: streakManager, availableWidth: availableWidth)
         }
     }
     
     // MARK: - Quick Actions
     
     private var quickActionsSection: some View {
+        quickActionsSectionView(isCompact: false, matchHeight: false)
+    }
+    
+    private var quickActionsSectionMatched: some View {
+        quickActionsSectionView(isCompact: false, matchHeight: true)
+    }
+    
+    private func quickActionsSectionView(isCompact: Bool, matchHeight: Bool) -> some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
             Text("Quick Actions")
                 .font(AppTypography.subheadline)
@@ -314,7 +1156,7 @@ struct CommandCenterView: View {
                 .foregroundStyle(AppColors.textPrimary)
             
             // Fixed 3-column grid - always shows all buttons
-            HStack(spacing: 8) {
+            HStack(spacing: isCompact ? 8 : 10) {
                 QuickActionButton(
                     title: "Focus",
                     icon: "brain.head.profile",
@@ -342,71 +1184,32 @@ struct CommandCenterView: View {
                     showGoalReview = true
                 }
             }
-        }
-        .padding(AppSpacing.md)
-        .frame(maxWidth: .infinity)
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(colorScheme == .dark 
-                    ? AppColors.surface.opacity(0.22)
-                    : Color.white.opacity(0.95)
-                )
-                .shadow(
-                    color: colorScheme == .dark 
-                        ? Color.black.opacity(0.4) 
-                        : Color.black.opacity(0.06),
-                    radius: 12, x: 0, y: 4
-                )
-        )
-    }
-    
-    // MARK: - Domain Metrics
-    
-    private var domainMetricsSection: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.sm) {
-            Text("Domain Progress")
-                .font(AppTypography.subheadline)
-                .fontWeight(.semibold)
-                .foregroundStyle(AppColors.textPrimary)
             
-            // 2x2 grid for domain cards
-            LazyVGrid(
-                columns: [
-                    GridItem(.flexible(), spacing: AppSpacing.sm),
-                    GridItem(.flexible(), spacing: AppSpacing.sm)
-                ],
-                spacing: AppSpacing.sm
-            ) {
-                if !domains.isEmpty {
-                    ForEach(domains.prefix(4)) { domain in
-                        DomainMetricCard(domain: domain) {
-                            selectedDomain = domain
-                        }
-                    }
-                } else {
-                    // Sample domain cards
-                    ForEach([DomainType.career, .academic, .creative, .fitness], id: \.self) { type in
-                        SampleDomainCard(type: type)
-                    }
-                }
+            if matchHeight {
+                Spacer(minLength: 0)
             }
         }
-        .padding(AppSpacing.md)
-        .frame(maxWidth: .infinity)
+        .padding(isCompact ? AppSpacing.md : AppSpacing.lg)
+        .frame(maxWidth: .infinity, maxHeight: matchHeight ? .infinity : nil, alignment: .top)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(colorScheme == .dark 
-                    ? AppColors.surface.opacity(0.22)
-                    : Color.white.opacity(0.95)
+                    ? AppColors.surface.opacity(0.4)
+                    : Color.white
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppRadius.lg)
+                        .stroke(colorScheme == .dark ? Color.white.opacity(0.08) : Color.clear, lineWidth: 1)
                 )
                 .shadow(
                     color: colorScheme == .dark 
-                        ? Color.black.opacity(0.4)
-                        : Color.black.opacity(0.06),
+                        ? Color.black.opacity(0.5) 
+                        : Color.black.opacity(0.08),
                     radius: 12, x: 0, y: 4
                 )
         )
     }
+    
     
     // MARK: - Helper Methods
     
@@ -504,7 +1307,9 @@ struct QuickActionButton: View {
                     .font(AppTypography.footnote)
                     .fontWeight(.medium)
                     .foregroundStyle(AppColors.textPrimary)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                 
                 if let shortcut = shortcut, shouldShowShortcut {
                     Text(shortcut)
@@ -513,18 +1318,22 @@ struct QuickActionButton: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, AppSpacing.sm)
-            .padding(.horizontal, 8)
+            .padding(.vertical, AppSpacing.md)
+            .padding(.horizontal, AppSpacing.sm)
             .background(
                 RoundedRectangle(cornerRadius: AppRadius.md)
                     .fill(colorScheme == .dark
-                        ? AppColors.surface.opacity(isHovered ? 0.4 : 0.2)
-                        : (isHovered ? Color.gray.opacity(0.12) : Color.gray.opacity(0.06))
+                        ? AppColors.surface.opacity(isHovered ? 0.6 : 0.45)
+                        : (isHovered ? Color.gray.opacity(0.15) : Color.gray.opacity(0.08))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AppRadius.md)
+                            .stroke(colorScheme == .dark ? color.opacity(0.25) : Color.clear, lineWidth: 1)
                     )
                     .shadow(
                         color: colorScheme == .dark
-                            ? Color.black.opacity(0.3)
-                            : Color.black.opacity(0.04),
+                            ? Color.black.opacity(0.4)
+                            : Color.black.opacity(0.06),
                         radius: 6, x: 0, y: 2
                     )
             )
@@ -536,7 +1345,12 @@ struct QuickActionButton: View {
                 isHovered = hovering
             }
         }
-        .help("\(title)" + (shortcut != nil && shouldShowShortcut ? " (\(shortcut!))" : ""))
+        .help(helpText)
+    }
+
+    private var helpText: String {
+        guard shouldShowShortcut, let shortcut else { return title }
+        return "\(title) (\(shortcut))"
     }
 }
 
@@ -551,18 +1365,20 @@ struct DomainMetricCard: View {
         Button {
             onTap?()
         } label: {
-            VStack(alignment: .leading, spacing: AppSpacing.sm) {
+            VStack(alignment: .leading, spacing: AppSpacing.md) {
                 // Header
-                HStack {
+                HStack(alignment: .top) {
                     Image(systemName: domain.displayIcon)
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(domain.type.accentColor)
+                        .frame(width: 20, height: 20)
                     
                     Text(domain.name)
                         .font(AppTypography.subheadline)
                         .fontWeight(.medium)
                         .foregroundStyle(AppColors.textPrimary)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                     
                     Spacer()
                     
@@ -575,6 +1391,7 @@ struct DomainMetricCard: View {
                 // Progress bar - using ProgressView for consistency
                 ProgressView(value: max(0, min(domain.progress, 1.0)))
                     .tint(domain.type.accentColor)
+                    .scaleEffect(x: 1, y: 1.4, anchor: .center)
             }
         }
         .buttonStyle(.plain)
@@ -656,9 +1473,62 @@ struct ElegantButtonStyle: ButtonStyle {
     }
 }
 
+// MARK: - Balance Toggle Button
+
+struct BalanceToggleButton: View {
+    let mode: CommandCenterView.BalanceViewMode
+    let isSelected: Bool
+    let colorScheme: ColorScheme
+    let action: () -> Void
+    
+    @State private var isHovered = false
+    
+    var body: some View {
+        Button(action: action) {
+            Text(mode.rawValue)
+                .font(AppTypography.caption)
+                .fontWeight(isSelected ? .semibold : .medium)
+                .foregroundStyle(
+                    isSelected
+                        ? AppColors.textPrimary
+                        : (isHovered ? AppColors.textPrimary.opacity(0.8) : AppColors.textSecondary)
+                )
+                .frame(width: 70, height: 28)
+                .background(
+                    Group {
+                        if isSelected {
+                            RoundedRectangle(cornerRadius: 6)
+                                .fill(colorScheme == .dark
+                                    ? Color.white.opacity(0.15)
+                                    : Color.white
+                                )
+                                .shadow(
+                                    color: Color.black.opacity(colorScheme == .dark ? 0.3 : 0.08),
+                                    radius: 4, x: 0, y: 2
+                                )
+                        } else if isHovered {
+                            RoundedRectangle(cornerRadius: 6)
+                                .fill(colorScheme == .dark
+                                    ? Color.white.opacity(0.06)
+                                    : Color.black.opacity(0.04)
+                                )
+                        }
+                    }
+                )
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            withAnimation(.easeOut(duration: 0.15)) {
+                isHovered = hovering
+            }
+        }
+    }
+}
+
 // MARK: - Preview
 
 #Preview {
     CommandCenterView()
         .previewWithSampleData()
+        .environmentObject(AppTourManager())
 }

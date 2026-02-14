@@ -119,7 +119,7 @@ struct ContentView: View {
     
     private var headerSection: some View {
         VStack(spacing: 8) {
-            Text("PolymathOS")
+            Text("Polymath")
                 .font(.system(size: 42, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
             

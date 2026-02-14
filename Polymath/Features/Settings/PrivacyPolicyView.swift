@@ -21,7 +21,7 @@ struct PrivacyPolicyView: View {
                         title: "Overview",
                         icon: "shield.fill",
                         content: """
-                        PolymathOS is designed with your privacy as a top priority. We believe your personal data should remain personal. This policy explains how we handle your information.
+                        Polymath - LifeOS is designed to keep your data private. We do not run our own servers, and we do not sell or share your data.
                         """
                     )
                     
@@ -30,11 +30,11 @@ struct PrivacyPolicyView: View {
                         title: "Data We Collect",
                         icon: "doc.text.fill",
                         content: """
-                        **Personal Information:** When you sign in with Apple, we receive your Apple ID, name (if provided), and email (if provided). This is used solely to identify your account for syncing.
-                        
-                        **Your Content:** Tasks, habits, projects, and other data you create are stored locally on your device and optionally synced to your personal iCloud account.
-                        
-                        **Analytics:** We do not collect any analytics, usage data, or behavioral information.
+                        **Your Content:** Tasks, habits, projects, and other data you create in the app.
+
+                        **No Account Required:** The app does not require a separate account or login.
+
+                        **Analytics:** We do not collect analytics, usage data, or behavioral information.
                         """
                     )
                     
@@ -45,7 +45,7 @@ struct PrivacyPolicyView: View {
                         content: """
                         **On Your Device:** All your data is stored locally using Apple's SwiftData framework.
                         
-                        **In Your iCloud:** If you enable sync, your data is stored in your personal iCloud account using CloudKit. We do not have access to your iCloud data.
+                        **In Your iCloud (Optional):** If you enable sync, your data is stored in your personal iCloud account using CloudKit. We do not have access to your iCloud data.
                         
                         **We Do Not Have Servers:** We don't operate backend servers. Your data never touches our infrastructure.
                         """
@@ -58,20 +58,20 @@ struct PrivacyPolicyView: View {
                         content: """
                         We do not sell, share, or provide your data to any third parties. Period.
                         
-                        The only third-party service involved is Apple's iCloud/CloudKit for optional sync, which is governed by Apple's privacy policy.
+                        The only service involved is Apple's iCloud/CloudKit, governed by Apple's privacy policy.
                         """
                     )
                     
                     // Your Rights
                     policySection(
-                        title: "Your Rights",
+                        title: "Data Retention and Deletion",
                         icon: "hand.raised.fill",
                         content: """
                         **Export:** You can export all your data at any time from Settings → Data Management.
-                        
-                        **Delete:** You can delete your account and all associated data from Settings → Account.
-                        
-                        **Control:** You control whether sync is enabled or disabled.
+
+                        **Delete:** You can delete items directly in the app and clear local data from Settings.
+
+                        **Sync Behavior:** If iCloud sync is enabled, deletions sync across your devices.
                         """
                     )
                     
@@ -80,7 +80,7 @@ struct PrivacyPolicyView: View {
                         title: "Calendar Access",
                         icon: "calendar",
                         content: """
-                        If you enable Calendar integration, we request access to your device's calendar to sync tasks. This data is processed locally and synced only to your iCloud. We never see your calendar events.
+                        If you enable Calendar integration, we request access to your device's calendar to sync tasks. This data is processed locally and, if iCloud sync is enabled, may be synced via your iCloud. We never see your calendar events.
                         """
                     )
                     
@@ -129,4 +129,3 @@ struct PrivacyPolicyView: View {
 #Preview {
     PrivacyPolicyView()
 }
-

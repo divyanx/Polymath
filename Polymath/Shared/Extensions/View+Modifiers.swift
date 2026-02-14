@@ -52,6 +52,54 @@ struct AdaptiveCardBackground: ViewModifier {
     }
 }
 
+struct ElevatedCardBackground: ViewModifier {
+    var cornerRadius: CGFloat = AppRadius.lg
+    var accent: Color? = nil
+    @Environment(\.colorScheme) private var colorScheme
+    
+    func body(content: Content) -> some View {
+        content
+            .background(
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .fill(cardFill)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: cornerRadius)
+                            .fill(highlightGradient)
+                    )
+                    .shadow(
+                        color: colorScheme == .dark ? Color.black.opacity(0.35) : Color.black.opacity(0.08),
+                        radius: colorScheme == .dark ? 14 : 10,
+                        x: 0,
+                        y: colorScheme == .dark ? 8 : 4
+                    )
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .stroke(borderColor, lineWidth: 1)
+            )
+    }
+    
+    private var cardFill: Color {
+        colorScheme == .dark ? AppColors.surface.opacity(0.48) : Color.white
+    }
+    
+    private var borderColor: Color {
+        colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06)
+    }
+    
+    private var highlightGradient: LinearGradient {
+        let highlight = (accent ?? Color.white)
+        return LinearGradient(
+            colors: [
+                highlight.opacity(colorScheme == .dark ? 0.12 : 0.08),
+                Color.clear
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+}
+
 struct GlowEffect: ViewModifier {
     let color: Color
     var radius: CGFloat = 12
@@ -98,6 +146,10 @@ extension View {
     
     func adaptiveCard(cornerRadius: CGFloat = AppRadius.lg, opacity: Double = 1.0) -> some View {
         modifier(AdaptiveCardBackground(cornerRadius: cornerRadius, opacity: opacity))
+    }
+    
+    func elevatedCard(cornerRadius: CGFloat = AppRadius.lg, accent: Color? = nil) -> some View {
+        modifier(ElevatedCardBackground(cornerRadius: cornerRadius, accent: accent))
     }
     
     func glow(_ color: Color, radius: CGFloat = 12) -> some View {
@@ -196,4 +248,3 @@ struct AccessibleBackgroundModifier<S: ShapeStyle>: ViewModifier {
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(AppColors.background)
 }
-

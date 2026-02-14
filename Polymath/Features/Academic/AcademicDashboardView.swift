@@ -213,7 +213,7 @@ struct AcademicDashboardView: View {
     // MARK: - Upcoming Assignments
     
     private var upcomingAssignmentsSection: some View {
-        let upcomingAssignments = courses.flatMap { $0.assignments }
+        let upcomingAssignments = courses.flatMap { $0.assignments ?? [] }
             .filter { !$0.isCompleted && $0.dueDate != nil }
             .sorted { ($0.dueDate ?? .distantFuture) < ($1.dueDate ?? .distantFuture) }
             .prefix(5)
@@ -643,19 +643,19 @@ struct CourseDetailSheet: View {
                 
                 Spacer()
                 
-                Text("\(course.assignments.count) total")
+                Text("\((course.assignments ?? []).count) total")
                     .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textTertiary)
             }
             
-            if course.assignments.isEmpty {
+            if (course.assignments ?? []).isEmpty {
                 Text("No assignments yet")
                     .font(AppTypography.footnote)
                     .foregroundStyle(AppColors.textTertiary)
                     .padding(.vertical, AppSpacing.md)
             } else {
                 LazyVStack(spacing: AppSpacing.sm) {
-                    ForEach(course.assignments.sorted { ($0.dueDate ?? .distantFuture) < ($1.dueDate ?? .distantFuture) }) { assignment in
+                    ForEach((course.assignments ?? []).sorted { ($0.dueDate ?? .distantFuture) < ($1.dueDate ?? .distantFuture) }) { assignment in
                         CourseAssignmentRow(assignment: assignment)
                     }
                 }

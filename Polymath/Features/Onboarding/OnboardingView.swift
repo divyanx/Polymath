@@ -101,7 +101,7 @@ struct OnboardingView: View {
                     .font(.system(size: 18))
                     .foregroundStyle(AppColors.textSecondary)
                 
-                Text("PolymathOS")
+                Text("Polymath")
                     .font(.system(size: 36, weight: .bold))
                     .foregroundStyle(AppColors.textPrimary)
                 

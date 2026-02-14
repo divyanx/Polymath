@@ -68,24 +68,24 @@ final class HapticsManager {
             
             // Handle engine reset - restart it
             hapticEngine?.resetHandler = { [weak self] in
-                print("Haptic engine reset requested")
+                DebugLog.log("Haptic engine reset requested")
                 do {
                     try self?.hapticEngine?.start()
-                    print("Haptic engine restarted successfully")
+                    DebugLog.log("Haptic engine restarted successfully")
                 } catch {
-                    print("Failed to restart haptic engine: \(error)")
+                    DebugLog.log("Failed to restart haptic engine: \(error)")
                 }
             }
             
             // Handle engine stopped - mark for restart on next use
-            hapticEngine?.stoppedHandler = { [weak self] reason in
-                print("Haptic engine stopped: \(reason)")
+            hapticEngine?.stoppedHandler = { reason in
+                DebugLog.log("Haptic engine stopped: \(reason)")
                 // Engine will be restarted on next haptic play
             }
             
             try hapticEngine?.start()
         } catch {
-            print("Failed to create haptic engine: \(error)")
+            DebugLog.log("Failed to create haptic engine: \(error)")
             supportsHaptics = false
         }
     }
@@ -271,8 +271,9 @@ final class HapticsManager {
     /// Double pulse for habit completion (async to avoid blocking)
     private func playDoublePulse() {
         guard supportsHaptics, let engine = hapticEngine else { return }
+        guard UIApplication.shared.applicationState == .active else { return }
         
-        Task.detached(priority: .userInitiated) {
+        Task { @MainActor in
             do {
                 try engine.start()
                 let pattern = try CHHapticPattern(events: [
@@ -297,8 +298,9 @@ final class HapticsManager {
     /// Triple pulse for streak celebration (async to avoid blocking)
     private func playTriplePulse() {
         guard supportsHaptics, let engine = hapticEngine else { return }
+        guard UIApplication.shared.applicationState == .active else { return }
         
-        Task.detached(priority: .userInitiated) {
+        Task { @MainActor in
             do {
                 try engine.start()
                 let pattern = try CHHapticPattern(events: [
@@ -327,8 +329,9 @@ final class HapticsManager {
     /// Celebration pattern for timer complete (async to avoid blocking)
     private func playCelebration() {
         guard supportsHaptics, let engine = hapticEngine else { return }
+        guard UIApplication.shared.applicationState == .active else { return }
         
-        Task.detached(priority: .userInitiated) {
+        Task { @MainActor in
             do {
                 try engine.start()
                 let pattern = try CHHapticPattern(events: [
@@ -357,8 +360,9 @@ final class HapticsManager {
     /// Epic level up celebration pattern (async to avoid blocking)
     private func playLevelUpCelebration() {
         guard supportsHaptics, let engine = hapticEngine else { return }
+        guard UIApplication.shared.applicationState == .active else { return }
         
-        Task.detached(priority: .userInitiated) {
+        Task { @MainActor in
             do {
                 try engine.start()
                 var events: [CHHapticEvent] = []
@@ -493,4 +497,3 @@ extension ButtonStyle where Self == HapticButtonStyle {
         HapticButtonStyle(hapticType: type)
     }
 }
-

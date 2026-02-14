@@ -48,8 +48,6 @@ class TimeBlockManager: ObservableObject {
     
     func refreshTasks() {
         let calendar = Calendar.current
-        let startOfDay = calendar.startOfDay(for: selectedDate)
-        let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay)!
         
         // Fetch tasks for selected date
         let descriptor = FetchDescriptor<ProjectTask>(
@@ -80,7 +78,7 @@ class TimeBlockManager: ObservableObject {
                 )
             }
         } catch {
-            print("Error fetching tasks: \(error)")
+            DebugLog.log("Error fetching tasks: \(error)")
         }
     }
     
@@ -294,4 +292,3 @@ class TimeBlockManager: ObservableObject {
         }
     }
 }
-

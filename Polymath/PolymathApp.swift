@@ -2,13 +2,22 @@ import SwiftUI
 import SwiftData
 #if os(iOS)
 import UIKit
+import UserNotifications
 #elseif os(macOS)
 import AppKit
 #endif
 
 @main
 struct PolymathApp: App {
+#if os(iOS)
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+#endif
+    @StateObject private var tourManager = AppTourManager()
     let modelContainer: ModelContainer
+    let containerInitWarning: String?
+    #if os(iOS)
+    private let notificationDelegate = AppNotificationDelegate()
+    #endif
     
     // Set to true for development with sample data
     private static let useDevelopmentData = false
@@ -16,62 +25,74 @@ struct PolymathApp: App {
     private static let useScreenshotData = false
     // Toggle to nuke the existing local store and re-seed sample/screenshot data
     static let resetSampleDataOnLaunch = false
+    private static let allowSampleDataInBuild: Bool = {
+        #if DEBUG
+        return true
+        #else
+        return false
+        #endif
+    }()
     
-    // CloudKit is automatically disabled in Debug builds (to avoid lag)
-    // and enabled in Release builds (for production)
-    // Make sure to configure CloudKit in Xcode before Release:
+    // CloudKit on for release (iCloud-only sync). Keep debug off to avoid simulator lag:
     // Target → Signing & Capabilities → + iCloud → Check CloudKit → Add Container
-    #if DEBUG
-    private static let enableCloudKitSync = false
-    #else
-    private static let enableCloudKitSync = true
-    #endif
+    private static let enableCloudKitSync: Bool = {
+        #if targetEnvironment(simulator)
+        return false
+        #else
+        #if DEBUG
+        return true
+        #else
+        return true
+        #endif
+        #endif
+    }()
     
+    @MainActor
     init() {
-        do {
-            let schema = Schema([
-                Vision.self,
-                Domain.self,
-                Project.self,
-                Habit.self,
-                HabitCompletion.self,
-                ProjectTask.self,
-                Course.self,
-                Assignment.self,
-                Workout.self,
-                Exercise.self,
-                ExerciseSet.self,
-                WeightEntry.self,
-                CreativeWork.self,
-                CreativeMilestone.self,
-                DomainMetricEntry.self
-            ])
-            
-            let modelConfiguration = ModelConfiguration(
-                schema: schema,
-                isStoredInMemoryOnly: false,
-                cloudKitDatabase: Self.enableCloudKitSync ? .automatic : .none
-            )
-            
-            modelContainer = try ModelContainer(
-                for: schema,
-                configurations: [modelConfiguration]
-            )
-            // Sample data population handled in ThemedRootView.task{}
-        } catch {
-            fatalError("Could not initialize ModelContainer: \(error)")
-        }
+        #if os(iOS)
+        UNUserNotificationCenter.current().delegate = notificationDelegate
+        #endif
+        let schema = Schema([
+            Vision.self,
+            Domain.self,
+            Project.self,
+            Habit.self,
+            HabitCompletion.self,
+            ProjectTask.self,
+            Course.self,
+            Assignment.self,
+            Workout.self,
+            Exercise.self,
+            ExerciseSet.self,
+            WeightEntry.self,
+            CreativeWork.self,
+            CreativeMilestone.self,
+            DomainMetricEntry.self
+        ])
+
+        let result = ModelContainerFactory.make(
+            schema: schema,
+            enableCloudKit: Self.enableCloudKitSync
+        )
+        modelContainer = result.container
+        containerInitWarning = result.didFallback
+            ? "We had trouble opening your local data store. The app is running in a temporary mode; please restart to recover."
+            : nil
+        // Sample data population handled in ThemedRootView.task{}
     }
 
     var body: some Scene {
         WindowGroup {
             ThemedRootView(
                 container: modelContainer,
-                useDevelopmentData: Self.useDevelopmentData || Self.useScreenshotData
+                useDevelopmentData: Self.allowSampleDataInBuild
+                    && (Self.useDevelopmentData || Self.useScreenshotData),
+                containerInitWarning: containerInitWarning
             )
             #if os(macOS)
             .frame(minWidth: 1000, minHeight: 700)
             #endif
+            .environmentObject(tourManager)
         }
         .modelContainer(modelContainer)
         #if os(macOS)
@@ -82,13 +103,24 @@ struct PolymathApp: App {
         #if os(macOS)
         Settings {
             SettingsView()
+                .environmentObject(tourManager)
         }
         .modelContainer(modelContainer)
+        
+        // Menu Bar Extra - shows mini dashboard in system menu bar
+        MenuBarExtra {
+            MenuBarView()
+                .modelContainer(modelContainer)
+        } label: {
+            MenuBarLabel()
+        }
+        .menuBarExtraStyle(.window)
         #endif
     }
     
     @MainActor
     static func populateSampleDataIfNeeded(container: ModelContainer) {
+        guard allowSampleDataInBuild else { return }
         let context = container.mainContext
         
         // Check if data already exists
@@ -97,13 +129,13 @@ struct PolymathApp: App {
         
         // Only populate if empty
         guard existingDomains.isEmpty else {
-            print("📊 Sample data already exists (\(existingDomains.count) domains)")
+            DebugLog.log("📊 Sample data already exists (\(existingDomains.count) domains)")
             // Refresh stale task dates
             refreshStaleTasks(context: context)
             return
         }
 
-        print("🌱 Populating sample data for development...")
+        DebugLog.log("🌱 Populating sample data for development...")
 
         do {
             if useScreenshotData {
@@ -111,9 +143,9 @@ struct PolymathApp: App {
             } else {
                 try SampleDataProvider.shared.populate(context: context)
             }
-            print("✅ Sample data created successfully!")
+            DebugLog.log("✅ Sample data created successfully!")
         } catch {
-            print("❌ Failed to create sample data: \(error)")
+            DebugLog.log("❌ Failed to create sample data: \(error)")
         }
     }
     
@@ -122,7 +154,6 @@ struct PolymathApp: App {
     private static func refreshStaleTasks(context: ModelContext) {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
-        let yesterday = calendar.date(byAdding: .day, value: -1, to: today)!
         
         // Find tasks with scheduled dates in the past
         let descriptor = FetchDescriptor<ProjectTask>(
@@ -159,7 +190,7 @@ struct PolymathApp: App {
         
         if updatedCount > 0 {
             try? context.save()
-            print("📅 Updated \(updatedCount) stale tasks to today")
+            DebugLog.log("📅 Updated \(updatedCount) stale tasks to today")
         }
     }
 }
@@ -169,9 +200,11 @@ struct PolymathApp: App {
 struct ThemedRootView: View {
     let container: ModelContainer
     let useDevelopmentData: Bool
+    let containerInitWarning: String?
     
     @AppStorage("appTheme") private var appTheme = 0 // 0: System, 1: Light, 2: Dark
     @State private var hasInitializedData = false
+    @State private var showContainerWarning = false
     
     var body: some View {
         RootView()
@@ -187,9 +220,23 @@ struct ThemedRootView: View {
                     PolymathApp.populateSampleDataIfNeeded(container: container)
                 }
                 applyAppearanceOverride()
+                if containerInitWarning != nil {
+                    showContainerWarning = true
+                }
+                
+                // Wire up Watch connectivity
+                #if os(iOS)
+                PhoneSessionManager.shared.configure(modelContext: container.mainContext)
+                PhoneSessionManager.shared.syncToWatch()
+                #endif
             }
-            .onChange(of: appTheme) { _ in
+            .onChange(of: appTheme) { _, _ in
                 applyAppearanceOverride()
+            }
+            .alert("Storage Recovery Mode", isPresented: $showContainerWarning) {
+                Button("OK", role: .cancel) { }
+            } message: {
+                Text(containerInitWarning ?? "")
             }
     }
     
@@ -230,6 +277,7 @@ extension PolymathApp {
     /// Only runs when `useDevelopmentData` is true.
     @MainActor
     static func resetSampleData(container: ModelContainer) {
+        guard allowSampleDataInBuild else { return }
         let context = container.mainContext
         
         func deleteAll<T: PersistentModel>(_ type: T.Type) {
@@ -257,6 +305,6 @@ extension PolymathApp {
         deleteAll(DomainMetricEntry.self)
         
         try? context.save()
-        print("♻️ Reset local store for sample data")
+        DebugLog.log("♻️ Reset local store for sample data")
     }
 }

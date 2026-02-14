@@ -7,6 +7,8 @@ struct ProjectDetailView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
     @Query private var allTasks: [ProjectTask]
+    @StateObject private var focusManager = FocusSessionManager.shared
+    @State private var showFocusSession = false
     
     @State private var showAddTask = false
     @State private var showAddHabit = false
@@ -24,6 +26,9 @@ struct ProjectDetailView: View {
 
     private func toggleTaskCompletion(_ task: ProjectTask) {
         task.isCompleted.toggle()
+        if task.isCompleted {
+            task.isInActiveStack = false
+        }
         task.completedAt = task.isCompleted ? Date() : nil
         try? modelContext.save()
         HapticsManager.shared.play(task.isCompleted ? .taskComplete : .selection)
@@ -31,7 +36,7 @@ struct ProjectDetailView: View {
 
     private func toggleHabitCompletion(_ habit: Habit) {
         let calendar = Calendar.current
-        if let completion = habit.completions.first(where: { calendar.isDateInToday($0.completedAt) }) {
+        if let completion = (habit.completions ?? []).first(where: { calendar.isDateInToday($0.completedAt) }) {
             modelContext.delete(completion)
             habit.currentStreak = max(0, habit.currentStreak - 1)
         } else {
@@ -44,6 +49,7 @@ struct ProjectDetailView: View {
             }
         }
         try? modelContext.save()
+        WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
         HapticsManager.shared.play(.selection)
     }
     
@@ -81,6 +87,9 @@ struct ProjectDetailView: View {
         }
         .sheet(item: $selectedTaskItem) { item in
             SimpleTaskEditSheet(task: item.task, selectedDate: item.task.scheduledDate ?? Date())
+        }
+        .sheet(isPresented: $showFocusSession) {
+            FocusSessionView(manager: focusManager)
         }
         .confirmationDialog(
             "Delete Task?",
@@ -147,7 +156,7 @@ struct ProjectDetailView: View {
                     
                     HStack(spacing: AppSpacing.sm) {
                         miniPill(icon: "checkmark.circle", text: "\(Int(project.progress * 100))%")
-                        miniPill(icon: "list.clipboard", text: "\(project.tasks.count) tasks")
+                        miniPill(icon: "list.clipboard", text: "\((project.tasks?.count ?? 0)) tasks")
                         if let domain = project.domain {
                         miniPill(icon: domain.displayIcon, text: domain.name)
                         }
@@ -169,15 +178,7 @@ struct ProjectDetailView: View {
             }
         }
         .padding()
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.3) : Color.white)
-                .overlay(
-                    RoundedRectangle(cornerRadius: AppRadius.lg)
-                        .stroke(accentColor.opacity(0.15), lineWidth: 1)
-                )
-                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
-        )
+        .elevatedCard(cornerRadius: AppRadius.lg, accent: accentColor)
     }
     
     private var tasksSection: some View {
@@ -207,11 +208,19 @@ struct ProjectDetailView: View {
                         TaskRow(
                             task: task,
                             accentColor: accentColor,
-                            onToggleCompletion: { toggleTaskCompletion(task) }
-                        )
-                            .onTapGesture {
+                            isFocusActive: focusManager.isActive && focusManager.activeTaskID == task.id,
+                            showOriginTag: false,
+                            onToggleCompletion: { toggleTaskCompletion(task) },
+                            onTap: {
                                 selectedTaskItem = SelectedTaskItem(task: task)
+                            },
+                            onStartFocus: task.isCompleted ? nil : {
+                                focusManager.setActiveTask(task, modelContext: modelContext)
+                                focusManager.sessionType = .focus
+                                focusManager.previewDuration(minutes: FocusDurationDefaults.minutes(for: .focus))
+                                showFocusSession = true
                             }
+                        )
                             .contextMenu {
                                 Button(role: .destructive) {
                                     taskToDelete = task
@@ -257,13 +266,13 @@ struct ProjectDetailView: View {
                 .controlSize(.small)
             }
             
-            if project.habits.isEmpty {
+            if (project.habits ?? []).isEmpty {
                 Text("No habits linked to this project.")
                     .foregroundStyle(AppColors.textSecondary)
                     .padding(.vertical, AppSpacing.sm)
             } else {
                 LazyVStack(spacing: AppSpacing.sm) {
-                    ForEach(project.habits) { habit in
+                    ForEach(project.habits ?? []) { habit in
                         HabitRow(
                             habit: habit,
                             accentColor: accentColor,

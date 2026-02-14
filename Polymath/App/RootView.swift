@@ -1,13 +1,20 @@
 import SwiftUI
 import SwiftData
+import CoreData
 #if os(iOS)
 import UIKit
 #endif
 
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
+    @EnvironmentObject private var tourManager: AppTourManager
     @AppStorage("selectedTab") private var selectedTabRaw: String = AppTab.commandCenter.rawValue
+    @State private var selectedTabState: AppTab = .commandCenter
     @State private var showOnboarding = false
+    @State private var sidebarSelection: SidebarSelection?
+#if os(iOS)
+    @Environment(\.scenePhase) private var scenePhase
+#endif
 #if os(iOS)
     @State private var didSetMinWindowSize = false
 #endif
@@ -27,14 +34,65 @@ struct RootView: View {
             }
             
         }
+        .coordinateSpace(name: AppTourSpace.name)
         .onAppear {
+            selectedTabState = AppTab(rawValue: selectedTabRaw) ?? .commandCenter
             checkFirstLaunch()
+#if os(iOS) || os(macOS)
+            NotificationService.shared.registerDefaults()
+            NotificationCoordinator.shared.setContext(modelContext)
+            NotificationCoordinator.shared.rescheduleAll(debounce: true)
+            WidgetDataStore.registerDefaults()
+            WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
+#endif
+#if os(iOS)
+            if SyncManager.isCloudKitEnabled {
+                RemoteNotificationRegistrar.registerIfNeeded()
+            }
+#endif
+#if os(iOS)
+            FocusSessionManager.shared.processLiveActivityStateIfNeeded()
+#endif
 #if os(iOS)
             applyMinimumWindowSizeIfNeeded()
 #endif
         }
+#if os(iOS)
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                FocusSessionManager.shared.processLiveActivityStateIfNeeded()
+            }
+        }
+#endif
+        .onChange(of: showOnboarding) { _, isPresented in
+            if isPresented == false {
+                tourManager.startIfNeeded()
+            }
+        }
+        .onChange(of: tourManager.isActive) { _, isActive in
+            guard isActive, let step = tourManager.currentStep else { return }
+            selectedTabState = step.tab
+            selectedTabRaw = step.tab.rawValue
+        }
+        .onChange(of: tourManager.currentIndex) { _, _ in
+            guard tourManager.isActive, let step = tourManager.currentStep else { return }
+            selectedTabState = step.tab
+            selectedTabRaw = step.tab.rawValue
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave, object: modelContext)) { _ in
+            NotificationCoordinator.shared.rescheduleAll(debounce: true)
+            WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
+        }
+        .onChange(of: selectedTabRaw) { _, newValue in
+            if let tab = AppTab(rawValue: newValue), tab != selectedTabState {
+                selectedTabState = tab
+            }
+        }
         .sheet(isPresented: $showOnboarding) {
             OnboardingView(isPresented: $showOnboarding)
+        }
+        .overlayPreferenceValue(TourAnchorKey.self) { anchors in
+            TourOverlay(manager: tourManager, anchors: anchors)
         }
     }
     
@@ -77,7 +135,7 @@ struct RootView: View {
     // MARK: - iPad Layout (Sidebar + Tab Bar hybrid)
     private var iPadLayout: some View {
         NavigationSplitView {
-            SidebarView(selectedTab: selectedTabBinding)
+            SidebarView(selectedTab: selectedTabBinding, selection: $sidebarSelection)
                 .navigationSplitViewColumnWidth(min: 260, ideal: 280, max: 320)
         } detail: {
             detailView
@@ -88,7 +146,7 @@ struct RootView: View {
     // MARK: - macOS Layout (Native Sidebar)
     private var macOSLayout: some View {
         NavigationSplitView {
-            SidebarView(selectedTab: selectedTabBinding)
+            SidebarView(selectedTab: selectedTabBinding, selection: $sidebarSelection)
                 .navigationSplitViewColumnWidth(min: 260, ideal: 280, max: 320)
         } detail: {
             // Mirror iPad behavior so selected tab drives the detail view
@@ -104,29 +162,52 @@ struct RootView: View {
     
     @ViewBuilder
     private var detailView: some View {
-        switch selectedTab {
-        case .commandCenter:
-            CommandCenterView()
-        case .domains:
-            DomainListView()
-        case .today:
-            TodayView()
-        case .tools:
-            ToolsView()
-        case .settings:
-            SettingsView()
+        let selection = sidebarSelection ?? .tab(selectedTab)
+        switch selection {
+        case .tab(let tab):
+            switch tab {
+            case .commandCenter:
+                CommandCenterView()
+            case .domains:
+                DomainListView()
+            case .today:
+                TodayView()
+            case .tools:
+                ToolsView()
+            case .settings:
+                SettingsView()
+            }
+        case .domain(let id):
+            if let domain = fetchDomain(id: id) {
+                DomainDetailView(domain: domain)
+            } else {
+                Text("Domain not found")
+            }
+        case .analytics:
+            AnalyticsView()
         }
+    }
+
+    private func fetchDomain(id: UUID) -> Domain? {
+        var descriptor = FetchDescriptor<Domain>(
+            predicate: #Predicate { $0.id == id }
+        )
+        descriptor.fetchLimit = 1
+        return (try? modelContext.fetch(descriptor))?.first
     }
     
     private var selectedTabBinding: Binding<AppTab> {
         Binding(
-            get: { AppTab(rawValue: selectedTabRaw) ?? .commandCenter },
-            set: { newValue in selectedTabRaw = newValue.rawValue }
+            get: { selectedTabState },
+            set: { newValue in
+                selectedTabState = newValue
+                selectedTabRaw = newValue.rawValue
+            }
         )
     }
     
     private var selectedTab: AppTab {
-        AppTab(rawValue: selectedTabRaw) ?? .commandCenter
+        selectedTabState
     }
     
     private func checkFirstLaunch() {
@@ -182,28 +263,45 @@ enum AppTab: String, CaseIterable {
 #Preview {
     RootView()
         .modelContainer(for: [Vision.self, Domain.self, Project.self, Habit.self, ProjectTask.self], inMemory: true)
+        .environmentObject(AppTourManager())
 }
 
 // MARK: - Tools View (Productivity utilities)
 
 struct ToolsView: View {
     @Environment(\.colorScheme) private var colorScheme
-    @StateObject private var focusManager = FocusSessionManager()
+    @EnvironmentObject private var tourManager: AppTourManager
+    @StateObject private var focusManager = FocusSessionManager.shared
     @State private var showFocusSession = false
     @State private var showQuickEntry = false
     @State private var showGoalReview = false
     
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: AppSpacing.lg) {
-                    toolsHeader
-                    toolsGrid
+            ScrollViewReader { scrollProxy in
+                ScrollView {
+                    VStack(spacing: AppSpacing.lg) {
+                        toolsHeader
+                        toolsGrid
+                    }
+                    .padding(AppSpacing.lg)
                 }
-                .padding(AppSpacing.lg)
+                .background(AppColors.background)
+                .navigationTitle("Tools")
+                .onAppear {
+                    if tourManager.isActive {
+                        scrollToTourStep(using: scrollProxy)
+                    }
+                }
+                .onChange(of: tourManager.currentIndex) { _, _ in
+                    scrollToTourStep(using: scrollProxy)
+                }
+                .onChange(of: tourManager.isActive) { _, isActive in
+                    if isActive {
+                        scrollToTourStep(using: scrollProxy)
+                    }
+                }
             }
-            .background(AppColors.background)
-            .navigationTitle("Tools")
         }
         .sheet(isPresented: $showFocusSession) {
             FocusSessionView(manager: focusManager)
@@ -237,6 +335,8 @@ struct ToolsView: View {
                 icon: "brain.head.profile",
                 color: AppColors.careerAccent
             ) { showFocusSession = true }
+            .tourAnchor(AppTourAnchors.toolsFocus)
+            .id(AppTourAnchors.toolsFocus)
             
             ToolCard(
                 title: "Quick Entry",
@@ -251,6 +351,15 @@ struct ToolsView: View {
                 icon: "target",
                 color: AppColors.masteryAccent
             ) { showGoalReview = true }
+        }
+    }
+
+    private func scrollToTourStep(using proxy: ScrollViewProxy) {
+        guard tourManager.isActive, let step = tourManager.currentStep, step.tab == .tools else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                proxy.scrollTo(step.anchorID, anchor: .center)
+            }
         }
     }
 }
@@ -279,14 +388,17 @@ private struct ToolCard: View {
                 Text(title)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(AppColors.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.9)
                 
                 Text(subtitle)
                     .font(AppTypography.caption)
                     .foregroundStyle(AppColors.textSecondary)
                     .lineLimit(2)
+                    .frame(minHeight: 34, alignment: .topLeading)
             }
             .padding(AppSpacing.md)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 156, maxHeight: 156, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: AppRadius.lg)
                     .fill(colorScheme == .dark ? AppColors.surface.opacity(0.22) : Color.white)

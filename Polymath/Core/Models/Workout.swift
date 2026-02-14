@@ -4,21 +4,21 @@ import SwiftUI
 
 @Model
 final class Workout {
-    var id: UUID
-    var name: String
-    var typeRaw: String
-    var date: Date
-    var durationMinutes: Int
+    var id: UUID = UUID()
+    var name: String = WorkoutType.strength.rawValue
+    var typeRaw: String = WorkoutType.strength.rawValue
+    var date: Date = Date()
+    var durationMinutes: Int = 60
     var caloriesBurned: Int?
-    var notes: String
-    var rating: Int // 1-5 stars
-    var createdAt: Date
+    var notes: String = ""
+    var rating: Int = 3 // 1-5 stars
+    var createdAt: Date = Date()
     
     // Relationship
     var domain: Domain?
     
     @Relationship(deleteRule: .cascade, inverse: \Exercise.workout)
-    var exercises: [Exercise] = []
+    var exercises: [Exercise]?
     
     init(
         name: String = "",
@@ -54,8 +54,9 @@ final class Workout {
     }
     
     var totalVolume: Double {
-        exercises.reduce(0) { total, exercise in
-            total + exercise.sets.reduce(0) { $0 + ($1.weight * Double($1.reps)) }
+        let exerciseList = exercises ?? []
+        return exerciseList.reduce(0) { total, exercise in
+            total + (exercise.sets ?? []).reduce(0) { $0 + ($1.weight * Double($1.reps)) }
         }
     }
 }
@@ -108,18 +109,18 @@ enum WorkoutType: String, CaseIterable, Codable {
 
 @Model
 final class Exercise {
-    var id: UUID
-    var name: String
-    var muscleGroupRaw: String
-    var notes: String
-    var order: Int
-    var createdAt: Date
+    var id: UUID = UUID()
+    var name: String = ""
+    var muscleGroupRaw: String = MuscleGroup.other.rawValue
+    var notes: String = ""
+    var order: Int = 0
+    var createdAt: Date = Date()
     
     // Relationship
     var workout: Workout?
     
     @Relationship(deleteRule: .cascade, inverse: \ExerciseSet.exercise)
-    var sets: [ExerciseSet] = []
+    var sets: [ExerciseSet]?
     
     init(name: String, muscleGroup: MuscleGroup = .other, order: Int = 0) {
         self.id = UUID()
@@ -136,7 +137,7 @@ final class Exercise {
     }
     
     var totalVolume: Double {
-        sets.reduce(0) { $0 + ($1.weight * Double($1.reps)) }
+        (sets ?? []).reduce(0) { $0 + ($1.weight * Double($1.reps)) }
     }
 }
 
@@ -169,15 +170,15 @@ enum MuscleGroup: String, CaseIterable, Codable {
 
 @Model
 final class ExerciseSet {
-    var id: UUID
-    var setNumber: Int
-    var reps: Int
-    var weight: Double // in kg or lbs based on user preference
-    var isWarmup: Bool
-    var isDropset: Bool
+    var id: UUID = UUID()
+    var setNumber: Int = 1
+    var reps: Int = 10
+    var weight: Double = 0 // in kg or lbs based on user preference
+    var isWarmup: Bool = false
+    var isDropset: Bool = false
     var restSeconds: Int?
-    var notes: String
-    var createdAt: Date
+    var notes: String = ""
+    var createdAt: Date = Date()
     
     // Relationship
     var exercise: Exercise?
@@ -206,11 +207,11 @@ final class ExerciseSet {
 
 @Model
 final class WeightEntry {
-    var id: UUID
-    var weight: Double // in kg or lbs
-    var date: Date
-    var notes: String
-    var createdAt: Date
+    var id: UUID = UUID()
+    var weight: Double = 0 // in kg or lbs
+    var date: Date = Date()
+    var notes: String = ""
+    var createdAt: Date = Date()
     
     // Relationship
     var domain: Domain?
@@ -223,4 +224,3 @@ final class WeightEntry {
         self.createdAt = Date()
     }
 }
-

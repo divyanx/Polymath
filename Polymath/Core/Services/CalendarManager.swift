@@ -35,6 +35,43 @@ final class CalendarManager: ObservableObject {
     }
     
     // MARK: - Authorization
+
+    enum AccessLevel {
+        case full
+        case writeOnly
+        case notDetermined
+        case denied
+        case restricted
+        case unknown
+    }
+
+    var accessLevel: AccessLevel {
+        if #available(iOS 17.0, macOS 14.0, *) {
+            switch authorizationStatus {
+            case .fullAccess: return .full
+            case .writeOnly: return .writeOnly
+            case .notDetermined: return .notDetermined
+            case .denied: return .denied
+            case .restricted: return .restricted
+            @unknown default: return .unknown
+            }
+        } else {
+            switch authorizationStatus {
+            case .notDetermined: return .notDetermined
+            case .denied: return .denied
+            case .restricted: return .restricted
+            default: return .full
+            }
+        }
+    }
+
+    var hasReadAccess: Bool {
+        accessLevel == .full
+    }
+
+    var hasWriteAccess: Bool {
+        accessLevel == .full || accessLevel == .writeOnly
+    }
     
     func checkAuthorizationStatus() {
         #if os(iOS)
@@ -47,7 +84,7 @@ final class CalendarManager: ObservableObject {
         authorizationStatus = EKEventStore.authorizationStatus(for: .event)
         #endif
         
-        if authorizationStatus == .fullAccess || authorizationStatus == .authorized {
+        if hasReadAccess {
             loadCalendars()
         }
     }
@@ -58,14 +95,14 @@ final class CalendarManager: ObservableObject {
             if #available(iOS 17.0, *) {
                 let granted = try await eventStore.requestFullAccessToEvents()
                 await MainActor.run {
-                    authorizationStatus = granted ? .authorized : .denied
+                    authorizationStatus = EKEventStore.authorizationStatus(for: .event)
                     if granted { loadCalendars() }
                 }
                 return granted
             } else {
                 let granted = try await eventStore.requestAccess(to: .event)
                 await MainActor.run {
-                    authorizationStatus = granted ? .authorized : .denied
+                    authorizationStatus = EKEventStore.authorizationStatus(for: .event)
                     if granted { loadCalendars() }
                 }
                 return granted
@@ -73,7 +110,7 @@ final class CalendarManager: ObservableObject {
             #elseif os(macOS)
             let granted = try await eventStore.requestFullAccessToEvents()
             await MainActor.run {
-                authorizationStatus = granted ? .authorized : .denied
+                authorizationStatus = EKEventStore.authorizationStatus(for: .event)
                 if granted { loadCalendars() }
             }
             return granted
@@ -117,7 +154,7 @@ final class CalendarManager: ObservableObject {
     // MARK: - Export Task to Calendar
     
     func exportTask(_ task: ProjectTask) async throws {
-        guard authorizationStatus == .authorized else {
+        guard hasWriteAccess else {
             throw CalendarError.notAuthorized
         }
         
@@ -154,7 +191,7 @@ final class CalendarManager: ObservableObject {
     // MARK: - Import Events from Calendar
     
     func fetchEvents(from startDate: Date, to endDate: Date) -> [EKEvent] {
-        guard authorizationStatus == .fullAccess || authorizationStatus == .authorized else { return [] }
+        guard hasReadAccess else { return [] }
         
         let predicate = eventStore.predicateForEvents(
             withStart: startDate,
@@ -174,8 +211,10 @@ final class CalendarManager: ObservableObject {
     
     func fetchWeekEvents() -> [EKEvent] {
         let calendar = Calendar.current
-        let startOfWeek = Date().startOfWeek
-        let endOfWeek = calendar.date(byAdding: .day, value: 7, to: startOfWeek)!
+        guard let startOfWeek = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: Date())) else {
+            return []
+        }
+        let endOfWeek = calendar.date(byAdding: .day, value: 7, to: startOfWeek) ?? startOfWeek
         return fetchEvents(from: startOfWeek, to: endOfWeek)
     }
     
@@ -200,7 +239,7 @@ final class CalendarManager: ObservableObject {
     // MARK: - Sync Operations
     
     func syncToCalendar(tasks: [ProjectTask]) async {
-        guard syncEnabled, authorizationStatus == .authorized else { return }
+        guard syncEnabled, hasWriteAccess else { return }
         
         isLoading = true
         defer { isLoading = false }
@@ -211,25 +250,25 @@ final class CalendarManager: ObservableObject {
             lastSyncDate = Date()
             lastSyncCount = scheduledTasks.count
             FeedbackManager.shared.success()
-            print("✅ Calendar sync completed: \(scheduledTasks.count) tasks exported")
+            DebugLog.log("✅ Calendar sync completed: \(scheduledTasks.count) tasks exported")
         } catch {
             self.error = .syncFailed
             FeedbackManager.shared.error()
-            print("❌ Calendar sync failed: \(error)")
+            DebugLog.log("❌ Calendar sync failed: \(error)")
         }
     }
     
     /// Sync provided tasks to calendar (called from UI with actual tasks)
     func syncTasksToCalendar(_ tasks: [ProjectTask]) async {
-        guard authorizationStatus == .authorized else {
+        guard hasWriteAccess else {
             error = .notAuthorized
-            print("❌ Calendar not authorized")
+            DebugLog.log("❌ Calendar not authorized")
             return
         }
         
         guard selectedCalendar != nil else {
             error = .noCalendarSelected
-            print("❌ No calendar selected")
+            DebugLog.log("❌ No calendar selected")
             return
         }
         
@@ -239,13 +278,13 @@ final class CalendarManager: ObservableObject {
         let tasksToSync = tasks.filter { $0.scheduledStartTime != nil && !$0.isCompleted }
         
         if tasksToSync.isEmpty {
-            print("⚠️ No scheduled tasks to sync")
+            DebugLog.log("⚠️ No scheduled tasks to sync")
             lastSyncDate = Date()
             lastSyncCount = 0
             return
         }
         
-        print("📅 Syncing \(tasksToSync.count) tasks to calendar...")
+        DebugLog.log("📅 Syncing \(tasksToSync.count) tasks to calendar...")
         
         var successCount = 0
         var failCount = 0
@@ -254,10 +293,10 @@ final class CalendarManager: ObservableObject {
             do {
                 try await exportTask(task)
                 successCount += 1
-                print("  ✅ Exported: \(task.title)")
+                DebugLog.log("  ✅ Exported: \(task.title)")
             } catch {
                 failCount += 1
-                print("  ❌ Failed: \(task.title) - \(error.localizedDescription)")
+                DebugLog.log("  ❌ Failed: \(task.title) - \(error.localizedDescription)")
             }
         }
         
@@ -266,22 +305,22 @@ final class CalendarManager: ObservableObject {
         
         if failCount == 0 {
             FeedbackManager.shared.success()
-            print("✅ Calendar sync complete: \(successCount) tasks exported")
+            DebugLog.log("✅ Calendar sync complete: \(successCount) tasks exported")
         } else {
             FeedbackManager.shared.warning()
-            print("⚠️ Calendar sync partial: \(successCount) exported, \(failCount) failed")
+            DebugLog.log("⚠️ Calendar sync partial: \(successCount) exported, \(failCount) failed")
         }
     }
     
     /// Export a single task to calendar (call this when creating/updating tasks with scheduled times)
     func syncSingleTask(_ task: ProjectTask) async {
-        guard syncEnabled, authorizationStatus == .authorized, selectedCalendar != nil else { return }
+        guard syncEnabled, hasWriteAccess, selectedCalendar != nil else { return }
         
         do {
             try await exportTask(task)
-            print("✅ Task '\(task.title)' exported to calendar")
+            DebugLog.log("✅ Task '\(task.title)' exported to calendar")
         } catch {
-            print("❌ Failed to export task: \(error)")
+            DebugLog.log("❌ Failed to export task: \(error)")
         }
     }
 }
@@ -337,11 +376,11 @@ struct CalendarSettingsView: View {
             // Authorization status
             authorizationSection
             
-            if calendarManager.authorizationStatus == .fullAccess || calendarManager.authorizationStatus == .authorized {
-                // Calendar selection
+            if calendarManager.hasReadAccess {
                 calendarSelectionSection
-                
-                // Sync toggle
+            }
+            
+            if calendarManager.hasWriteAccess {
                 syncToggleSection
             }
         }
@@ -358,7 +397,7 @@ struct CalendarSettingsView: View {
     
     private var authorizationSection: some View {
         Group {
-            switch calendarManager.authorizationStatus {
+            switch calendarManager.accessLevel {
             case .notDetermined:
                 Button {
                     Task {
@@ -375,7 +414,7 @@ struct CalendarSettingsView: View {
                 }
                 .buttonStyle(.plain)
                 
-            case .fullAccess, .authorized:
+            case .full:
                 HStack {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(AppColors.success)
@@ -418,7 +457,7 @@ struct CalendarSettingsView: View {
                     #endif
                 }
                 
-            @unknown default:
+            case .unknown:
                 EmptyView()
             }
         }
@@ -567,4 +606,3 @@ struct CalendarSettingsView: View {
     CalendarSettingsView()
         .padding()
 }
-

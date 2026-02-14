@@ -9,13 +9,19 @@ import Combine
 final class SyncManager: ObservableObject {
     static let shared = SyncManager()
     
-    // Set to true AFTER configuring CloudKit in Xcode:
+    // CloudKit on for release (iCloud-only sync). Keep debug off to avoid simulator lag:
     // Target → Signing & Capabilities → + iCloud → Check CloudKit → Add Container
-    #if DEBUG
-    static let isCloudKitEnabled = false  // Disable in Debug to avoid lag
-    #else
-    static let isCloudKitEnabled = true   // Enable in Release for production
-    #endif
+    static let isCloudKitEnabled: Bool = {
+        #if targetEnvironment(simulator)
+        return false
+        #else
+        #if DEBUG
+        return true
+        #else
+        return true
+        #endif
+        #endif
+    }()
     
     @Published var syncStatus: SyncStatus = .unknown
     @Published var lastSyncDate: Date?
@@ -260,8 +266,6 @@ struct SyncStatusView: View {
 #Preview {
     VStack {
         SyncStatusView()
-        AuthSettingsView()
     }
     .padding()
 }
-
