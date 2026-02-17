@@ -90,13 +90,14 @@ struct TaskRow: View {
                             onStartFocus()
                         } label: {
                             Image(systemName: "timer")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(size: 16, weight: .semibold))
                                 .foregroundStyle(accentColor)
-                                .padding(6)
+                                .frame(width: 36, height: 36)
                                 .background(
                                     Circle()
                                         .fill(accentColor.opacity(colorScheme == .dark ? 0.25 : 0.15))
                                 )
+                                .frame(width: 44, height: 44)
                         }
                         .buttonStyle(.plain)
                         .help("Start focus")

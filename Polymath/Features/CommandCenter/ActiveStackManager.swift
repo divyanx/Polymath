@@ -128,9 +128,13 @@ final class ActiveStackManager: ObservableObject {
     var availableSlots: Int {
         max(0, maxSlots - activeItems.count)
     }
+
+    func reloadIfNeeded() {
+        loadActiveItems()
+    }
     
     private func observeContextSaves() {
-        NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave, object: modelContext)
+        NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave, object: nil)
             .sink { [weak self] _ in
                 self?.loadActiveItems()
             }

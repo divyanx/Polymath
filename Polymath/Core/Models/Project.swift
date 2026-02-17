@@ -118,6 +118,7 @@ enum Priority: String, CaseIterable, Codable {
 enum CreativePhase: String, CaseIterable, Codable {
     case ideation = "Ideation"
     case preProduction = "Pre-production"
+    case execution = "Execution"
     case production = "Production"
     case postProduction = "Post-production"
     case release = "Release"
@@ -126,6 +127,7 @@ enum CreativePhase: String, CaseIterable, Codable {
         switch self {
         case .ideation: return "lightbulb"
         case .preProduction: return "doc.plaintext"
+        case .execution: return "play.circle.fill"
         case .production: return "video.fill"
         case .postProduction: return "slider.horizontal.3"
         case .release: return "paperplane.fill"

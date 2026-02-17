@@ -61,6 +61,7 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
                 FocusSessionManager.shared.processLiveActivityStateIfNeeded()
+                FocusSessionManager.shared.refreshTimerFromEndDate()
             }
         }
 #endif

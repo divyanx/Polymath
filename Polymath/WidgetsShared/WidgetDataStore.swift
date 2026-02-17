@@ -175,7 +175,6 @@ enum WidgetDataStore {
             lastUpdated: Date()
         )
         
-        // Find next upcoming task for complications
         let upcomingDescriptor = FetchDescriptor<ProjectTask>(
             predicate: #Predicate { task in
                 task.isCompleted == false
@@ -208,6 +207,12 @@ enum WidgetDataStore {
     }
 #endif
     
+    static func saveFocusState(_ state: FocusWidgetState) {
+        let defaults = userDefaults()
+        saveFocusState(state, defaults: defaults)
+        reloadTimelines()
+    }
+    
     private static func userDefaults() -> UserDefaults {
         guard appGroupContainerURL() != nil else {
             return .standard
@@ -238,21 +243,16 @@ enum WidgetDataStore {
             defaults.set(data, forKey: nextTaskKey)
         }
     }
-
-    static func saveFocusState(_ state: FocusWidgetState) {
-        saveFocusState(state, defaults: userDefaults())
-        reloadTimelines()
-    }
-
+    
     private static func saveFocusState(_ state: FocusWidgetState, defaults: UserDefaults) {
         if let data = try? JSONEncoder().encode(state) {
             defaults.set(data, forKey: focusKey)
         }
     }
-    
+
     private static func reloadTimelines() {
-        #if canImport(WidgetKit)
+#if canImport(WidgetKit)
         WidgetCenter.shared.reloadAllTimelines()
-        #endif
+#endif
     }
 }

@@ -471,15 +471,20 @@ struct ActiveStackSection: View {
                         showAddItemSheet = true
                     } label: {
                         Image(systemName: "plus.circle.fill")
-                            .font(AppTypography.callout)
+                            .font(.system(size: 18, weight: .semibold))
                             .foregroundStyle(AppColors.careerAccent)
+                            .frame(width: 44, height: 44)
+                            .background(
+                                Circle()
+                                    .fill(AppColors.surface.opacity(colorScheme == .dark ? 0.35 : 0.12))
+                            )
                     }
                     .buttonStyle(.plain)
                 }
             }
             
             // Content
-            if stackManager.activeProjects.isEmpty {
+            if stackManager.activeItems.isEmpty {
                 emptyActiveStackView
             } else {
                 activeStackGrid

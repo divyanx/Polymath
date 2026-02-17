@@ -20,6 +20,7 @@ final class FocusSessionManager: ObservableObject {
     
     private var timer: Timer?
     private var startDate: Date?
+    private var sessionEndDate: Date?
     private var focusSegmentStart: Date?
     private var accumulatedFocusSeconds: Int = 0
     private var activeTask: ProjectTask?
@@ -89,6 +90,7 @@ final class FocusSessionManager: ObservableObject {
         isActive = true
         isPaused = false
         startDate = Date()
+        sessionEndDate = Date().addingTimeInterval(TimeInterval(remainingSeconds))
         if type == .focus {
             focusSegmentStart = Date()
             accumulatedFocusSeconds = 0
@@ -103,6 +105,7 @@ final class FocusSessionManager: ObservableObject {
     func pause() {
         isPaused = true
         recordFocusSegment()
+        sessionEndDate = nil
         NotificationService.shared.cancelFocusSessionNotifications()
         updateLiveActivity(isPaused: true)
     }
@@ -112,6 +115,7 @@ final class FocusSessionManager: ObservableObject {
         if sessionType == .focus {
             focusSegmentStart = Date()
         }
+        sessionEndDate = Date().addingTimeInterval(TimeInterval(remainingSeconds))
         startTimer()
         scheduleSessionNotifications()
     }
@@ -127,6 +131,7 @@ final class FocusSessionManager: ObservableObject {
         isPaused = false
         sessionTotalSeconds = sessionType.defaultDurationSeconds
         remainingSeconds = sessionTotalSeconds
+        sessionEndDate = nil
         NotificationService.shared.cancelFocusSessionNotifications()
         FocusLiveActivityManager.end()
         WidgetDataStore.saveFocusState(.empty)
@@ -167,6 +172,7 @@ final class FocusSessionManager: ObservableObject {
         timer?.invalidate()
         timer = nil
         NotificationService.shared.cancelFocusSessionNotifications()
+        sessionEndDate = nil
         
         if sessionType == .focus {
             commitFocusTime()
@@ -304,6 +310,7 @@ final class FocusSessionManager: ObservableObject {
         try? activeTaskContext?.save()
         activeTaskFocusedMinutes = task.actualMinutes ?? 0
         accumulatedFocusSeconds = 0
+        addDailyFocusMinutes(minutes)
         syncFocusWidgetState(isPaused: isPaused)
     }
 
@@ -362,11 +369,63 @@ final class FocusSessionManager: ObservableObject {
         _ = reconcileLiveActivityState()
     }
     
+    func refreshTimerFromEndDate() {
+        guard isActive, isPaused == false else { return }
+        if reconcileLiveActivityState() {
+            return
+        }
+        guard let endDate = sessionEndDate else { return }
+        let remaining = max(0, Int(endDate.timeIntervalSinceNow))
+        remainingSeconds = remaining
+        if remaining == 0 {
+            completeSession()
+        }
+    }
+    
     func previewDuration(minutes: Int) {
         guard isActive == false else { return }
         let clamped = FocusDurationDefaults.clampedMinutes(for: sessionType, minutes: minutes)
         sessionTotalSeconds = clamped * 60
         remainingSeconds = sessionTotalSeconds
+    }
+
+    var focusMinutesToday: Int {
+        loadDailyFocusMinutes()
+    }
+
+    var liveSessionMinutes: Int {
+        guard isActive, sessionType == .focus else { return 0 }
+        let seconds = currentSessionFocusSeconds()
+        return Int((Double(seconds) / 60.0).rounded(.down))
+    }
+
+    private func currentSessionFocusSeconds() -> Int {
+        var total = accumulatedFocusSeconds
+        if let start = focusSegmentStart, isPaused == false {
+            total += max(0, Int(Date().timeIntervalSince(start)))
+        }
+        return total
+    }
+
+    private func loadDailyFocusMinutes() -> Int {
+        let defaults = UserDefaults.standard
+        let calendar = Calendar.current
+        let todayStart = calendar.startOfDay(for: Date())
+        if let storedDate = defaults.object(forKey: FocusDurationDefaults.dailyFocusDateKey) as? Date,
+           calendar.isDate(storedDate, inSameDayAs: Date()) {
+            return defaults.integer(forKey: FocusDurationDefaults.dailyFocusMinutesKey)
+        }
+        defaults.set(todayStart, forKey: FocusDurationDefaults.dailyFocusDateKey)
+        defaults.set(0, forKey: FocusDurationDefaults.dailyFocusMinutesKey)
+        return 0
+    }
+
+    private func addDailyFocusMinutes(_ minutes: Int) {
+        guard minutes > 0 else { return }
+        let current = loadDailyFocusMinutes()
+        let updated = current + minutes
+        let defaults = UserDefaults.standard
+        defaults.set(updated, forKey: FocusDurationDefaults.dailyFocusMinutesKey)
     }
 }
 
@@ -375,6 +434,8 @@ enum FocusDurationDefaults {
     static let shortBreakMinutesKey = "shortBreakDurationMinutes"
     static let longBreakMinutesKey = "longBreakDurationMinutes"
     static let cancellableKey = "focusSessionCancellable"
+    static let dailyFocusMinutesKey = "focus.daily.minutes"
+    static let dailyFocusDateKey = "focus.daily.date"
     
     static let focusDefault = 25
     static let shortBreakDefault = 5

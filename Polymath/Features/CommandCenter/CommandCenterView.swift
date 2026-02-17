@@ -43,7 +43,14 @@ struct CommandCenterView: View {
                 let isCompact = geometry.size.width < 500
                 let layout = dashboardLayout(for: geometry.size.width, isCompact: isCompact)
                 let horizontalPadding = horizontalPadding(for: layout, isCompact: isCompact)
-                let availableWidth = geometry.size.width - (horizontalPadding * 2)
+                let safeInsets = geometry.safeAreaInsets
+                let contentWidth = geometry.size.width - safeInsets.leading - safeInsets.trailing
+                let maxContentWidth = contentMaxWidth(
+                    for: layout,
+                    contentWidth: contentWidth,
+                    horizontalPadding: horizontalPadding
+                )
+                let availableWidth = maxContentWidth
                 
                 ZStack {
                     // Elegant background
@@ -54,16 +61,16 @@ struct CommandCenterView: View {
                             VStack(spacing: isCompact ? 12 : 16) {
                                 // Compact header (removed redundant hero section)
                                 headerRow(isCompact: isCompact)
-                                
+
                                 dashboardContent(layout: layout, isCompact: isCompact, availableWidth: availableWidth)
-                                
+
                                 // Bottom spacing for tab bar on iOS
                                 Spacer(minLength: isCompact ? 80 : 24)
                             }
-                            .padding(.horizontal, horizontalPadding)
                             .padding(.top, 8)
                             .padding(.bottom, 12)
-                            .frame(maxWidth: contentMaxWidth(for: layout), alignment: .topLeading)
+                            .frame(maxWidth: maxContentWidth)
+                            .frame(maxWidth: .infinity, alignment: .center)
                         }
                         .onAppear {
                             if tourManager.isActive {
@@ -99,6 +106,11 @@ struct CommandCenterView: View {
                 streakManager?.refresh()
             }
         }
+#if os(iOS)
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            stackManager?.reloadIfNeeded()
+        }
+#endif
         // Sheets
         .sheet(isPresented: $showFocusSession) {
             FocusSessionView(manager: focusManager)
@@ -257,12 +269,13 @@ struct CommandCenterView: View {
         return .single
     }
 
-    private func contentMaxWidth(for layout: DashboardLayout) -> CGFloat {
+    private func contentMaxWidth(for layout: DashboardLayout, contentWidth: CGFloat, horizontalPadding: CGFloat) -> CGFloat {
+        let insetWidth = max(0, contentWidth - (horizontalPadding * 2))
         switch layout {
         case .single:
-            return .infinity
+            return min(insetWidth, 680)
         case .double:
-            return 1440
+            return min(insetWidth, 1440)
         }
     }
 
@@ -283,12 +296,14 @@ struct CommandCenterView: View {
         switch layout {
         case .single:
             // Mobile/Tablet: Vertical stack - chips expand to fill width
-            todayPulseSection(isCompact: isCompact, expandChips: true)
-            quickActionsSection
-            focusSessionSection
-            domainBarChartSection(isCompact: isCompact, availableWidth: .infinity)
-            activeStackSectionView()
-            habitStreakSectionView()
+            VStack(alignment: .center, spacing: isCompact ? 12 : 16) {
+                todayPulseSection(isCompact: isCompact, expandChips: true)
+                quickActionsSection
+                focusSessionSection
+                domainBarChartSection(isCompact: isCompact, availableWidth: .infinity)
+                activeStackSectionView()
+                habitStreakSectionView()
+            }
             
         case .double:
             // Wide Screen: Centralized Layout with proper spacing
@@ -615,8 +630,8 @@ struct CommandCenterView: View {
             }
         }
         .padding(isCompact ? AppSpacing.md : AppSpacing.lg)
-        .frame(maxWidth: .infinity)
         .background(domainSectionBackground)
+        .frame(maxWidth: .infinity)
     }
     
     private var domainSectionBackground: some View {
@@ -926,12 +941,7 @@ struct CommandCenterView: View {
     }
     
     private var todayFocusMinutes: Int {
-        let calendar = Calendar.current
-        return tasks.compactMap { task in
-            guard task.contextTag == .deepWork else { return nil }
-            guard let completedAt = task.completedAt, calendar.isDateInToday(completedAt) else { return nil }
-            return task.actualMinutes ?? task.estimatedMinutes ?? 0
-        }.reduce(0, +)
+        focusManager.focusMinutesToday + focusManager.liveSessionMinutes
     }
     
     private func todayPulseScore(
@@ -1190,10 +1200,9 @@ struct CommandCenterView: View {
             }
         }
         .padding(isCompact ? AppSpacing.md : AppSpacing.lg)
-        .frame(maxWidth: .infinity, maxHeight: matchHeight ? .infinity : nil, alignment: .top)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(colorScheme == .dark 
+                .fill(colorScheme == .dark
                     ? AppColors.surface.opacity(0.4)
                     : Color.white
                 )
@@ -1202,12 +1211,13 @@ struct CommandCenterView: View {
                         .stroke(colorScheme == .dark ? Color.white.opacity(0.08) : Color.clear, lineWidth: 1)
                 )
                 .shadow(
-                    color: colorScheme == .dark 
-                        ? Color.black.opacity(0.5) 
+                    color: colorScheme == .dark
+                        ? Color.black.opacity(0.5)
                         : Color.black.opacity(0.08),
                     radius: 12, x: 0, y: 4
                 )
         )
+        .frame(maxWidth: .infinity, maxHeight: matchHeight ? .infinity : nil, alignment: .top)
     }
     
     

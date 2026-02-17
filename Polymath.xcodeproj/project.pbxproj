@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		3B0EA24BBF4D4F55B7F9EB80 /* PolymathWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 706BE90B2DCC48359C5414D0 /* PolymathWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		947B31E8260B39BF44C0092F /* PolymathWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3991EC32AFF21B1C7DCC597D /* PolymathWidgets.swift */; };
+		D65A5F8BD923D2C25E21C03D /* WidgetDataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96E09370E93AE01703EBBD8E /* WidgetDataStore.swift */; };
 		FC5D10762F3B055E00AB6F86 /* PolymathWatch Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = FC5D10562F3B055C00AB6F86 /* PolymathWatch Watch App.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -82,7 +84,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		3991EC32AFF21B1C7DCC597D /* PolymathWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSupport/PolymathWidgets.swift; sourceTree = "<group>"; };
 		706BE90B2DCC48359C5414D0 /* PolymathWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PolymathWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		96E09370E93AE01703EBBD8E /* WidgetDataStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Polymath/WidgetsShared/WidgetDataStore.swift; sourceTree = "<group>"; };
 		FC234AEC2F0AB0A7007597F2 /* Polymath.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Polymath.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		FC234AFB2F0AB0AB007597F2 /* PolymathTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PolymathTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		FC234B052F0AB0AB007597F2 /* PolymathUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PolymathUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -92,16 +96,6 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		4A4FB8E06AEF4F70B9FCF303 /* Polymath/WidgetsShared */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Polymath/WidgetsShared;
-			sourceTree = "<group>";
-		};
-		B0DC37848C9E4651A88C1275 /* WidgetExtension */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = WidgetExtension;
-			sourceTree = "<group>";
-		};
 		FC234AEE2F0AB0A7007597F2 /* Polymath */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Polymath;
@@ -197,7 +191,6 @@
 				FC5D10652F3B055E00AB6F86 /* PolymathWatch Watch AppTests */,
 				FC5D106F2F3B055E00AB6F86 /* PolymathWatch Watch AppUITests */,
 				FC234AED2F0AB0A7007597F2 /* Products */,
-				FC2E17452F20058F004AA859 /* Recovered References */,
 			);
 			sourceTree = "<group>";
 		};
@@ -215,15 +208,6 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		FC2E17452F20058F004AA859 /* Recovered References */ = {
-			isa = PBXGroup;
-			children = (
-				B0DC37848C9E4651A88C1275 /* WidgetExtension */,
-				4A4FB8E06AEF4F70B9FCF303 /* Polymath/WidgetsShared */,
-			);
-			name = "Recovered References";
-			sourceTree = "<group>";
-		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -238,10 +222,6 @@
 			buildRules = (
 			);
 			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				4A4FB8E06AEF4F70B9FCF303 /* Polymath/WidgetsShared */,
-				B0DC37848C9E4651A88C1275 /* WidgetExtension */,
 			);
 			name = PolymathWidgets;
 			packageProductDependencies = (
@@ -509,6 +489,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				947B31E8260B39BF44C0092F /* PolymathWidgets.swift in Sources */,
+				D65A5F8BD923D2C25E21C03D /* WidgetDataStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -597,7 +579,7 @@
 				CODE_SIGN_ENTITLEMENTS = WidgetSupport/PolymathWidgets.entitlements;
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "WidgetSupport/PolymathWidgets-mac.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = "5/Users/divyansh/LifeOS/Polymath/Polymath/Core/SampleData/SampleDataProvider.swift:210:25 Type 'CreativePhase?' has no member 'execution'\n";
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = 6B3F83L57N;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -628,7 +610,7 @@
 				CODE_SIGN_ENTITLEMENTS = WidgetSupport/PolymathWidgets.entitlements;
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "WidgetSupport/PolymathWidgets-mac.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = "5/Users/divyansh/LifeOS/Polymath/Polymath/Core/SampleData/SampleDataProvider.swift:210:25 Type 'CreativePhase?' has no member 'execution'\n";
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = 6B3F83L57N;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;

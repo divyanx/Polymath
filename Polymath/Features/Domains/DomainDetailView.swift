@@ -948,23 +948,27 @@ struct ProjectCard: View {
                     }
                     .foregroundStyle(AppColors.textTertiary)
                 }
-                
-                if let onEdit = onEdit {
-                    Button { onEdit() } label: {
-                        Image(systemName: "pencil")
-                            .font(.system(size: 12))
+
+                if onEdit != nil || onDelete != nil {
+                    Menu {
+                        if let onEdit {
+                            Button("Edit") { onEdit() }
+                        }
+                        if let onDelete {
+                            Button("Delete", role: .destructive) { onDelete() }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                            .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(AppColors.textTertiary)
+                            .frame(width: 44, height: 44)
+                            .background(
+                                Circle()
+                                    .fill(AppColors.surface.opacity(colorScheme == .dark ? 0.35 : 0.12))
+                            )
                     }
                     .buttonStyle(.plain)
-                }
-                
-                if let onDelete = onDelete {
-                    Button { onDelete() } label: {
-                        Image(systemName: "trash")
-                            .font(.system(size: 12))
-                            .foregroundStyle(AppColors.textTertiary)
-                    }
-                    .buttonStyle(.plain)
+                    .contentShape(Circle())
                 }
             }
             
@@ -1352,7 +1356,9 @@ struct DomainAddHabitSheet: View {
                         }
                     }
                     
-                    Stepper("Target: \(targetCount) per day", value: $targetCount, in: 1...10)
+                    if frequency == .weekly {
+                        Stepper("Target: \(targetCount) per week", value: $targetCount, in: 1...10)
+                    }
                     
                     if lockProject, let project = selectedProject {
                         Label(project.title, systemImage: "tray.full")
@@ -1383,6 +1389,11 @@ struct DomainAddHabitSheet: View {
             }
         }
         .frame(minWidth: 350, minHeight: 250)
+        .onChange(of: frequency) { _, newValue in
+            if newValue != .weekly {
+                targetCount = 1
+            }
+        }
     }
     
     private func createHabit() {
