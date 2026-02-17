@@ -351,7 +351,7 @@ struct MasteryDashboardView: View {
                     // Current Level
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(domain.successMetric)
+                            Text(domain.displaySuccessMetric)
                                 .font(AppTypography.caption2)
                                 .foregroundStyle(AppColors.textSecondary)
                             

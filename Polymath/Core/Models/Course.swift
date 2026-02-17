@@ -8,7 +8,7 @@ final class Course {
     var code: String = "" // e.g., "CS 6400"
     var credits: Int = 3
     var semester: String = "" // e.g., "Fall 2025"
-    var gradeRaw: String = LetterGrade.none.rawValue
+    var gradeRaw: String? = LetterGrade.none.rawValue
     var currentScore: Double? // Percentage score if available
     var professorName: String?
     var notes: String = ""
@@ -44,7 +44,7 @@ final class Course {
     }
     
     var grade: LetterGrade {
-        get { LetterGrade(rawValue: gradeRaw) ?? .none }
+        get { LetterGrade(rawValue: gradeRaw ?? "") ?? .none }
         set { gradeRaw = newValue.rawValue }
     }
     
@@ -117,7 +117,7 @@ final class Assignment {
     var id: UUID = UUID()
     var title: String = ""
     var details: String = ""
-    var typeRaw: String = AssignmentType.homework.rawValue
+    var typeRaw: String? = AssignmentType.homework.rawValue
     var dueDate: Date?
     var weight: Double = 0 // Percentage weight in final grade
     var maxScore: Double = 100
@@ -150,7 +150,7 @@ final class Assignment {
     }
     
     var type: AssignmentType {
-        get { AssignmentType(rawValue: typeRaw) ?? .homework }
+        get { AssignmentType(rawValue: typeRaw ?? "") ?? .homework }
         set { typeRaw = newValue.rawValue }
     }
     

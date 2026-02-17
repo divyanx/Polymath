@@ -35,7 +35,7 @@ final class HabitStreakManager: ObservableObject {
     func loadTodaysHabits() {
         let descriptor = FetchDescriptor<Habit>(
             predicate: #Predicate { $0.isActive == true },
-            sortBy: [SortDescriptor(\.name)]
+            sortBy: [SortDescriptor(\._name)]
         )
         todaysHabits = (try? modelContext.fetch(descriptor)) ?? []
     }
@@ -66,9 +66,8 @@ final class HabitStreakManager: ObservableObject {
             completedAt: Date(),
             durationMinutes: habit.durationMinutes
         )
-        completion.habit = habit
-        
         modelContext.insert(completion)
+        completion.habit = habit
         
         // Update habit streak
         updateHabitStreak(habit)

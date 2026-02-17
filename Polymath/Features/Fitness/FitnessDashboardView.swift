@@ -602,8 +602,8 @@ struct LogWorkoutSheet: View {
             rating: rating
         )
         workout.notes = notes
-        workout.domain = domain
         modelContext.insert(workout)
+        workout.domain = domain
         try? modelContext.save()
         dismiss()
     }
@@ -664,8 +664,8 @@ struct LogWeightSheet: View {
         guard let weightValue = Double(weight) else { return }
         let entry = WeightEntry(weight: weightValue, date: date)
         entry.notes = notes
-        entry.domain = domain
         modelContext.insert(entry)
+        entry.domain = domain
         try? modelContext.save()
         dismiss()
     }

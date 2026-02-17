@@ -586,8 +586,8 @@ struct AddCreativeWorkSheet: View {
         let work = CreativeWork(title: title, medium: medium)
         work.details = details
         work.targetCompletionDate = hasTargetDate ? targetDate : nil
-        work.domain = domain
         modelContext.insert(work)
+        work.domain = domain
         try? modelContext.save()
         dismiss()
     }

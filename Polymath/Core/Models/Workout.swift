@@ -6,7 +6,7 @@ import SwiftUI
 final class Workout {
     var id: UUID = UUID()
     var name: String = WorkoutType.strength.rawValue
-    var typeRaw: String = WorkoutType.strength.rawValue
+    var typeRaw: String? = WorkoutType.strength.rawValue
     var date: Date = Date()
     var durationMinutes: Int = 60
     var caloriesBurned: Int?
@@ -40,7 +40,7 @@ final class Workout {
     }
     
     var type: WorkoutType {
-        get { WorkoutType(rawValue: typeRaw) ?? .strength }
+        get { WorkoutType(rawValue: typeRaw ?? "") ?? .strength }
         set { typeRaw = newValue.rawValue }
     }
     
@@ -111,7 +111,7 @@ enum WorkoutType: String, CaseIterable, Codable {
 final class Exercise {
     var id: UUID = UUID()
     var name: String = ""
-    var muscleGroupRaw: String = MuscleGroup.other.rawValue
+    var muscleGroupRaw: String? = MuscleGroup.other.rawValue
     var notes: String = ""
     var order: Int = 0
     var createdAt: Date = Date()
@@ -132,7 +132,7 @@ final class Exercise {
     }
     
     var muscleGroup: MuscleGroup {
-        get { MuscleGroup(rawValue: muscleGroupRaw) ?? .other }
+        get { MuscleGroup(rawValue: muscleGroupRaw ?? "") ?? .other }
         set { muscleGroupRaw = newValue.rawValue }
     }
     

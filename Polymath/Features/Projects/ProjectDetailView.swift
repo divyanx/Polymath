@@ -41,8 +41,8 @@ struct ProjectDetailView: View {
             habit.currentStreak = max(0, habit.currentStreak - 1)
         } else {
             let completion = HabitCompletion()
-            completion.habit = habit
             modelContext.insert(completion)
+            completion.habit = habit
             habit.currentStreak += 1
             if habit.currentStreak > habit.bestStreak {
                 habit.bestStreak = habit.currentStreak

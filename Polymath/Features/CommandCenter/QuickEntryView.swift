@@ -357,9 +357,9 @@ struct QuickEntryView: View {
                 estimatedMinutes: expectedMinutes,
                 dueDate: hasDueDate ? dueDate : nil
             )
-            task.project = selectedProject
             modelContext.insert(task)
-            
+            task.project = selectedProject
+
         case .habit:
             let habit = Habit(
                 name: title,
@@ -367,17 +367,17 @@ struct QuickEntryView: View {
                 frequency: .daily,
                 targetCount: 1
             )
-            habit.domain = selectedDomain
             habit.isActive = true
             modelContext.insert(habit)
-            
+            habit.domain = selectedDomain
+
         case .project:
             let project = Project(
                 title: title,
                 priority: priority
             )
-            project.domain = selectedDomain
             modelContext.insert(project)
+            project.domain = selectedDomain
         }
         
         try? modelContext.save()

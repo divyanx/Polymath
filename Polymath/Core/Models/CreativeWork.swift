@@ -7,8 +7,8 @@ final class CreativeWork {
     var id: UUID = UUID()
     var title: String = ""
     var details: String = ""
-    var mediumRaw: String = CreativeMedium.other.rawValue
-    var phaseRaw: String = CreativeWorkPhase.ideation.rawValue
+    var mediumRaw: String? = CreativeMedium.other.rawValue
+    var phaseRaw: String? = CreativeWorkPhase.ideation.rawValue
     var startDate: Date = Date()
     var targetCompletionDate: Date?
     var completedDate: Date?
@@ -47,12 +47,12 @@ final class CreativeWork {
     }
     
     var medium: CreativeMedium {
-        get { CreativeMedium(rawValue: mediumRaw) ?? .other }
+        get { CreativeMedium(rawValue: mediumRaw ?? "") ?? .other }
         set { mediumRaw = newValue.rawValue }
     }
     
     var phase: CreativeWorkPhase {
-        get { CreativeWorkPhase(rawValue: phaseRaw) ?? .ideation }
+        get { CreativeWorkPhase(rawValue: phaseRaw ?? "") ?? .ideation }
         set { phaseRaw = newValue.rawValue }
     }
     
@@ -189,7 +189,7 @@ final class CreativeMilestone {
     var id: UUID = UUID()
     var title: String = ""
     var details: String = ""
-    var phaseRaw: String = CreativeWorkPhase.creation.rawValue
+    var phaseRaw: String? = CreativeWorkPhase.creation.rawValue
     var isCompleted: Bool = false
     var completedDate: Date?
     var createdAt: Date = Date()
@@ -207,7 +207,7 @@ final class CreativeMilestone {
     }
     
     var phase: CreativeWorkPhase {
-        get { CreativeWorkPhase(rawValue: phaseRaw) ?? .creation }
+        get { CreativeWorkPhase(rawValue: phaseRaw ?? "") ?? .creation }
         set { phaseRaw = newValue.rawValue }
     }
 }

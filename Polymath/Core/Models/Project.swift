@@ -8,8 +8,8 @@ final class Project {
     var title: String = ""
     var details: String = ""
     var deadline: Date?
-    var statusRaw: String = ProjectStatus.planning.rawValue
-    var priorityRaw: String = Priority.medium.rawValue
+    var statusRaw: String? = ProjectStatus.planning.rawValue
+    var priorityRaw: String? = Priority.medium.rawValue
     var isInActiveStack: Bool = false // Max 3 can be true
     var createdAt: Date = Date()
     var updatedAt: Date = Date()
@@ -29,12 +29,12 @@ final class Project {
     
     // Enums stored as strings for SwiftData compatibility
     var status: ProjectStatus {
-        get { ProjectStatus(rawValue: statusRaw) ?? .planning }
+        get { ProjectStatus(rawValue: statusRaw ?? "") ?? .planning }
         set { statusRaw = newValue.rawValue }
     }
     
     var priority: Priority {
-        get { Priority(rawValue: priorityRaw) ?? .medium }
+        get { Priority(rawValue: priorityRaw ?? "") ?? .medium }
         set { priorityRaw = newValue.rawValue }
     }
     

@@ -504,8 +504,8 @@ struct AddCourseSheet: View {
             semester: semester,
             professorName: professorName.isEmpty ? nil : professorName
         )
-        course.domain = domain
         modelContext.insert(course)
+        course.domain = domain
         try? modelContext.save()
         dismiss()
     }
@@ -804,8 +804,8 @@ struct AddAssignmentSheet: View {
             weight: weight,
             maxScore: maxScore
         )
-        assignment.course = course
         modelContext.insert(assignment)
+        assignment.course = course
         try? modelContext.save()
         dismiss()
     }

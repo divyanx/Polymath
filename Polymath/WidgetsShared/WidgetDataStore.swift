@@ -192,7 +192,7 @@ enum WidgetDataStore {
         if let nextTask {
             let nextTaskData = NextTaskWidgetData(
                 title: nextTask.title,
-                priorityRaw: nextTask.priorityRaw,
+                priorityRaw: nextTask.priorityRaw ?? Priority.medium.rawValue,
                 scheduledTime: nextTask.scheduledStartTime,
                 dueDate: nextTask.dueDate,
                 estimatedMinutes: nextTask.estimatedMinutes,

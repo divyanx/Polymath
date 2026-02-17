@@ -4,10 +4,10 @@ import SwiftData
 @Model
 final class Domain {
     var id: UUID = UUID()
-    var name: String = ""
-    var icon: String = "" // SF Symbol name
-    var typeRaw: String = DomainType.custom.rawValue // Store DomainType as string
-    var successMetric: String = "" // e.g., "GPA", "Body Fat %", "Hours Practiced"
+    @Attribute(originalName: "name") var _name: String? = ""
+    var icon: String? = "" // SF Symbol name
+    var typeRaw: String? = DomainType.custom.rawValue // Store DomainType as string
+    var successMetric: String? = "" // e.g., "GPA", "Body Fat %", "Hours Practiced"
     var targetValue: Double?
     var currentValue: Double?
     var goalDirectionRaw: String?
@@ -45,7 +45,7 @@ final class Domain {
     
     // Computed property for type
     var type: DomainType {
-        get { DomainType(rawValue: typeRaw) ?? .custom }
+        get { DomainType(rawValue: typeRaw ?? "") ?? .custom }
         set { typeRaw = newValue.rawValue }
     }
 
@@ -54,8 +54,18 @@ final class Domain {
         set { goalDirectionRaw = newValue.rawValue }
     }
     
+    // Safe non-optional accessor for name (backing store can be nil via CloudKit)
+    var name: String {
+        get { _name ?? "" }
+        set { _name = newValue }
+    }
+
     var displayIcon: String {
-        icon.isEmpty ? "folder.fill" : icon
+        (icon ?? "").isEmpty ? "folder.fill" : (icon ?? "")
+    }
+    
+    var displaySuccessMetric: String {
+        (successMetric ?? "").isEmpty ? "Progress" : (successMetric ?? "")
     }
     
     init(
@@ -66,10 +76,10 @@ final class Domain {
         sortOrder: Int = 0
     ) {
         self.id = UUID()
-        self.name = name
+        self._name = name
         self.typeRaw = type.rawValue
         self.icon = icon ?? type.icon
-        self.successMetric = successMetric
+        self.successMetric = successMetric ?? ""
         self.sortOrder = sortOrder
         self.isActive = true
         self.createdAt = Date()
@@ -103,7 +113,7 @@ final class Domain {
         case .lower:
             return false
         case .auto:
-            let metric = successMetric.lowercased()
+            let metric = (successMetric ?? "").lowercased()
             if metric.contains("weight") || metric.contains("fat") || metric.contains("time") || metric.contains("pace") {
                 return false
             }

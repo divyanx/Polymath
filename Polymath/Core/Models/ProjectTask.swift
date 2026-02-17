@@ -26,8 +26,8 @@ final class ProjectTask {
     var title: String = ""
     var details: String = ""
     var isCompleted: Bool = false
-    var priorityRaw: String = Priority.medium.rawValue
-    var contextTagRaw: String = ContextTag.shallow.rawValue
+    var priorityRaw: String? = Priority.medium.rawValue
+    var contextTagRaw: String? = ContextTag.shallow.rawValue
     var isInActiveStack: Bool = false
     var estimatedMinutes: Int?
     var actualMinutes: Int?
@@ -49,12 +49,12 @@ final class ProjectTask {
     var habit: Habit? // For habit-generated tasks
     
     var priority: Priority {
-        get { Priority(rawValue: priorityRaw) ?? .medium }
+        get { Priority(rawValue: priorityRaw ?? "") ?? .medium }
         set { priorityRaw = newValue.rawValue }
     }
     
     var contextTag: ContextTag {
-        get { ContextTag(rawValue: contextTagRaw) ?? .shallow }
+        get { ContextTag(rawValue: contextTagRaw ?? "") ?? .shallow }
         set { contextTagRaw = newValue.rawValue }
     }
     

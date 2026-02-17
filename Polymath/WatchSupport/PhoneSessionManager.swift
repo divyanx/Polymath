@@ -84,8 +84,8 @@ final class PhoneSessionManager: NSObject, ObservableObject {
                 id: task.id,
                 title: task.title,
                 isCompleted: task.isCompleted,
-                priorityRaw: task.priorityRaw,
-                contextTagRaw: task.contextTagRaw,
+                priorityRaw: task.priorityRaw ?? Priority.medium.rawValue,
+                contextTagRaw: task.contextTagRaw ?? ContextTag.shallow.rawValue,
                 scheduledDate: task.scheduledDate,
                 scheduledStartTime: task.scheduledStartTime,
                 dueDate: task.dueDate,
@@ -138,7 +138,7 @@ final class PhoneSessionManager: NSObject, ObservableObject {
 
     private func domainColorHex(for domain: Domain?) -> String? {
         guard let domain else { return nil }
-        let type = DomainType(rawValue: domain.typeRaw) ?? .custom
+        let type = DomainType(rawValue: domain.typeRaw ?? "") ?? .custom
         switch type {
         case .career: return "5B5FE3"
         case .academic: return "2563EB"
@@ -171,8 +171,8 @@ final class PhoneSessionManager: NSObject, ObservableObject {
             )
             if let habit = try? modelContext.fetch(descriptor).first {
                 let completion = HabitCompletion(completedAt: Date())
-                completion.habit = habit
                 modelContext.insert(completion)
+                completion.habit = habit
                 try? modelContext.save()
                 syncToWatch()
             }

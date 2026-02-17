@@ -97,9 +97,8 @@ final class TaskRepository {
         )
         task.scheduledStartTime = scheduledStartTime
         task.scheduledEndTime = scheduledEndTime
-        task.project = project
-        
         modelContext.insert(task)
+        task.project = project
         try modelContext.save()
         
         return task

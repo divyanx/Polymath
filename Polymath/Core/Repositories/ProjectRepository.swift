@@ -68,9 +68,8 @@ final class ProjectRepository {
             deadline: deadline,
             priority: priority
         )
-        project.domain = domain
-        
         modelContext.insert(project)
+        project.domain = domain
         try modelContext.save()
         
         return project

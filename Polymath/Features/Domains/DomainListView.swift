@@ -291,7 +291,7 @@ struct DomainCard: View {
             // Progress section
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text(domain.successMetric)
+                    Text(domain.displaySuccessMetric)
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(AppColors.textSecondary)
                     
@@ -523,8 +523,8 @@ struct DomainFormSheet: View {
                 if let domain = existingDomain {
                     name = domain.name
                     selectedType = domain.type
-                    selectedIcon = domain.icon
-                    successMetric = domain.successMetric
+                    selectedIcon = domain.icon ?? ""
+                    successMetric = domain.successMetric ?? ""
                     currentValue = domain.currentValue ?? 0
                     targetValue = domain.targetValue ?? 100
                     goalDirection = domain.goalDirection

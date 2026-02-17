@@ -153,9 +153,8 @@ struct AddHabitSheet: View {
             targetCount: frequency == .weekly ? targetCount : 1,
             durationMinutes: durationMinutes
         )
-        habit.domain = selectedDomain
-        
         modelContext.insert(habit)
+        habit.domain = selectedDomain
         try? modelContext.save()
         dismiss()
     }
@@ -190,7 +189,7 @@ struct HabitEditSheet: View {
         _selectedDomain = State(initialValue: habit.domain)
         _frequency = State(initialValue: habit.frequency)
         _durationMinutes = State(initialValue: habit.durationMinutes)
-        _selectedIcon = State(initialValue: habit.icon)
+        _selectedIcon = State(initialValue: habit.icon ?? "checkmark.circle")
         _targetCount = State(initialValue: habit.targetCount)
     }
     

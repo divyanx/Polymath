@@ -61,9 +61,8 @@ final class DomainRepository {
             successMetric: successMetric,
             sortOrder: nextOrder
         )
-        domain.vision = vision
-        
         modelContext.insert(domain)
+        domain.vision = vision
         try modelContext.save()
         
         return domain

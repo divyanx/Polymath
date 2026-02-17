@@ -197,12 +197,12 @@ struct TodayView: View {
                     scheduledStartTime: $0.scheduledStartTime,
                     dueDate: $0.dueDate,
                     isCompleted: $0.isCompleted,
-                    contextTagRaw: $0.contextTagRaw,
-                    priorityRaw: $0.priorityRaw
+                    contextTagRaw: $0.contextTagRaw ?? ContextTag.shallow.rawValue,
+                    priorityRaw: $0.priorityRaw ?? Priority.medium.rawValue
                 )
             }
             let taskById = Dictionary(uniqueKeysWithValues: allTasks.map { ($0.id, $0) })
-            let habitSnapshots = allHabits.map { HabitSnapshot(id: $0.id, isActive: $0.isActive, frequencyRaw: $0.frequencyRaw) }
+            let habitSnapshots = allHabits.map { HabitSnapshot(id: $0.id, isActive: $0.isActive, frequencyRaw: $0.frequencyRaw ?? HabitFrequency.daily.rawValue) }
             let habitById = Dictionary(uniqueKeysWithValues: allHabits.map { ($0.id, $0) })
             
             let selectedDateSnapshot = selectedDate
@@ -1856,17 +1856,18 @@ struct AddScheduledTaskSheet: View {
             task.scheduledEndTime = Calendar.current.date(byAdding: .minute, value: duration, to: startTime)
         }
         task.estimatedMinutes = duration
+        task.recurrence = recurrence
+        task.targetCountPerPeriod = targetCount
+        task.contextTag = contextTag
+        task.dueDate = hasDeadline ? deadline : nil
+        // Insert into context BEFORE setting relationships to avoid inverse-relationship faults
+        modelContext.insert(task)
         task.project = selectedProject
         if let projectDomain = selectedProject?.domain {
             task.domain = projectDomain
         } else {
             task.domain = selectedDomain
         }
-        task.recurrence = recurrence
-        task.targetCountPerPeriod = targetCount
-        task.contextTag = contextTag
-        task.dueDate = hasDeadline ? deadline : nil
-        modelContext.insert(task)
         try? modelContext.save()
         dismiss()
     }

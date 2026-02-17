@@ -139,7 +139,7 @@ struct DomainDetailView: View {
             if (domain.type == .academic || domain.type == .fitness || domain.type == .creative || domain.type == .career || domain.type == .mastery) && selectedTab == .projects {
                 selectedTab = .overview
             }
-            if domain.successMetric.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || domain.targetValue == nil {
+            if (domain.successMetric ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || domain.targetValue == nil {
                 showEditDomain = true
             }
         }
@@ -200,7 +200,7 @@ struct DomainDetailView: View {
                                 .fill(domain.type.accentColor.opacity(0.15))
                         )
                     
-                    Text(domain.successMetric)
+                    Text(domain.displaySuccessMetric)
                         .font(AppTypography.subheadline)
                         .foregroundStyle(AppColors.textSecondary)
                     
@@ -819,8 +819,8 @@ private extension DomainDetailView {
             habit.currentStreak = max(0, habit.currentStreak - 1)
         } else {
             let completion = HabitCompletion()
-            completion.habit = habit
             modelContext.insert(completion)
+            completion.habit = habit
             habit.currentStreak += 1
             if habit.currentStreak > habit.bestStreak {
                 habit.bestStreak = habit.currentStreak
@@ -849,7 +849,7 @@ private extension DomainDetailView {
         if let latest = domain.latestMetricEntry {
             return "Last logged \(formattedDate(latest.date))"
         }
-        return "Log to track \(domain.successMetric.isEmpty ? "progress" : domain.successMetric.lowercased()) over time"
+        return "Log to track \((domain.successMetric ?? "").isEmpty ? "progress" : (domain.successMetric ?? "").lowercased()) over time"
     }
     
     var latestChangeText: String? {
@@ -1315,8 +1315,8 @@ struct DomainAddProjectSheet: View {
             deadline: hasDeadline ? deadline : nil,
             priority: priority
         )
-        project.domain = domain
         modelContext.insert(project)
+        project.domain = domain
         try? modelContext.save()
         dismiss()
     }
@@ -1403,10 +1403,10 @@ struct DomainAddHabitSheet: View {
             frequency: frequency,
             targetCount: targetCount
         )
-        habit.domain = domain
-        habit.project = selectedProject
         habit.isActive = true
         modelContext.insert(habit)
+        habit.domain = domain
+        habit.project = selectedProject
         try? modelContext.save()
         dismiss()
     }
@@ -1429,7 +1429,7 @@ struct DomainGoalEditSheet: View {
     
     init(domain: Domain) {
         self.domain = domain
-        _successMetric = State(initialValue: domain.successMetric)
+        _successMetric = State(initialValue: domain.successMetric ?? "")
         _currentValue = State(initialValue: domain.currentValue.map { "\($0)" } ?? "")
         _targetValue = State(initialValue: domain.targetValue.map { "\($0)" } ?? "")
         _goalDirection = State(initialValue: domain.goalDirection)
@@ -1590,7 +1590,7 @@ struct DomainLogMetricSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(domain.successMetric.isEmpty ? "Value" : domain.successMetric) {
+                Section((domain.successMetric ?? "").isEmpty ? "Value" : (domain.successMetric ?? "")) {
                     TextField("Enter value", text: $value)
                         #if os(iOS)
                         .keyboardType(.decimalPad)
@@ -1625,10 +1625,10 @@ struct DomainLogMetricSheet: View {
     private func saveEntry() {
         guard let numericValue = Double(value) else { return }
         let entry = DomainMetricEntry(value: numericValue, note: note, date: date)
-        entry.domain = domain
         domain.currentValue = numericValue
         domain.updatedAt = Date()
         modelContext.insert(entry)
+        entry.domain = domain
         try? modelContext.save()
         dismiss()
     }

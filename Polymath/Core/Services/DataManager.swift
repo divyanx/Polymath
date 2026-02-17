@@ -160,8 +160,8 @@ struct DomainExport: Codable {
         self.id = domain.id.uuidString
         self.name = domain.name
         self.type = domain.type.rawValue
-        self.icon = domain.icon
-        self.successMetric = domain.successMetric
+        self.icon = domain.icon ?? ""
+        self.successMetric = domain.successMetric ?? ""
         self.currentValue = domain.currentValue
         self.targetValue = domain.targetValue
         self.isActive = domain.isActive
@@ -236,7 +236,7 @@ struct HabitExport: Codable {
     init(from habit: Habit) {
         self.id = habit.id.uuidString
         self.name = habit.name
-        self.icon = habit.icon
+        self.icon = habit.icon ?? "checkmark.circle"
         self.frequency = habit.frequency.rawValue
         self.targetCount = habit.targetCount
         self.currentStreak = habit.currentStreak

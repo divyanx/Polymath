@@ -4,9 +4,9 @@ import SwiftData
 @Model
 final class Habit {
     var id: UUID = UUID()
-    var name: String = ""
-    var icon: String = "checkmark.circle"
-    var frequencyRaw: String = HabitFrequency.daily.rawValue
+    @Attribute(originalName: "name") var _name: String? = ""
+    var icon: String? = "checkmark.circle"
+    var frequencyRaw: String? = HabitFrequency.daily.rawValue
     var targetCount: Int = 1 // e.g., 3 times per week
     var durationMinutes: Int? // For time-based habits
     var currentStreak: Int = 0
@@ -25,8 +25,14 @@ final class Habit {
     @Relationship(deleteRule: .nullify, inverse: \ProjectTask.habit)
     var tasks: [ProjectTask]?
     
+    // Safe non-optional accessor for name (backing store can be nil via CloudKit)
+    var name: String {
+        get { _name ?? "" }
+        set { _name = newValue }
+    }
+
     var frequency: HabitFrequency {
-        get { HabitFrequency(rawValue: frequencyRaw) ?? .daily }
+        get { HabitFrequency(rawValue: frequencyRaw ?? "") ?? .daily }
         set { frequencyRaw = newValue.rawValue }
     }
     
@@ -38,7 +44,7 @@ final class Habit {
         durationMinutes: Int? = nil
     ) {
         self.id = UUID()
-        self.name = name
+        self._name = name
         self.icon = icon
         self.frequencyRaw = frequency.rawValue
         self.targetCount = targetCount
@@ -88,7 +94,7 @@ final class Habit {
     }
     
     var displayIcon: String {
-        icon.isEmpty ? "checkmark.circle" : icon
+        (icon ?? "").isEmpty ? "checkmark.circle" : (icon ?? "")
     }
 }
 

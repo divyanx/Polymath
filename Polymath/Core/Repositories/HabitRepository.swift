@@ -13,7 +13,7 @@ final class HabitRepository {
     
     func fetchAll() throws -> [Habit] {
         let descriptor = FetchDescriptor<Habit>(
-            sortBy: [SortDescriptor(\.name)]
+            sortBy: [SortDescriptor(\._name)]
         )
         return try modelContext.fetch(descriptor)
     }
@@ -21,7 +21,7 @@ final class HabitRepository {
     func fetchActive() throws -> [Habit] {
         let descriptor = FetchDescriptor<Habit>(
             predicate: #Predicate { $0.isActive == true },
-            sortBy: [SortDescriptor(\.name)]
+            sortBy: [SortDescriptor(\._name)]
         )
         return try modelContext.fetch(descriptor)
     }
@@ -32,7 +32,7 @@ final class HabitRepository {
             predicate: #Predicate { habit in
                 habit.domain?.id == domainId
             },
-            sortBy: [SortDescriptor(\.name)]
+            sortBy: [SortDescriptor(\._name)]
         )
         return try modelContext.fetch(descriptor)
     }
@@ -61,9 +61,8 @@ final class HabitRepository {
             targetCount: targetCount,
             durationMinutes: durationMinutes
         )
-        habit.domain = domain
-        
         modelContext.insert(habit)
+        habit.domain = domain
         try modelContext.save()
         
         return habit
@@ -86,9 +85,8 @@ final class HabitRepository {
             notes: notes,
             durationMinutes: durationMinutes ?? habit.durationMinutes
         )
-        completion.habit = habit
-        
         modelContext.insert(completion)
+        completion.habit = habit
         
         // Update streak
         updateStreak(for: habit)

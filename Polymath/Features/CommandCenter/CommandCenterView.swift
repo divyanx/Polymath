@@ -338,7 +338,7 @@ struct CommandCenterView: View {
         let summary = todayPulseData
         let status = todayPulseStatus(for: summary)
         
-        return VStack(alignment: .leading, spacing: AppSpacing.md) {
+        return VStack(alignment: .leading, spacing: AppSpacing.sm) {
             // Header with ring and status
             HStack(spacing: AppSpacing.md) {
                 ProgressRing(
@@ -378,7 +378,7 @@ struct CommandCenterView: View {
             
             todayNextUpRow(summary: summary)
         }
-        .padding(isCompact ? AppSpacing.md : AppSpacing.lg)
+        .padding(isCompact ? AppSpacing.sm : AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(colorScheme == .dark
