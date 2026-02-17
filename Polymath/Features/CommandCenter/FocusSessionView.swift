@@ -29,48 +29,67 @@ struct FocusSessionView: View {
     }
 
     private var iosBody: some View {
-        ZStack {
-            AppColors.background
-                .ignoresSafeArea()
+        GeometryReader { geometry in
+            let availableHeight = geometry.size.height
+            let timerSize = adaptiveTimerSize(for: availableHeight)
             
-            VStack(spacing: 0) {
-                // Header
-                headerRow
-                    .padding(.horizontal, AppSpacing.lg)
-                    .padding(.top, AppSpacing.md)
+            ZStack {
+                AppColors.background
+                    .ignoresSafeArea()
                 
-                // Main content - centered with spacers
-                Spacer()
-                
-                VStack(spacing: AppSpacing.xl) {
-                    if manager.activeTaskTitle?.isEmpty == false {
-                        taskSummary
-                            .padding(.horizontal, AppSpacing.lg)
+                VStack(spacing: 0) {
+                    // Header
+                    headerRow
+                        .padding(.horizontal, AppSpacing.lg)
+                        .padding(.top, AppSpacing.md)
+                    
+                    // Main content - centered with minimal spacers
+                    Spacer(minLength: 8)
+                    
+                    VStack(spacing: AppSpacing.sm) {
+                        if manager.activeTaskTitle?.isEmpty == false {
+                            taskSummary
+                                .padding(.horizontal, AppSpacing.lg)
+                        }
+                        
+                        // Adaptive timer
+                        VStack(spacing: 6) {
+                            timerRing(size: timerSize, lineWidth: timerSize > 200 ? 8 : 6)
+                            sessionIndicator
+                        }
                     }
                     
-                    // Large prominent timer
-                    VStack(spacing: AppSpacing.md) {
-                        timerRing(size: 280, lineWidth: 10)
-                        sessionIndicator
-                    }
-                }
-                
-                Spacer()
-                
-                // Bottom controls
-                VStack(spacing: AppSpacing.lg) {
-                    if manager.isActive {
-                        activeControls
-                    } else {
-                        ScrollView(.vertical, showsIndicators: false) {
+                    Spacer(minLength: 8)
+                    
+                    // Bottom controls
+                    VStack(spacing: AppSpacing.lg) {
+                        if manager.isActive {
+                            activeControls
+                        } else {
                             startControls
                         }
-                        .frame(maxHeight: 320)
                     }
+                    .padding(.horizontal, AppSpacing.lg)
+                    .padding(.bottom, AppSpacing.lg)
                 }
-                .padding(.horizontal, AppSpacing.lg)
-                .padding(.bottom, AppSpacing.xl)
             }
+        }
+    }
+    
+    // Calculate adaptive timer size based on screen height
+    private func adaptiveTimerSize(for screenHeight: CGFloat) -> CGFloat {
+        // iPhone 16e and similar compact devices: ~667-750pt height
+        // Standard iPhones: ~800-900pt height  
+        // Plus/Max iPhones: ~900+pt height
+        switch screenHeight {
+        case ..<700:
+            return 180  // Very compact (iPhone SE, 16e)
+        case 700..<800:
+            return 200  // Compact
+        case 800..<900:
+            return 240  // Standard
+        default:
+            return 260  // Large devices
         }
     }
 
@@ -260,10 +279,10 @@ struct FocusSessionView: View {
                 ForEach(0..<4, id: \.self) { index in
                     Circle()
                         .fill(index < manager.completedSessions % 4 ? AppColors.careerAccent : AppColors.surface)
-                        .frame(width: 10, height: 10)
+                        .frame(width: 8, height: 8)
                 }
             }
-            .padding(.top, AppSpacing.md)
+            .padding(.top, AppSpacing.sm)
             
             Text("\(manager.completedSessions) sessions completed today")
                 .font(AppTypography.caption)
@@ -367,7 +386,7 @@ struct FocusSessionView: View {
     }
     
     private var startControls: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.md) {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
             // Session type picker
             HStack(spacing: AppSpacing.sm) {
                 ForEach(FocusSessionManager.SessionType.allCases, id: \.self) { type in
@@ -476,8 +495,8 @@ struct FocusSessionView: View {
                 }
             }
         }
-        .padding(.horizontal, AppSpacing.md)
-        .padding(.vertical, AppSpacing.md)
+        .padding(.horizontal, AppSpacing.sm)
+        .padding(.vertical, AppSpacing.sm)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(AppColors.surface.opacity(0.45))

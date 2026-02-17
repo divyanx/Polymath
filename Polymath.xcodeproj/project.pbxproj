@@ -8,8 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		3B0EA24BBF4D4F55B7F9EB80 /* PolymathWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 706BE90B2DCC48359C5414D0 /* PolymathWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		947B31E8260B39BF44C0092F /* PolymathWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3991EC32AFF21B1C7DCC597D /* PolymathWidgets.swift */; };
-		D65A5F8BD923D2C25E21C03D /* WidgetDataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96E09370E93AE01703EBBD8E /* WidgetDataStore.swift */; };
+		947B31E8260B39BF44C0092F /* WidgetSupport/PolymathWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3991EC32AFF21B1C7DCC597D /* WidgetSupport/PolymathWidgets.swift */; };
+		D65A5F8BD923D2C25E21C03D /* Polymath/WidgetsShared/WidgetDataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96E09370E93AE01703EBBD8E /* Polymath/WidgetsShared/WidgetDataStore.swift */; };
 		FC5D10762F3B055E00AB6F86 /* PolymathWatch Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = FC5D10562F3B055C00AB6F86 /* PolymathWatch Watch App.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -84,9 +84,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		3991EC32AFF21B1C7DCC597D /* PolymathWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSupport/PolymathWidgets.swift; sourceTree = "<group>"; };
+		3991EC32AFF21B1C7DCC597D /* WidgetSupport/PolymathWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSupport/PolymathWidgets.swift; sourceTree = "<group>"; };
 		706BE90B2DCC48359C5414D0 /* PolymathWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PolymathWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		96E09370E93AE01703EBBD8E /* WidgetDataStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Polymath/WidgetsShared/WidgetDataStore.swift; sourceTree = "<group>"; };
+		96E09370E93AE01703EBBD8E /* Polymath/WidgetsShared/WidgetDataStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Polymath/WidgetsShared/WidgetDataStore.swift; sourceTree = "<group>"; };
 		FC234AEC2F0AB0A7007597F2 /* Polymath.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Polymath.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		FC234AFB2F0AB0AB007597F2 /* PolymathTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PolymathTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		FC234B052F0AB0AB007597F2 /* PolymathUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PolymathUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -181,6 +181,15 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		FC167CBD2F44BC0B00ABEBB7 /* Recovered References */ = {
+			isa = PBXGroup;
+			children = (
+				3991EC32AFF21B1C7DCC597D /* WidgetSupport/PolymathWidgets.swift */,
+				96E09370E93AE01703EBBD8E /* Polymath/WidgetsShared/WidgetDataStore.swift */,
+			);
+			name = "Recovered References";
+			sourceTree = "<group>";
+		};
 		FC234AE32F0AB0A7007597F2 = {
 			isa = PBXGroup;
 			children = (
@@ -191,6 +200,7 @@
 				FC5D10652F3B055E00AB6F86 /* PolymathWatch Watch AppTests */,
 				FC5D106F2F3B055E00AB6F86 /* PolymathWatch Watch AppUITests */,
 				FC234AED2F0AB0A7007597F2 /* Products */,
+				FC167CBD2F44BC0B00ABEBB7 /* Recovered References */,
 			);
 			sourceTree = "<group>";
 		};
@@ -489,8 +499,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				947B31E8260B39BF44C0092F /* PolymathWidgets.swift in Sources */,
-				D65A5F8BD923D2C25E21C03D /* WidgetDataStore.swift in Sources */,
+				947B31E8260B39BF44C0092F /* WidgetSupport/PolymathWidgets.swift in Sources */,
+				D65A5F8BD923D2C25E21C03D /* Polymath/WidgetsShared/WidgetDataStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
