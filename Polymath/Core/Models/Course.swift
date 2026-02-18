@@ -4,24 +4,45 @@ import SwiftData
 @Model
 final class Course {
     var id: UUID = UUID()
-    var name: String = ""
-    var code: String = "" // e.g., "CS 6400"
+    @Attribute(originalName: "name") var _name: String? = ""
+    @Attribute(originalName: "code") var _code: String? = ""
     var credits: Int = 3
-    var semester: String = "" // e.g., "Fall 2025"
+    @Attribute(originalName: "semester") var _semester: String? = ""
     var gradeRaw: String? = LetterGrade.none.rawValue
     var currentScore: Double? // Percentage score if available
     var professorName: String?
-    var notes: String = ""
+    @Attribute(originalName: "notes") var _notes: String? = ""
     var isCompleted: Bool = false
     var createdAt: Date = Date()
     var updatedAt: Date = Date()
-    
+
+    // Safe non-optional accessors (backing store can be nil via CloudKit)
+    var name: String {
+        get { _name ?? "" }
+        set { _name = newValue }
+    }
+
+    var code: String {
+        get { _code ?? "" }
+        set { _code = newValue }
+    }
+
+    var semester: String {
+        get { _semester ?? "" }
+        set { _semester = newValue }
+    }
+
+    var notes: String {
+        get { _notes ?? "" }
+        set { _notes = newValue }
+    }
+
     // Relationship
     var domain: Domain?
-    
+
     @Relationship(deleteRule: .cascade, inverse: \Assignment.course)
     var assignments: [Assignment]?
-    
+
     init(
         name: String,
         code: String = "",
@@ -31,18 +52,18 @@ final class Course {
         professorName: String? = nil
     ) {
         self.id = UUID()
-        self.name = name
-        self.code = code
+        self._name = name
+        self._code = code
         self.credits = credits
-        self.semester = semester
+        self._semester = semester
         self.gradeRaw = grade.rawValue
         self.professorName = professorName
-        self.notes = ""
+        self._notes = ""
         self.isCompleted = false
         self.createdAt = Date()
         self.updatedAt = Date()
     }
-    
+
     var grade: LetterGrade {
         get { LetterGrade(rawValue: gradeRaw ?? "") ?? .none }
         set { gradeRaw = newValue.rawValue }
@@ -115,8 +136,8 @@ import SwiftUI
 @Model
 final class Assignment {
     var id: UUID = UUID()
-    var title: String = ""
-    var details: String = ""
+    @Attribute(originalName: "title") var _title: String? = ""
+    @Attribute(originalName: "details") var _details: String? = ""
     var typeRaw: String? = AssignmentType.homework.rawValue
     var dueDate: Date?
     var weight: Double = 0 // Percentage weight in final grade
@@ -130,6 +151,17 @@ final class Assignment {
     // Relationship
     var course: Course?
     
+    // Safe non-optional accessors (backing store can be nil via CloudKit)
+    var title: String {
+        get { _title ?? "" }
+        set { _title = newValue }
+    }
+
+    var details: String {
+        get { _details ?? "" }
+        set { _details = newValue }
+    }
+
     init(
         title: String,
         type: AssignmentType = .homework,
@@ -138,8 +170,8 @@ final class Assignment {
         maxScore: Double = 100
     ) {
         self.id = UUID()
-        self.title = title
-        self.details = ""
+        self._title = title
+        self._details = ""
         self.typeRaw = type.rawValue
         self.dueDate = dueDate
         self.weight = weight

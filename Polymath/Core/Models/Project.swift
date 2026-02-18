@@ -5,8 +5,8 @@ import SwiftUI
 @Model
 final class Project {
     var id: UUID = UUID()
-    var title: String = ""
-    var details: String = ""
+    @Attribute(originalName: "title") var _title: String? = ""
+    @Attribute(originalName: "details") var _details: String? = ""
     var deadline: Date?
     var statusRaw: String? = ProjectStatus.planning.rawValue
     var priorityRaw: String? = Priority.medium.rawValue
@@ -33,11 +33,22 @@ final class Project {
         set { statusRaw = newValue.rawValue }
     }
     
+    // Safe non-optional accessors (backing store can be nil via CloudKit)
+    var title: String {
+        get { _title ?? "" }
+        set { _title = newValue }
+    }
+
+    var details: String {
+        get { _details ?? "" }
+        set { _details = newValue }
+    }
+
     var priority: Priority {
         get { Priority(rawValue: priorityRaw ?? "") ?? .medium }
         set { priorityRaw = newValue.rawValue }
     }
-    
+
     var phase: CreativePhase? {
         get { phaseRaw.flatMap { CreativePhase(rawValue: $0) } }
         set { phaseRaw = newValue?.rawValue }
@@ -51,8 +62,8 @@ final class Project {
         priority: Priority = .medium
     ) {
         self.id = UUID()
-        self.title = title
-        self.details = details
+        self._title = title
+        self._details = details
         self.deadline = deadline
         self.statusRaw = status.rawValue
         self.priorityRaw = priority.rawValue

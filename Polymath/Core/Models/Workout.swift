@@ -5,21 +5,32 @@ import SwiftUI
 @Model
 final class Workout {
     var id: UUID = UUID()
-    var name: String = WorkoutType.strength.rawValue
+    @Attribute(originalName: "name") var _name: String? = WorkoutType.strength.rawValue
     var typeRaw: String? = WorkoutType.strength.rawValue
     var date: Date = Date()
     var durationMinutes: Int = 60
     var caloriesBurned: Int?
-    var notes: String = ""
+    @Attribute(originalName: "notes") var _notes: String? = ""
     var rating: Int = 3 // 1-5 stars
     var createdAt: Date = Date()
-    
+
+    // Safe non-optional accessors (backing store can be nil via CloudKit)
+    var name: String {
+        get { _name ?? "" }
+        set { _name = newValue }
+    }
+
+    var notes: String {
+        get { _notes ?? "" }
+        set { _notes = newValue }
+    }
+
     // Relationship
     var domain: Domain?
-    
+
     @Relationship(deleteRule: .cascade, inverse: \Exercise.workout)
     var exercises: [Exercise]?
-    
+
     init(
         name: String = "",
         type: WorkoutType = .strength,
@@ -29,16 +40,16 @@ final class Workout {
         rating: Int = 3
     ) {
         self.id = UUID()
-        self.name = name.isEmpty ? type.rawValue : name
+        self._name = name.isEmpty ? type.rawValue : name
         self.typeRaw = type.rawValue
         self.date = date
         self.durationMinutes = durationMinutes
         self.caloriesBurned = caloriesBurned
-        self.notes = ""
+        self._notes = ""
         self.rating = rating
         self.createdAt = Date()
     }
-    
+
     var type: WorkoutType {
         get { WorkoutType(rawValue: typeRaw ?? "") ?? .strength }
         set { typeRaw = newValue.rawValue }
@@ -110,27 +121,38 @@ enum WorkoutType: String, CaseIterable, Codable {
 @Model
 final class Exercise {
     var id: UUID = UUID()
-    var name: String = ""
+    @Attribute(originalName: "name") var _name: String? = ""
     var muscleGroupRaw: String? = MuscleGroup.other.rawValue
-    var notes: String = ""
+    @Attribute(originalName: "notes") var _notes: String? = ""
     var order: Int = 0
     var createdAt: Date = Date()
-    
+
+    // Safe non-optional accessors (backing store can be nil via CloudKit)
+    var name: String {
+        get { _name ?? "" }
+        set { _name = newValue }
+    }
+
+    var notes: String {
+        get { _notes ?? "" }
+        set { _notes = newValue }
+    }
+
     // Relationship
     var workout: Workout?
-    
+
     @Relationship(deleteRule: .cascade, inverse: \ExerciseSet.exercise)
     var sets: [ExerciseSet]?
-    
+
     init(name: String, muscleGroup: MuscleGroup = .other, order: Int = 0) {
         self.id = UUID()
-        self.name = name
+        self._name = name
         self.muscleGroupRaw = muscleGroup.rawValue
-        self.notes = ""
+        self._notes = ""
         self.order = order
         self.createdAt = Date()
     }
-    
+
     var muscleGroup: MuscleGroup {
         get { MuscleGroup(rawValue: muscleGroupRaw ?? "") ?? .other }
         set { muscleGroupRaw = newValue.rawValue }
@@ -177,12 +199,18 @@ final class ExerciseSet {
     var isWarmup: Bool = false
     var isDropset: Bool = false
     var restSeconds: Int?
-    var notes: String = ""
+    @Attribute(originalName: "notes") var _notes: String? = ""
     var createdAt: Date = Date()
-    
+
+    // Safe non-optional accessor (backing store can be nil via CloudKit)
+    var notes: String {
+        get { _notes ?? "" }
+        set { _notes = newValue }
+    }
+
     // Relationship
     var exercise: Exercise?
-    
+
     init(
         setNumber: Int = 1,
         reps: Int = 10,
@@ -196,7 +224,7 @@ final class ExerciseSet {
         self.weight = weight
         self.isWarmup = isWarmup
         self.isDropset = isDropset
-        self.notes = ""
+        self._notes = ""
         self.createdAt = Date()
     }
     
@@ -210,17 +238,23 @@ final class WeightEntry {
     var id: UUID = UUID()
     var weight: Double = 0 // in kg or lbs
     var date: Date = Date()
-    var notes: String = ""
+    @Attribute(originalName: "notes") var _notes: String? = ""
     var createdAt: Date = Date()
-    
+
+    // Safe non-optional accessor (backing store can be nil via CloudKit)
+    var notes: String {
+        get { _notes ?? "" }
+        set { _notes = newValue }
+    }
+
     // Relationship
     var domain: Domain?
-    
+
     init(weight: Double, date: Date = Date()) {
         self.id = UUID()
         self.weight = weight
         self.date = date
-        self.notes = ""
+        self._notes = ""
         self.createdAt = Date()
     }
 }

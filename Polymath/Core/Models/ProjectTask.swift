@@ -23,8 +23,8 @@ enum TaskTrajectoryStatus: String, CaseIterable, Codable {
 @Model
 final class ProjectTask {
     var id: UUID = UUID()
-    var title: String = ""
-    var details: String = ""
+    @Attribute(originalName: "title") var _title: String? = ""
+    @Attribute(originalName: "details") var _details: String? = ""
     var isCompleted: Bool = false
     var priorityRaw: String? = Priority.medium.rawValue
     var contextTagRaw: String? = ContextTag.shallow.rawValue
@@ -58,6 +58,17 @@ final class ProjectTask {
         set { contextTagRaw = newValue.rawValue }
     }
     
+    // Safe non-optional accessors (backing store can be nil via CloudKit)
+    var title: String {
+        get { _title ?? "" }
+        set { _title = newValue }
+    }
+
+    var details: String {
+        get { _details ?? "" }
+        set { _details = newValue }
+    }
+
     var recurrence: TaskRecurrence {
         get { TaskRecurrence(rawValue: recurrenceRaw ?? TaskRecurrence.none.rawValue) ?? .none }
         set { recurrenceRaw = newValue.rawValue }
@@ -73,8 +84,8 @@ final class ProjectTask {
         dueDate: Date? = nil
     ) {
         self.id = UUID()
-        self.title = title
-        self.details = details
+        self._title = title
+        self._details = details
         self.isCompleted = false
         self.priorityRaw = priority.rawValue
         self.contextTagRaw = contextTag.rawValue

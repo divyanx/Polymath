@@ -2,6 +2,16 @@ import Foundation
 import SwiftData
 
 struct ModelContainerFactory {
+
+    // ---------------------------------------------------------------
+    // MARK: - Schema Version
+    // Bump this number whenever the @Model schema changes.
+    // The factory will delete the old store so CloudKit re-syncs
+    // into a fresh, compatible database — no migration needed.
+    // ---------------------------------------------------------------
+    private static let currentSchemaVersion = 2
+    private static let schemaVersionKey = "polymath_schema_version"
+
     struct Result {
         let container: ModelContainer
         let didFallback: Bool
@@ -14,19 +24,78 @@ struct ModelContainerFactory {
         enableCloudKit: Bool,
         baseFactory: ((Schema, ModelConfiguration) throws -> ModelContainer)? = nil
     ) -> Result {
+        let factory = baseFactory ?? defaultFactory
+
+        // 0. Pre-flight: if schema version changed, wipe the store BEFORE opening
+        migrateStoreIfSchemaChanged()
+
+        // 1. Try with the requested configuration (CloudKit on/off)
         let config = ModelConfiguration(
             schema: schema,
             isStoredInMemoryOnly: false,
             cloudKitDatabase: enableCloudKit ? .automatic : .none
         )
         do {
-            let container = try (baseFactory ?? defaultFactory)(schema, config)
+            let container = try factory(schema, config)
             return Result(container: container, didFallback: false, errorDescription: nil)
         } catch {
-            let fallback = makeInMemory(schema: schema)
-            return Result(container: fallback, didFallback: true, errorDescription: error.localizedDescription)
+            DebugLog.log("⚠️ Primary store failed: \(error.localizedDescription)")
         }
+
+        // 2. If CloudKit was on, retry without it (migration may succeed locally)
+        if enableCloudKit {
+            let localConfig = ModelConfiguration(
+                schema: schema,
+                isStoredInMemoryOnly: false,
+                cloudKitDatabase: .none
+            )
+            do {
+                let container = try factory(schema, localConfig)
+                DebugLog.log("✅ Opened store without CloudKit – sync will resume next launch")
+                return Result(container: container, didFallback: false, errorDescription: nil)
+            } catch {
+                DebugLog.log("⚠️ Local-only store also failed: \(error.localizedDescription)")
+            }
+        }
+
+        // 3. Delete the corrupted store and try fresh (CloudKit will re-sync data)
+        if let storeURL = defaultStoreURL {
+            do {
+                try destroyStore(at: storeURL)
+                let container = try factory(schema, config)
+                DebugLog.log("✅ Recreated store from scratch – CloudKit will re-sync")
+                return Result(container: container, didFallback: false, errorDescription: nil)
+            } catch {
+                DebugLog.log("⚠️ Fresh store creation also failed: \(error.localizedDescription)")
+            }
+        }
+
+        // 4. Last resort: in-memory
+        DebugLog.log("❌ All persistent store attempts failed – using in-memory fallback")
+        let fallback = makeInMemory(schema: schema)
+        return Result(container: fallback, didFallback: true, errorDescription: "All persistent store attempts failed")
     }
+
+    // MARK: - Schema-version migration
+
+    /// Compares the stored schema version with `currentSchemaVersion`.
+    /// If they differ (or no version was stored yet), the local store is
+    /// deleted so the container opens against a fresh file and CloudKit
+    /// re-syncs all records into the new schema.
+    private static func migrateStoreIfSchemaChanged() {
+        let saved = UserDefaults.standard.integer(forKey: schemaVersionKey) // 0 on first run
+        guard saved != currentSchemaVersion else { return }
+
+        DebugLog.log("🔄 Schema version changed (\(saved) → \(currentSchemaVersion)) – wiping local store")
+
+        if let storeURL = defaultStoreURL {
+            try? destroyStore(at: storeURL)
+        }
+
+        UserDefaults.standard.set(currentSchemaVersion, forKey: schemaVersionKey)
+    }
+
+    // MARK: - Container helpers
 
     @MainActor
     private static func defaultFactory(schema: Schema, config: ModelConfiguration) throws -> ModelContainer {
@@ -37,5 +106,31 @@ struct ModelContainerFactory {
     private static func makeInMemory(schema: Schema) -> ModelContainer {
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
         return try! ModelContainer(for: schema, configurations: [config])
+    }
+
+    // MARK: - Store file helpers
+
+    private static var defaultStoreURL: URL? {
+        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+        return appSupport?.appendingPathComponent("default.store")
+    }
+
+    private static func destroyStore(at url: URL) throws {
+        let fm = FileManager.default
+        let dir = url.deletingLastPathComponent()
+        let baseName = url.lastPathComponent
+
+        // SwiftData / Core Data creates companion files (-shm, -wal, .sqlite-shm, etc.)
+        if let contents = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) {
+            for file in contents where file.lastPathComponent.hasPrefix(baseName) {
+                try fm.removeItem(at: file)
+            }
+        }
+        // Also remove CloudKit metadata if present
+        let ckAssets = dir.appendingPathComponent(".coreDataCloudKitMetadata")
+        if fm.fileExists(atPath: ckAssets.path) {
+            try? fm.removeItem(at: ckAssets)
+        }
+        DebugLog.log("🗑️ Removed old store files at \(dir.lastPathComponent)")
     }
 }

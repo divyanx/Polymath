@@ -298,7 +298,7 @@ struct CommandCenterView: View {
             // Mobile/Tablet: Vertical stack - chips expand to fill width
             VStack(alignment: .center, spacing: isCompact ? 12 : 16) {
                 todayPulseSection(isCompact: isCompact, expandChips: true)
-                quickActionsSection
+                quickActionsSection(isCompact: isCompact)
                 focusSessionSection
                 domainBarChartSection(isCompact: isCompact, availableWidth: .infinity)
                 activeStackSectionView()
@@ -337,7 +337,7 @@ struct CommandCenterView: View {
     private func todayPulseSection(isCompact: Bool, expandChips: Bool) -> some View {
         let summary = todayPulseData
         let status = todayPulseStatus(for: summary)
-        
+
         return VStack(alignment: .leading, spacing: AppSpacing.sm) {
             // Header with ring and status
             HStack(spacing: AppSpacing.md) {
@@ -352,7 +352,7 @@ struct CommandCenterView: View {
                     ),
                     showPercentage: true
                 )
-                
+
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Today")
                         .font(AppTypography.caption)
@@ -362,10 +362,10 @@ struct CommandCenterView: View {
                         .fontWeight(.semibold)
                         .foregroundStyle(AppColors.textPrimary)
                 }
-                
+
                 Spacer()
             }
-            
+
             // Metric chips - responsive layout
             todayMetricChipsLayout(
                 tasksCompleted: summary.tasksCompleted,
@@ -375,10 +375,10 @@ struct CommandCenterView: View {
                 focusMinutes: summary.focusMinutes,
                 expandWidth: expandChips
             )
-            
+
             todayNextUpRow(summary: summary)
         }
-        .padding(isCompact ? AppSpacing.sm : AppSpacing.md)
+        .padding(isCompact ? AppSpacing.md : AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(colorScheme == .dark
@@ -1150,8 +1150,8 @@ struct CommandCenterView: View {
     
     // MARK: - Quick Actions
     
-    private var quickActionsSection: some View {
-        quickActionsSectionView(isCompact: false, matchHeight: false)
+    private func quickActionsSection(isCompact: Bool) -> some View {
+        quickActionsSectionView(isCompact: isCompact, matchHeight: false)
     }
     
     private var quickActionsSectionMatched: some View {

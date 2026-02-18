@@ -5,8 +5,8 @@ import SwiftUI
 @Model
 final class CreativeWork {
     var id: UUID = UUID()
-    var title: String = ""
-    var details: String = ""
+    @Attribute(originalName: "title") var _title: String? = ""
+    @Attribute(originalName: "details") var _details: String? = ""
     var mediumRaw: String? = CreativeMedium.other.rawValue
     var phaseRaw: String? = CreativeWorkPhase.ideation.rawValue
     var startDate: Date = Date()
@@ -16,36 +16,57 @@ final class CreativeWork {
     var rating: Int = 0 // Personal satisfaction 1-5
     var isPublished: Bool = false
     var publishedURL: String?
-    var inspirationNotes: String = ""
-    var lessonsLearned: String = ""
+    @Attribute(originalName: "inspirationNotes") var _inspirationNotes: String? = ""
+    @Attribute(originalName: "lessonsLearned") var _lessonsLearned: String? = ""
     var createdAt: Date = Date()
     var updatedAt: Date = Date()
-    
+
+    // Safe non-optional accessors (backing store can be nil via CloudKit)
+    var title: String {
+        get { _title ?? "" }
+        set { _title = newValue }
+    }
+
+    var details: String {
+        get { _details ?? "" }
+        set { _details = newValue }
+    }
+
+    var inspirationNotes: String {
+        get { _inspirationNotes ?? "" }
+        set { _inspirationNotes = newValue }
+    }
+
+    var lessonsLearned: String {
+        get { _lessonsLearned ?? "" }
+        set { _lessonsLearned = newValue }
+    }
+
     // Relationship
     var domain: Domain?
-    
+
     @Relationship(deleteRule: .cascade, inverse: \CreativeMilestone.work)
     var milestones: [CreativeMilestone]?
-    
+
     init(
         title: String,
         medium: CreativeMedium = .other,
         phase: CreativeWorkPhase = .ideation
     ) {
         self.id = UUID()
-        self.title = title
-        self.details = ""
+        self._title = title
+        self._details = ""
         self.mediumRaw = medium.rawValue
         self.phaseRaw = phase.rawValue
         self.startDate = Date()
         self.rating = 0
         self.isPublished = false
-        self.inspirationNotes = ""
-        self.lessonsLearned = ""
+        self._inspirationNotes = ""
+        self._lessonsLearned = ""
         self.createdAt = Date()
         self.updatedAt = Date()
     }
-    
+
     var medium: CreativeMedium {
         get { CreativeMedium(rawValue: mediumRaw ?? "") ?? .other }
         set { mediumRaw = newValue.rawValue }
@@ -187,20 +208,31 @@ enum CreativeMedium: String, CaseIterable, Codable {
 @Model
 final class CreativeMilestone {
     var id: UUID = UUID()
-    var title: String = ""
-    var details: String = ""
+    @Attribute(originalName: "title") var _title: String? = ""
+    @Attribute(originalName: "details") var _details: String? = ""
     var phaseRaw: String? = CreativeWorkPhase.creation.rawValue
     var isCompleted: Bool = false
     var completedDate: Date?
     var createdAt: Date = Date()
-    
+
+    // Safe non-optional accessors (backing store can be nil via CloudKit)
+    var title: String {
+        get { _title ?? "" }
+        set { _title = newValue }
+    }
+
+    var details: String {
+        get { _details ?? "" }
+        set { _details = newValue }
+    }
+
     // Relationship
     var work: CreativeWork?
-    
+
     init(title: String, phase: CreativeWorkPhase = .creation) {
         self.id = UUID()
-        self.title = title
-        self.details = ""
+        self._title = title
+        self._details = ""
         self.phaseRaw = phase.rawValue
         self.isCompleted = false
         self.createdAt = Date()
