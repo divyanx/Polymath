@@ -18,12 +18,12 @@ struct TaskRow: View {
             } label: {
                 ZStack {
                     Circle()
-                        .fill(task.isCompleted
+                        .fill((task.isCompleted ?? false)
                               ? AppColors.success.opacity(colorScheme == .dark ? 0.25 : 0.18)
                               : Color.white.opacity(0.001))
                     Circle()
-                        .strokeBorder(task.isCompleted ? AppColors.success : accentColor.opacity(0.6), lineWidth: 2)
-                    if task.isCompleted {
+                        .strokeBorder((task.isCompleted ?? false) ? AppColors.success : accentColor.opacity(0.6), lineWidth: 2)
+                    if task.isCompleted == true {
                         Image(systemName: "checkmark")
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(colorScheme == .dark ? .white : AppColors.success)

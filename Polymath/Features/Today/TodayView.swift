@@ -106,7 +106,7 @@ struct TodayView: View {
         var overdue: [ProjectTask] = []
         
         for task in allTasks {
-            let isCompleted = task.isCompleted
+            let isCompleted = task.isCompleted ?? false
             let passesCompletionFilter = showCompletedTasks || !isCompleted
             
             // Overdue (based on due date)
@@ -196,7 +196,7 @@ struct TodayView: View {
                     scheduledDate: $0.scheduledDate,
                     scheduledStartTime: $0.scheduledStartTime,
                     dueDate: $0.dueDate,
-                    isCompleted: $0.isCompleted,
+                    isCompleted: $0.isCompleted ?? false,
                     contextTagRaw: $0.contextTagRaw ?? ContextTag.shallow.rawValue,
                     priorityRaw: $0.priorityRaw ?? Priority.medium.rawValue
                 )
@@ -222,7 +222,7 @@ struct TodayView: View {
                 
                 for task in taskSnapshots {
                     if Task.isCancelled { break }
-                    let isCompleted = task.isCompleted
+                    let isCompleted = task.isCompleted ?? false
                     let passesCompletionFilter = showCompletedSnapshot || !isCompleted
                     
                     if let due = task.dueDate, !isCompleted, due < startOfSelectedDay {
@@ -538,7 +538,7 @@ struct TodayView: View {
             // Tasks progress
             quickStatCard(
                 icon: "checkmark.circle",
-                value: "\(todaysTasks.filter { $0.isCompleted }.count)/\(todaysTasks.count)",
+                value: "\(todaysTasks.filter { $0.isCompleted ?? false }.count)/\(todaysTasks.count)",
                 label: "Tasks",
                 color: .blue
             )
@@ -1422,7 +1422,7 @@ struct ScheduleTaskRow: View {
             
             // Timeline dot
             Circle()
-                .fill(task.isCompleted ? AppColors.success : priorityColor)
+                .fill((task.isCompleted ?? false) ? AppColors.success : priorityColor)
                 .frame(width: 8, height: 8)
             
             // Task content card - tappable
@@ -1430,8 +1430,8 @@ struct ScheduleTaskRow: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(task.title)
                         .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(task.isCompleted ? AppColors.textTertiary : AppColors.textPrimary)
-                        .strikethrough(task.isCompleted)
+                        .foregroundStyle((task.isCompleted ?? false) ? AppColors.textTertiary : AppColors.textPrimary)
+                        .strikethrough(task.isCompleted ?? false)
                         .lineLimit(1)
                     
                 if let project = task.project {
@@ -1462,9 +1462,9 @@ struct ScheduleTaskRow: View {
                 Button {
                     toggleComplete()
                 } label: {
-                    Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
+                    Image(systemName: (task.isCompleted ?? false) ? "checkmark.circle.fill" : "circle")
                         .font(.system(size: 22))
-                        .foregroundStyle(task.isCompleted 
+                        .foregroundStyle((task.isCompleted ?? false) 
                             ? AppColors.success 
                             : (colorScheme == .dark ? AppColors.textTertiary : Color.gray.opacity(0.4))
                         )
@@ -1477,10 +1477,10 @@ struct ScheduleTaskRow: View {
             .background(
                 RoundedRectangle(cornerRadius: AppRadius.md)
                     .fill(colorScheme == .dark 
-                        ? (task.isCompleted 
+                        ? ((task.isCompleted ?? false) 
                             ? AppColors.success.opacity(0.12) 
                             : Color.white.opacity(0.06))
-                        : (task.isCompleted 
+                        : ((task.isCompleted ?? false) 
                             ? AppColors.success.opacity(0.08) 
                             : Color.white)
                     )
@@ -1513,13 +1513,13 @@ struct ScheduleTaskRow: View {
     
     private func toggleComplete() {
         withAnimation(.spring(response: 0.3)) {
-            task.isCompleted.toggle()
-            task.completedAt = task.isCompleted ? Date() : nil
+            task.isCompleted = !(task.isCompleted ?? false)
+            task.completedAt = (task.isCompleted ?? false) ? Date() : nil
             try? modelContext.save()
         }
         
         // Play haptic feedback
-        if task.isCompleted {
+        if task.isCompleted == true {
             HapticsManager.shared.play(.taskComplete)
         } else {
             HapticsManager.shared.play(.selection)

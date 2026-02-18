@@ -766,7 +766,7 @@ struct CommandCenterView: View {
             guard task.domain?.id == domain.id else { return false }
             return isTaskRelevantForToday(task)
         }
-        let completedTasks = domainTasks.filter { $0.isCompleted }.count
+        let completedTasks = domainTasks.filter { $0.isCompleted ?? false }.count
         
         // Today's habits for this domain
         let domainHabits = habits.filter { $0.domain?.id == domain.id && $0.isActive }
@@ -904,7 +904,7 @@ struct CommandCenterView: View {
     private var todayPulseData: TodayPulseData {
         let todayTasks = todayTasksSnapshot
         let todayHabits = todayHabitsSnapshot
-        let tasksCompleted = todayTasks.filter { $0.isCompleted }.count
+        let tasksCompleted = todayTasks.filter { $0.isCompleted ?? false }.count
         let habitsCompleted = todayHabits.filter { $0.isCompletedToday }.count
         let focusMinutes = todayFocusMinutes
         let score = todayPulseScore(
@@ -994,7 +994,7 @@ struct CommandCenterView: View {
     }
     
     private func nextUpItem(tasks: [ProjectTask], habits: [Habit]) -> TodayPulseNextUp? {
-        if let task = tasks.first(where: { !$0.isCompleted }) {
+        if let task = tasks.first(where: { !($0.isCompleted ?? false) }) {
             return .task(task)
         }
         

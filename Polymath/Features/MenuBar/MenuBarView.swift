@@ -8,7 +8,7 @@ struct MenuBarView: View {
         task.isCompleted == false
     }, sort: \ProjectTask.scheduledStartTime) private var allTasks: [ProjectTask]
     @Query(filter: #Predicate<Habit> { habit in
-        habit.isActive == true
+        habit._isActive != false
     }) private var allHabits: [Habit]
     
     @Environment(\.colorScheme) private var colorScheme
@@ -28,12 +28,12 @@ struct MenuBarView: View {
     }
     
     private var completedTodayTasks: [ProjectTask] {
-        todaysTasks.filter { $0.isCompleted }
+        todaysTasks.filter { $0.isCompleted ?? false }
     }
     
     private var upcomingTasks: [ProjectTask] {
         todaysTasks
-            .filter { !$0.isCompleted }
+            .filter { !($0.isCompleted ?? false) }
             .prefix(5)
             .map { $0 }
     }

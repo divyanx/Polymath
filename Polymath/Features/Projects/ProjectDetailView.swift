@@ -25,13 +25,13 @@ struct ProjectDetailView: View {
     }
 
     private func toggleTaskCompletion(_ task: ProjectTask) {
-        task.isCompleted.toggle()
-        if task.isCompleted {
+        task.isCompleted = !(task.isCompleted ?? false)
+        if task.isCompleted == true {
             task.isInActiveStack = false
         }
-        task.completedAt = task.isCompleted ? Date() : nil
+        task.completedAt = (task.isCompleted ?? false) ? Date() : nil
         try? modelContext.save()
-        HapticsManager.shared.play(task.isCompleted ? .taskComplete : .selection)
+        HapticsManager.shared.play((task.isCompleted ?? false) ? .taskComplete : .selection)
     }
 
     private func toggleHabitCompletion(_ habit: Habit) {
@@ -214,7 +214,7 @@ struct ProjectDetailView: View {
                             onTap: {
                                 selectedTaskItem = SelectedTaskItem(task: task)
                             },
-                            onStartFocus: task.isCompleted ? nil : {
+                            onStartFocus: (task.isCompleted ?? false) ? nil : {
                                 focusManager.setActiveTask(task, modelContext: modelContext)
                                 focusManager.sessionType = .focus
                                 focusManager.previewDuration(minutes: FocusDurationDefaults.minutes(for: .focus))

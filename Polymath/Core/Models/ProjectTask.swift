@@ -23,12 +23,12 @@ enum TaskTrajectoryStatus: String, CaseIterable, Codable {
 @Model
 final class ProjectTask {
     var id: UUID = UUID()
-    @Attribute(originalName: "title") var _title: String? = ""
-    @Attribute(originalName: "details") var _details: String? = ""
-    var isCompleted: Bool = false
+    var title: String = ""
+    var details: String = ""
+    var isCompleted: Bool? = false
     var priorityRaw: String? = Priority.medium.rawValue
     var contextTagRaw: String? = ContextTag.shallow.rawValue
-    var isInActiveStack: Bool = false
+    var isInActiveStack: Bool? = false
     var estimatedMinutes: Int?
     var actualMinutes: Int?
     var scheduledDate: Date?
@@ -36,8 +36,8 @@ final class ProjectTask {
     var scheduledEndTime: Date?
     var dueDate: Date?
     var completedAt: Date?
-    var createdAt: Date = Date()
-    var updatedAt: Date = Date()
+    @Attribute(originalName: "createdAt") var createdAt: Date = Date()
+    @Attribute(originalName: "updatedAt") var updatedAt: Date = Date()
     var domain: Domain?
     
     // Recurrence
@@ -52,21 +52,10 @@ final class ProjectTask {
         get { Priority(rawValue: priorityRaw ?? "") ?? .medium }
         set { priorityRaw = newValue.rawValue }
     }
-    
+
     var contextTag: ContextTag {
         get { ContextTag(rawValue: contextTagRaw ?? "") ?? .shallow }
         set { contextTagRaw = newValue.rawValue }
-    }
-    
-    // Safe non-optional accessors (backing store can be nil via CloudKit)
-    var title: String {
-        get { _title ?? "" }
-        set { _title = newValue }
-    }
-
-    var details: String {
-        get { _details ?? "" }
-        set { _details = newValue }
     }
 
     var recurrence: TaskRecurrence {
@@ -84,8 +73,8 @@ final class ProjectTask {
         dueDate: Date? = nil
     ) {
         self.id = UUID()
-        self._title = title
-        self._details = details
+        self.title = title
+        self.details = details
         self.isCompleted = false
         self.priorityRaw = priority.rawValue
         self.contextTagRaw = contextTag.rawValue
@@ -108,7 +97,7 @@ final class ProjectTask {
     
     var isOverdue: Bool {
         guard let dueDate = dueDate else { return false }
-        return dueDate < Date() && !isCompleted
+        return dueDate < Date() && !(isCompleted ?? false)
     }
     
     var isScheduledToday: Bool {

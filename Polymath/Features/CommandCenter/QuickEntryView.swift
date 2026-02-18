@@ -359,6 +359,7 @@ struct QuickEntryView: View {
             )
             modelContext.insert(task)
             task.project = selectedProject
+            task.domain = selectedProject?.domain ?? selectedDomain
 
         case .habit:
             let habit = Habit(
@@ -367,7 +368,6 @@ struct QuickEntryView: View {
                 frequency: .daily,
                 targetCount: 1
             )
-            habit.isActive = true
             modelContext.insert(habit)
             habit.domain = selectedDomain
 

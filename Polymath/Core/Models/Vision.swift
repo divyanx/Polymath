@@ -6,9 +6,9 @@ final class Vision {
     var id: UUID = UUID()
     @Attribute(originalName: "title") var _title: String? = ""
     @Attribute(originalName: "details") var _details: String? = ""
-    var timeframeYears: Int = 5 // 3-5 years typical
-    var createdAt: Date = Date()
-    var updatedAt: Date = Date()
+    @Attribute(originalName: "timeframeYears") var _timeframeYears: Int? = 5 // 3-5 years typical
+    @Attribute(originalName: "createdAt") var createdAt: Date = Date()
+    @Attribute(originalName: "updatedAt") var updatedAt: Date = Date()
 
     // Safe non-optional accessors (backing store can be nil via CloudKit)
     var title: String {
@@ -21,6 +21,11 @@ final class Vision {
         set { _details = newValue }
     }
 
+    var timeframeYears: Int {
+        get { _timeframeYears ?? 5 }
+        set { _timeframeYears = newValue }
+    }
+
     // Relationships
     @Relationship(deleteRule: .cascade, inverse: \Domain.vision)
     var domains: [Domain]?
@@ -31,9 +36,9 @@ final class Vision {
         timeframeYears: Int = 5
     ) {
         self.id = UUID()
-        self._title = title
-        self._details = details
-        self.timeframeYears = timeframeYears
+        self.title = title
+        self.details = details
+        self._timeframeYears = timeframeYears
         self.createdAt = Date()
         self.updatedAt = Date()
     }

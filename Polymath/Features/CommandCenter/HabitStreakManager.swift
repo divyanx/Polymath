@@ -34,7 +34,7 @@ final class HabitStreakManager: ObservableObject {
     
     func loadTodaysHabits() {
         let descriptor = FetchDescriptor<Habit>(
-            predicate: #Predicate { $0.isActive == true },
+            predicate: #Predicate { $0._isActive != false },
             sortBy: [SortDescriptor(\._name)]
         )
         todaysHabits = (try? modelContext.fetch(descriptor)) ?? []

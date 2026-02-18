@@ -11,10 +11,10 @@ final class Domain {
     var targetValue: Double?
     var currentValue: Double?
     var goalDirectionRaw: String?
-    var sortOrder: Int = 0
-    var isActive: Bool = true
-    var createdAt: Date = Date()
-    var updatedAt: Date = Date()
+    @Attribute(originalName: "sortOrder") var sortOrder: Int = 0
+    @Attribute(originalName: "isActive") var _isActive: Bool? = true
+    @Attribute(originalName: "createdAt") var createdAt: Date = Date()
+    @Attribute(originalName: "updatedAt") var updatedAt: Date = Date()
     
     // Relationships
     var vision: Vision?
@@ -53,6 +53,11 @@ final class Domain {
         get { GoalDirection(rawValue: goalDirectionRaw ?? GoalDirection.auto.rawValue) ?? .auto }
         set { goalDirectionRaw = newValue.rawValue }
     }
+
+    var isActive: Bool {
+        get { _isActive ?? true }
+        set { _isActive = newValue }
+    }
     
     // Safe non-optional accessor for name (backing store can be nil via CloudKit)
     var name: String {
@@ -81,7 +86,7 @@ final class Domain {
         self.icon = icon ?? type.icon
         self.successMetric = successMetric ?? ""
         self.sortOrder = sortOrder
-        self.isActive = true
+        self._isActive = true
         self.createdAt = Date()
         self.updatedAt = Date()
     }

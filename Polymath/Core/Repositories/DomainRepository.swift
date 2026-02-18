@@ -21,7 +21,7 @@ final class DomainRepository {
     
     func fetchActive() throws -> [Domain] {
         let descriptor = FetchDescriptor<Domain>(
-            predicate: #Predicate { $0.isActive == true },
+            predicate: #Predicate { $0._isActive != false },
             sortBy: [SortDescriptor(\.sortOrder)]
         )
         return try modelContext.fetch(descriptor)
@@ -116,4 +116,3 @@ struct RadarDataPoint: Identifiable, Equatable {
         self.color = color
     }
 }
-

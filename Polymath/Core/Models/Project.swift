@@ -10,9 +10,9 @@ final class Project {
     var deadline: Date?
     var statusRaw: String? = ProjectStatus.planning.rawValue
     var priorityRaw: String? = Priority.medium.rawValue
-    var isInActiveStack: Bool = false // Max 3 can be true
-    var createdAt: Date = Date()
-    var updatedAt: Date = Date()
+    var isInActiveStack: Bool? = false // Max 3 can be true
+    @Attribute(originalName: "createdAt") var createdAt: Date = Date()
+    @Attribute(originalName: "updatedAt") var updatedAt: Date = Date()
     var completedAt: Date?
     
     // For Creative projects: phase tracking
@@ -53,7 +53,7 @@ final class Project {
         get { phaseRaw.flatMap { CreativePhase(rawValue: $0) } }
         set { phaseRaw = newValue?.rawValue }
     }
-    
+
     init(
         title: String,
         details: String = "",
@@ -62,8 +62,8 @@ final class Project {
         priority: Priority = .medium
     ) {
         self.id = UUID()
-        self._title = title
-        self._details = details
+        self.title = title
+        self.details = details
         self.deadline = deadline
         self.statusRaw = status.rawValue
         self.priorityRaw = priority.rawValue
@@ -76,7 +76,7 @@ final class Project {
     var progress: Double {
         let taskList = tasks ?? []
         guard !taskList.isEmpty else { return 0 }
-        let completed = taskList.filter { $0.isCompleted }.count
+        let completed = taskList.filter { $0.isCompleted ?? false }.count
         let progress = Double(completed) / Double(taskList.count)
         return max(0, min(progress, 1.0)) // Clamp to 0...1
     }

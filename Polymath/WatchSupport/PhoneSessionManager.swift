@@ -69,21 +69,21 @@ final class PhoneSessionManager: NSObject, ObservableObject {
         // Fetch today's tasks (scheduled today, overdue, or in active stack)
         let taskDescriptor = FetchDescriptor<ProjectTask>(
             predicate: #Predicate<ProjectTask> { task in
-                !task.isCompleted
+                task.isCompleted == false
             },
             sortBy: [SortDescriptor(\.scheduledDate)]
         )
 
         let allTasks = (try? context.fetch(taskDescriptor)) ?? []
         let todayTasks = allTasks.filter { task in
-            task.isScheduledToday || task.isOverdue || task.isInActiveStack
+            task.isScheduledToday || task.isOverdue || (task.isInActiveStack ?? false)
         }
 
         let taskDTOs = todayTasks.prefix(20).map { task in
             WatchTaskDTO(
                 id: task.id,
                 title: task.title,
-                isCompleted: task.isCompleted,
+                isCompleted: task.isCompleted ?? false,
                 priorityRaw: task.priorityRaw ?? Priority.medium.rawValue,
                 contextTagRaw: task.contextTagRaw ?? ContextTag.shallow.rawValue,
                 scheduledDate: task.scheduledDate,
@@ -97,7 +97,7 @@ final class PhoneSessionManager: NSObject, ObservableObject {
 
         // Fetch active habits
         let habitDescriptor = FetchDescriptor<Habit>(
-            predicate: #Predicate<Habit> { $0.isActive }
+            predicate: #Predicate<Habit> { $0._isActive != false }
         )
         let allHabits = (try? context.fetch(habitDescriptor)) ?? []
 

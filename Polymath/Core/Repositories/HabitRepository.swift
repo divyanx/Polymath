@@ -20,7 +20,7 @@ final class HabitRepository {
     
     func fetchActive() throws -> [Habit] {
         let descriptor = FetchDescriptor<Habit>(
-            predicate: #Predicate { $0.isActive == true },
+            predicate: #Predicate { $0._isActive != false },
             sortBy: [SortDescriptor(\._name)]
         )
         return try modelContext.fetch(descriptor)

@@ -9,7 +9,7 @@ struct ModelContainerFactory {
     // The factory will delete the old store so CloudKit re-syncs
     // into a fresh, compatible database — no migration needed.
     // ---------------------------------------------------------------
-    private static let currentSchemaVersion = 2
+    private static let currentSchemaVersion = 8
     private static let schemaVersionKey = "polymath_schema_version"
 
     struct Result {

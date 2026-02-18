@@ -803,13 +803,13 @@ private extension DomainDetailView {
 
     // Completion helpers
     func toggleTaskCompletion(_ task: ProjectTask) {
-        task.isCompleted.toggle()
-        if task.isCompleted {
+        task.isCompleted = !(task.isCompleted ?? false)
+        if task.isCompleted == true {
             task.isInActiveStack = false
         }
-        task.completedAt = task.isCompleted ? Date() : nil
+        task.completedAt = (task.isCompleted ?? false) ? Date() : nil
         try? modelContext.save()
-        HapticsManager.shared.play(task.isCompleted ? .taskComplete : .selection)
+        HapticsManager.shared.play((task.isCompleted ?? false) ? .taskComplete : .selection)
     }
 
     func toggleHabitCompletion(_ habit: Habit) {
@@ -998,7 +998,7 @@ struct ProjectCard: View {
                     
                     Spacer()
                     
-                    Text("\(taskList.filter { $0.isCompleted }.count)/\(taskList.count) tasks")
+                    Text("\(taskList.filter { $0.isCompleted ?? false }.count)/\(taskList.count) tasks")
                         .font(AppTypography.caption2)
                         .foregroundStyle(AppColors.textTertiary)
                 }
@@ -1069,7 +1069,6 @@ private struct ResponsiveTaskList: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     
     var body: some View {
-#if os(iOS)
         LazyVStack(spacing: AppSpacing.sm) {
             ForEach(tasks) { task in
                 TaskRow(
@@ -1078,7 +1077,7 @@ private struct ResponsiveTaskList: View {
                     isFocusActive: isActiveTask(task),
                     onToggleCompletion: { onToggleCompletion?(task) },
                     onTap: { onTap(task) },
-                    onStartFocus: task.isCompleted ? nil : { onStartFocus?(task) }
+                    onStartFocus: (task.isCompleted ?? false) ? nil : { onStartFocus?(task) }
                 )
                     .contextMenu {
                         if let onDelete {
@@ -1092,30 +1091,6 @@ private struct ResponsiveTaskList: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        #else
-        LazyVStack(spacing: AppSpacing.sm) {
-            ForEach(tasks) { task in
-                TaskRow(
-                    task: task,
-                    accentColor: accentColor,
-                    isFocusActive: isActiveTask(task),
-                    onToggleCompletion: { onToggleCompletion?(task) },
-                    onTap: { onTap(task) },
-                    onStartFocus: task.isCompleted ? nil : { onStartFocus?(task) }
-                )
-                    .contextMenu {
-                        if let onDelete {
-                            Button(role: .destructive) {
-                                onDelete(task)
-                            } label: {
-                                Label("Delete Task", systemImage: "trash")
-                            }
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        #endif
     }
 
     private func isActiveTask(_ task: ProjectTask) -> Bool {
@@ -1403,7 +1378,6 @@ struct DomainAddHabitSheet: View {
             frequency: frequency,
             targetCount: targetCount
         )
-        habit.isActive = true
         modelContext.insert(habit)
         habit.domain = domain
         habit.project = selectedProject

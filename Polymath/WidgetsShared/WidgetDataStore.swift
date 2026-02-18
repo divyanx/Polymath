@@ -151,7 +151,7 @@ enum WidgetDataStore {
         
         let activeHabitsDescriptor = FetchDescriptor<Habit>(
             predicate: #Predicate { habit in
-                habit.isActive == true
+                habit._isActive != false
             }
         )
         
@@ -183,7 +183,7 @@ enum WidgetDataStore {
         )
         let upcomingTasks = (try? modelContext.fetch(upcomingDescriptor)) ?? []
         let nextTask = upcomingTasks.first { task in
-            task.isScheduledToday || task.isOverdue || task.isInActiveStack
+            task.isScheduledToday || task.isOverdue || (task.isInActiveStack ?? false)
         }
         
         let defaults = userDefaults()

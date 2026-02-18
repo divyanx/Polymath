@@ -262,7 +262,7 @@ final class FocusSessionManager: ObservableObject {
     }
 
     private func ensureTaskInActiveStack(_ task: ProjectTask, modelContext: ModelContext) {
-        if task.isInActiveStack { return }
+        if task.isInActiveStack == true { return }
         let maxSlots = ActiveStackManager.maxSlotsDefault
         let activeProjects = (try? modelContext.fetch(FetchDescriptor<Project>(
             predicate: #Predicate { $0.isInActiveStack == true },

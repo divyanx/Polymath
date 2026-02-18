@@ -7,13 +7,13 @@ final class Habit {
     @Attribute(originalName: "name") var _name: String? = ""
     var icon: String? = "checkmark.circle"
     var frequencyRaw: String? = HabitFrequency.daily.rawValue
-    var targetCount: Int = 1 // e.g., 3 times per week
+    @Attribute(originalName: "targetCount") var _targetCount: Int? = 1 // e.g., 3 times per week
     var durationMinutes: Int? // For time-based habits
-    var currentStreak: Int = 0
-    var bestStreak: Int = 0
-    var isActive: Bool = true
-    var createdAt: Date = Date()
-    var updatedAt: Date = Date()
+    @Attribute(originalName: "currentStreak") var _currentStreak: Int? = 0
+    @Attribute(originalName: "bestStreak") var _bestStreak: Int? = 0
+    @Attribute(originalName: "isActive") var _isActive: Bool? = true
+    @Attribute(originalName: "createdAt") var createdAt: Date = Date()
+    @Attribute(originalName: "updatedAt") var updatedAt: Date = Date()
     
     // Relationships
     var domain: Domain?
@@ -35,6 +35,26 @@ final class Habit {
         get { HabitFrequency(rawValue: frequencyRaw ?? "") ?? .daily }
         set { frequencyRaw = newValue.rawValue }
     }
+
+    var targetCount: Int {
+        get { _targetCount ?? 1 }
+        set { _targetCount = newValue }
+    }
+
+    var currentStreak: Int {
+        get { _currentStreak ?? 0 }
+        set { _currentStreak = newValue }
+    }
+
+    var bestStreak: Int {
+        get { _bestStreak ?? 0 }
+        set { _bestStreak = newValue }
+    }
+
+    var isActive: Bool {
+        get { _isActive ?? true }
+        set { _isActive = newValue }
+    }
     
     init(
         name: String,
@@ -47,11 +67,11 @@ final class Habit {
         self._name = name
         self.icon = icon
         self.frequencyRaw = frequency.rawValue
-        self.targetCount = targetCount
+        self._targetCount = targetCount
         self.durationMinutes = durationMinutes
-        self.currentStreak = 0
-        self.bestStreak = 0
-        self.isActive = true
+        self._currentStreak = 0
+        self._bestStreak = 0
+        self._isActive = true
         self.createdAt = Date()
         self.updatedAt = Date()
     }
@@ -113,7 +133,7 @@ final class HabitCompletion {
     
     // Relationship
     var habit: Habit?
-    
+
     init(completedAt: Date = Date(), notes: String? = nil, durationMinutes: Int? = nil) {
         self.id = UUID()
         self.completedAt = completedAt

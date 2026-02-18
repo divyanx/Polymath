@@ -6,15 +6,15 @@ final class Course {
     var id: UUID = UUID()
     @Attribute(originalName: "name") var _name: String? = ""
     @Attribute(originalName: "code") var _code: String? = ""
-    var credits: Int = 3
+    @Attribute(originalName: "credits") var _credits: Int? = 3
     @Attribute(originalName: "semester") var _semester: String? = ""
     var gradeRaw: String? = LetterGrade.none.rawValue
     var currentScore: Double? // Percentage score if available
     var professorName: String?
     @Attribute(originalName: "notes") var _notes: String? = ""
-    var isCompleted: Bool = false
-    var createdAt: Date = Date()
-    var updatedAt: Date = Date()
+    @Attribute(originalName: "isCompleted") var _isCompleted: Bool? = false
+    @Attribute(originalName: "createdAt") var createdAt: Date = Date()
+    @Attribute(originalName: "updatedAt") var updatedAt: Date = Date()
 
     // Safe non-optional accessors (backing store can be nil via CloudKit)
     var name: String {
@@ -37,6 +37,11 @@ final class Course {
         set { _notes = newValue }
     }
 
+    var credits: Int {
+        get { _credits ?? 3 }
+        set { _credits = newValue }
+    }
+
     // Relationship
     var domain: Domain?
 
@@ -54,7 +59,7 @@ final class Course {
         self.id = UUID()
         self._name = name
         self._code = code
-        self.credits = credits
+        self._credits = credits
         self._semester = semester
         self.gradeRaw = grade.rawValue
         self.professorName = professorName
@@ -67,6 +72,11 @@ final class Course {
     var grade: LetterGrade {
         get { LetterGrade(rawValue: gradeRaw ?? "") ?? .none }
         set { gradeRaw = newValue.rawValue }
+    }
+
+    var isCompleted: Bool {
+        get { _isCompleted ?? false }
+        set { _isCompleted = newValue }
     }
     
     var gradePoints: Double {
@@ -140,13 +150,13 @@ final class Assignment {
     @Attribute(originalName: "details") var _details: String? = ""
     var typeRaw: String? = AssignmentType.homework.rawValue
     var dueDate: Date?
-    var weight: Double = 0 // Percentage weight in final grade
-    var maxScore: Double = 100
+    @Attribute(originalName: "weight") var _weight: Double? = 0 // Percentage weight in final grade
+    @Attribute(originalName: "maxScore") var _maxScore: Double? = 100
     var earnedScore: Double?
-    var isCompleted: Bool = false
+    @Attribute(originalName: "isCompleted") var _isCompleted: Bool? = false
     var completedAt: Date?
-    var createdAt: Date = Date()
-    var updatedAt: Date = Date()
+    @Attribute(originalName: "createdAt") var createdAt: Date = Date()
+    @Attribute(originalName: "updatedAt") var updatedAt: Date = Date()
     
     // Relationship
     var course: Course?
@@ -162,6 +172,16 @@ final class Assignment {
         set { _details = newValue }
     }
 
+    var weight: Double {
+        get { _weight ?? 0 }
+        set { _weight = newValue }
+    }
+
+    var maxScore: Double {
+        get { _maxScore ?? 100 }
+        set { _maxScore = newValue }
+    }
+
     init(
         title: String,
         type: AssignmentType = .homework,
@@ -170,12 +190,12 @@ final class Assignment {
         maxScore: Double = 100
     ) {
         self.id = UUID()
-        self._title = title
-        self._details = ""
+        self.title = title
+        self.details = ""
         self.typeRaw = type.rawValue
         self.dueDate = dueDate
-        self.weight = weight
-        self.maxScore = maxScore
+        self._weight = weight
+        self._maxScore = maxScore
         self.isCompleted = false
         self.createdAt = Date()
         self.updatedAt = Date()
@@ -184,6 +204,11 @@ final class Assignment {
     var type: AssignmentType {
         get { AssignmentType(rawValue: typeRaw ?? "") ?? .homework }
         set { typeRaw = newValue.rawValue }
+    }
+
+    var isCompleted: Bool {
+        get { _isCompleted ?? false }
+        set { _isCompleted = newValue }
     }
     
     var scorePercentage: Double? {

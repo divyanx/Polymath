@@ -9,17 +9,17 @@ final class CreativeWork {
     @Attribute(originalName: "details") var _details: String? = ""
     var mediumRaw: String? = CreativeMedium.other.rawValue
     var phaseRaw: String? = CreativeWorkPhase.ideation.rawValue
-    var startDate: Date = Date()
+    @Attribute(originalName: "startDate") var startDate: Date = Date()
     var targetCompletionDate: Date?
     var completedDate: Date?
     var thumbnailData: Data?
-    var rating: Int = 0 // Personal satisfaction 1-5
-    var isPublished: Bool = false
+    @Attribute(originalName: "rating") var _rating: Int? = 0 // Personal satisfaction 1-5
+    @Attribute(originalName: "isPublished") var _isPublished: Bool? = false
     var publishedURL: String?
     @Attribute(originalName: "inspirationNotes") var _inspirationNotes: String? = ""
     @Attribute(originalName: "lessonsLearned") var _lessonsLearned: String? = ""
-    var createdAt: Date = Date()
-    var updatedAt: Date = Date()
+    @Attribute(originalName: "createdAt") var createdAt: Date = Date()
+    @Attribute(originalName: "updatedAt") var updatedAt: Date = Date()
 
     // Safe non-optional accessors (backing store can be nil via CloudKit)
     var title: String {
@@ -42,6 +42,11 @@ final class CreativeWork {
         set { _lessonsLearned = newValue }
     }
 
+    var rating: Int {
+        get { _rating ?? 0 }
+        set { _rating = newValue }
+    }
+
     // Relationship
     var domain: Domain?
 
@@ -54,13 +59,13 @@ final class CreativeWork {
         phase: CreativeWorkPhase = .ideation
     ) {
         self.id = UUID()
-        self._title = title
-        self._details = ""
+        self.title = title
+        self.details = ""
         self.mediumRaw = medium.rawValue
         self.phaseRaw = phase.rawValue
         self.startDate = Date()
-        self.rating = 0
-        self.isPublished = false
+        self._rating = 0
+        self._isPublished = false
         self._inspirationNotes = ""
         self._lessonsLearned = ""
         self.createdAt = Date()
@@ -75,6 +80,11 @@ final class CreativeWork {
     var phase: CreativeWorkPhase {
         get { CreativeWorkPhase(rawValue: phaseRaw ?? "") ?? .ideation }
         set { phaseRaw = newValue.rawValue }
+    }
+
+    var isPublished: Bool {
+        get { _isPublished ?? false }
+        set { _isPublished = newValue }
     }
     
     var progress: Double {
@@ -211,9 +221,9 @@ final class CreativeMilestone {
     @Attribute(originalName: "title") var _title: String? = ""
     @Attribute(originalName: "details") var _details: String? = ""
     var phaseRaw: String? = CreativeWorkPhase.creation.rawValue
-    var isCompleted: Bool = false
+    @Attribute(originalName: "isCompleted") var _isCompleted: Bool? = false
     var completedDate: Date?
-    var createdAt: Date = Date()
+    @Attribute(originalName: "createdAt") var createdAt: Date = Date()
 
     // Safe non-optional accessors (backing store can be nil via CloudKit)
     var title: String {
@@ -226,13 +236,14 @@ final class CreativeMilestone {
         set { _details = newValue }
     }
 
+
     // Relationship
     var work: CreativeWork?
 
     init(title: String, phase: CreativeWorkPhase = .creation) {
         self.id = UUID()
-        self._title = title
-        self._details = ""
+        self.title = title
+        self.details = ""
         self.phaseRaw = phase.rawValue
         self.isCompleted = false
         self.createdAt = Date()
@@ -241,5 +252,10 @@ final class CreativeMilestone {
     var phase: CreativeWorkPhase {
         get { CreativeWorkPhase(rawValue: phaseRaw ?? "") ?? .creation }
         set { phaseRaw = newValue.rawValue }
+    }
+
+    var isCompleted: Bool {
+        get { _isCompleted ?? false }
+        set { _isCompleted = newValue }
     }
 }

@@ -210,7 +210,7 @@ struct TaskExport: Codable {
         self.id = task.id.uuidString
         self.title = task.title
         self.details = task.details
-        self.isCompleted = task.isCompleted
+        self.isCompleted = task.isCompleted ?? false
         self.priority = task.priority.rawValue
         self.contextTag = task.contextTag.rawValue
         self.scheduledDate = task.scheduledDate
