@@ -3,7 +3,7 @@ import SwiftData
 
 struct HabitTrackerView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(filter: #Predicate<Habit> { $0._isActive != false }) private var habits: [Habit]
+    @Query(filter: #Predicate<Habit> { $0.isActive == true }) private var habits: [Habit]
     
     @State private var selectedDate = Date()
     @State private var showAddHabit = false

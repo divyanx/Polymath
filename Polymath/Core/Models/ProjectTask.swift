@@ -25,10 +25,10 @@ final class ProjectTask {
     var id: UUID = UUID()
     var title: String = ""
     var details: String = ""
-    var isCompleted: Bool? = false
+    var isCompleted: Bool = false
     var priorityRaw: String? = Priority.medium.rawValue
     var contextTagRaw: String? = ContextTag.shallow.rawValue
-    var isInActiveStack: Bool? = false
+    var isInActiveStack: Bool = false
     var estimatedMinutes: Int?
     var actualMinutes: Int?
     var scheduledDate: Date?
@@ -36,8 +36,8 @@ final class ProjectTask {
     var scheduledEndTime: Date?
     var dueDate: Date?
     var completedAt: Date?
-    @Attribute(originalName: "createdAt") var createdAt: Date = Date()
-    @Attribute(originalName: "updatedAt") var updatedAt: Date = Date()
+    var createdAt: Date = Date()
+    var updatedAt: Date = Date()
     var domain: Domain?
     
     // Recurrence
@@ -48,16 +48,19 @@ final class ProjectTask {
     var project: Project?
     var habit: Habit? // For habit-generated tasks
     
+    @Transient
     var priority: Priority {
-        get { Priority(rawValue: priorityRaw ?? "") ?? .medium }
+        get { Priority(rawValue: priorityRaw ?? Priority.medium.rawValue) ?? .medium }
         set { priorityRaw = newValue.rawValue }
     }
 
+    @Transient
     var contextTag: ContextTag {
-        get { ContextTag(rawValue: contextTagRaw ?? "") ?? .shallow }
+        get { ContextTag(rawValue: contextTagRaw ?? ContextTag.shallow.rawValue) ?? .shallow }
         set { contextTagRaw = newValue.rawValue }
     }
 
+    @Transient
     var recurrence: TaskRecurrence {
         get { TaskRecurrence(rawValue: recurrenceRaw ?? TaskRecurrence.none.rawValue) ?? .none }
         set { recurrenceRaw = newValue.rawValue }
@@ -95,22 +98,26 @@ final class ProjectTask {
         updatedAt = Date()
     }
     
+    @Transient
     var isOverdue: Bool {
         guard let dueDate = dueDate else { return false }
-        return dueDate < Date() && !(isCompleted ?? false)
+        return dueDate < Date() && !isCompleted
     }
     
+    @Transient
     var isScheduledToday: Bool {
         guard let scheduledDate = scheduledDate else { return false }
         return Calendar.current.isDateInToday(scheduledDate)
     }
     
     // Duration for timeline display
+    @Transient
     var scheduledDuration: TimeInterval? {
         guard let start = scheduledStartTime, let end = scheduledEndTime else { return nil }
         return end.timeIntervalSince(start)
     }
     
+    @Transient
     var trajectoryStatus: TaskTrajectoryStatus {
         guard let dueDate, let estimatedMinutes, estimatedMinutes > 0 else { return .unknown }
         let totalInterval = dueDate.timeIntervalSince(createdAt)

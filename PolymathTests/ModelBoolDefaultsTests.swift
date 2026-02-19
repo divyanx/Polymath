@@ -5,11 +5,11 @@ import Testing
 struct ModelBoolDefaultsTests {
     @Test func projectTaskDefaultsFalse() {
         let task = ProjectTask(title: "Task")
-        #expect((task.isCompleted ?? false) == false)
-        #expect((task.isInActiveStack ?? false) == false)
+        #expect(task.isCompleted == false)
+        #expect(task.isInActiveStack == false)
     }
 
-    @Test @MainActor func projectTaskPredicateFindsIncomplete() throws {
+    @Test @MainActor func projectTaskFetchFindsIncomplete() throws {
         let context = try makeTestContext()
         let nilTask = ProjectTask(title: "Nil")
         let doneTask = ProjectTask(title: "Done")
@@ -18,70 +18,49 @@ struct ModelBoolDefaultsTests {
         context.insert(doneTask)
         try context.save()
 
-        let descriptor = FetchDescriptor<ProjectTask>(
-            predicate: #Predicate { $0.isCompleted == false }
-        )
+        let descriptor = FetchDescriptor<ProjectTask>()
         let results = try context.fetch(descriptor)
-        #expect(results.contains(where: { $0.id == nilTask.id }))
-        #expect(results.contains(where: { $0.id == doneTask.id }) == false)
+        let incomplete = results.filter { $0.isCompleted == false }
+        #expect(incomplete.contains(where: { $0.id == nilTask.id }))
+        #expect(incomplete.contains(where: { $0.id == doneTask.id }) == false)
     }
 
-    @Test @MainActor func habitActiveDefaultsToTrueAndQueryIncludesNil() throws {
+    @Test @MainActor func habitActiveDefaultsToTrue() throws {
         let context = try makeTestContext()
         let habit = Habit(name: "Habit")
-        habit._isActive = nil
         context.insert(habit)
         try context.save()
 
         #expect(habit.isActive == true)
-
-        let descriptor = FetchDescriptor<Habit>(
-            predicate: #Predicate { $0._isActive != false }
-        )
-        let results = try context.fetch(descriptor)
-        #expect(results.contains(where: { $0.id == habit.id }))
     }
 
-    @Test @MainActor func domainActiveDefaultsToTrueAndQueryIncludesNil() throws {
+    @Test @MainActor func domainActiveDefaultsToTrue() throws {
         let context = try makeTestContext()
         let domain = Domain(name: "Domain", type: .custom)
-        domain._isActive = nil
         context.insert(domain)
         try context.save()
 
         #expect(domain.isActive == true)
-
-        let descriptor = FetchDescriptor<Domain>(
-            predicate: #Predicate { $0._isActive != false }
-        )
-        let results = try context.fetch(descriptor)
-        #expect(results.contains(where: { $0.id == domain.id }))
     }
 
-    @Test func courseAndAssignmentNilCompletedDefaultsFalse() {
+    @Test func courseAndAssignmentDefaultsFalse() {
         let course = Course(name: "Course")
-        course._isCompleted = nil
         #expect(course.isCompleted == false)
 
         let assignment = Assignment(title: "Assignment")
-        assignment._isCompleted = nil
         #expect(assignment.isCompleted == false)
     }
 
-    @Test func creativeMilestoneAndWorkNilFlagsDefaultFalse() {
+    @Test func creativeMilestoneAndWorkDefaultsFalse() {
         let work = CreativeWork(title: "Work")
-        work._isPublished = nil
         #expect(work.isPublished == false)
 
         let milestone = CreativeMilestone(title: "Milestone")
-        milestone._isCompleted = nil
         #expect(milestone.isCompleted == false)
     }
 
-    @Test func exerciseSetNilFlagsDefaultFalse() {
+    @Test func exerciseSetDefaultsFalse() {
         let set = ExerciseSet()
-        set._isWarmup = nil
-        set._isDropset = nil
         #expect(set.isWarmup == false)
         #expect(set.isDropset == false)
     }

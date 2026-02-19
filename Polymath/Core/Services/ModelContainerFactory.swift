@@ -9,7 +9,7 @@ struct ModelContainerFactory {
     // The factory will delete the old store so CloudKit re-syncs
     // into a fresh, compatible database — no migration needed.
     // ---------------------------------------------------------------
-    private static let currentSchemaVersion = 8
+    private static let currentSchemaVersion = 10
     private static let schemaVersionKey = "polymath_schema_version"
 
     struct Result {
@@ -25,6 +25,14 @@ struct ModelContainerFactory {
         baseFactory: ((Schema, ModelConfiguration) throws -> ModelContainer)? = nil
     ) -> Result {
         let factory = baseFactory ?? defaultFactory
+        let appGroupContainer = storeAppGroupContainer
+
+        // When running tests, avoid touching the shared on-disk store.
+        // This prevents file deletion while a test host has the store open.
+        if isRunningTests && baseFactory == nil {
+            let container = makeInMemory(schema: schema)
+            return Result(container: container, didFallback: false, errorDescription: nil)
+        }
 
         // 0. Pre-flight: if schema version changed, wipe the store BEFORE opening
         migrateStoreIfSchemaChanged()
@@ -33,6 +41,8 @@ struct ModelContainerFactory {
         let config = ModelConfiguration(
             schema: schema,
             isStoredInMemoryOnly: false,
+            allowsSave: true,
+            groupContainer: appGroupContainer,
             cloudKitDatabase: enableCloudKit ? .automatic : .none
         )
         do {
@@ -47,6 +57,8 @@ struct ModelContainerFactory {
             let localConfig = ModelConfiguration(
                 schema: schema,
                 isStoredInMemoryOnly: false,
+                allowsSave: true,
+                groupContainer: appGroupContainer,
                 cloudKitDatabase: .none
             )
             do {
@@ -104,14 +116,40 @@ struct ModelContainerFactory {
 
     @MainActor
     private static func makeInMemory(schema: Schema) -> ModelContainer {
-        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        let config = ModelConfiguration(
+            schema: schema,
+            isStoredInMemoryOnly: true,
+            allowsSave: true,
+            groupContainer: storeAppGroupContainer,
+            cloudKitDatabase: .none
+        )
         return try! ModelContainer(for: schema, configurations: [config])
     }
 
     // MARK: - Store file helpers
 
+    private static var isRunningTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
+
+    private static var storeAppGroupContainer: ModelConfiguration.GroupContainer {
+        let appGroupID = "group.life.polymaths.Polymath"
+        return ModelConfiguration.GroupContainer.identifier(appGroupID)
+    }
+
     private static var defaultStoreURL: URL? {
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+        resolveStoreURL()
+    }
+
+    private static func resolveStoreURL() -> URL? {
+        let fm = FileManager.default
+        let appGroupID = "group.life.polymaths.Polymath"
+        if let container = fm.containerURL(forSecurityApplicationGroupIdentifier: appGroupID) {
+            let support = container.appendingPathComponent("Library/Application Support", isDirectory: true)
+            try? fm.createDirectory(at: support, withIntermediateDirectories: true)
+            return support.appendingPathComponent("default.store")
+        }
+        let appSupport = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
         return appSupport?.appendingPathComponent("default.store")
     }
 

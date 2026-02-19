@@ -593,7 +593,7 @@ final class NotificationService {
     
     private func dailyAgendaContent(tasks: [ProjectTask], habits: [Habit]) -> NotificationContentData {
         let todayTasks = tasksForToday(from: tasks)
-        let tasksCompleted = todayTasks.filter { $0.isCompleted ?? false }.count
+        let tasksCompleted = todayTasks.filter { $0.isCompleted }.count
         let tasksTotal = todayTasks.count
         
         let activeHabits = habits.filter { $0.isActive }
@@ -694,7 +694,7 @@ final class NotificationService {
     
     private func dailySummaryContent(tasks: [ProjectTask], habits: [Habit]) -> NotificationContentData {
         let todayTasks = tasksForToday(from: tasks)
-        let tasksCompleted = todayTasks.filter { $0.isCompleted ?? false }.count
+        let tasksCompleted = todayTasks.filter { $0.isCompleted }.count
         let tasksTotal = todayTasks.count
         
         let activeHabits = habits.filter { $0.isActive }
@@ -787,7 +787,7 @@ final class NotificationCoordinator {
             let taskDescriptor = FetchDescriptor<ProjectTask>()
             let habitDescriptor = FetchDescriptor<Habit>(
                 predicate: #Predicate { habit in
-                    habit._isActive != false
+                    habit.isActive == true
                 }
             )
             

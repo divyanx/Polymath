@@ -5,35 +5,14 @@ import SwiftUI
 @Model
 final class Workout {
     var id: UUID = UUID()
-    @Attribute(originalName: "name") var _name: String? = WorkoutType.strength.rawValue
+    var name: String = WorkoutType.strength.rawValue
     var typeRaw: String? = WorkoutType.strength.rawValue
-    @Attribute(originalName: "date") var date: Date = Date()
-    @Attribute(originalName: "durationMinutes") var _durationMinutes: Int? = 60
+    var date: Date = Date()
+    var durationMinutes: Int = 60
     var caloriesBurned: Int?
-    @Attribute(originalName: "notes") var _notes: String? = ""
-    @Attribute(originalName: "rating") var _rating: Int? = 3 // 1-5 stars
-    @Attribute(originalName: "createdAt") var createdAt: Date = Date()
-
-    // Safe non-optional accessors (backing store can be nil via CloudKit)
-    var name: String {
-        get { _name ?? "" }
-        set { _name = newValue }
-    }
-
-    var notes: String {
-        get { _notes ?? "" }
-        set { _notes = newValue }
-    }
-
-    var durationMinutes: Int {
-        get { _durationMinutes ?? 60 }
-        set { _durationMinutes = newValue }
-    }
-
-    var rating: Int {
-        get { _rating ?? 3 }
-        set { _rating = newValue }
-    }
+    var notes: String = ""
+    var rating: Int = 3 // 1-5 stars
+    var createdAt: Date = Date()
 
     // Relationship
     var domain: Domain?
@@ -50,21 +29,23 @@ final class Workout {
         rating: Int = 3
     ) {
         self.id = UUID()
-        self._name = name.isEmpty ? type.rawValue : name
+        self.name = name.isEmpty ? type.rawValue : name
         self.typeRaw = type.rawValue
         self.date = date
-        self._durationMinutes = durationMinutes
+        self.durationMinutes = durationMinutes
         self.caloriesBurned = caloriesBurned
-        self._notes = ""
-        self._rating = rating
+        self.notes = ""
+        self.rating = rating
         self.createdAt = Date()
     }
 
+    @Transient
     var type: WorkoutType {
-        get { WorkoutType(rawValue: typeRaw ?? "") ?? .strength }
+        get { WorkoutType(rawValue: typeRaw ?? WorkoutType.strength.rawValue) ?? .strength }
         set { typeRaw = newValue.rawValue }
     }
     
+    @Transient
     var formattedDuration: String {
         let hours = durationMinutes / 60
         let mins = durationMinutes % 60
@@ -74,6 +55,7 @@ final class Workout {
         return "\(mins) min"
     }
     
+    @Transient
     var totalVolume: Double {
         let exerciseList = exercises ?? []
         return exerciseList.reduce(0) { total, exercise in
@@ -131,37 +113,11 @@ enum WorkoutType: String, CaseIterable, Codable {
 @Model
 final class Exercise {
     var id: UUID = UUID()
-    @Attribute(originalName: "name") var _name: String? = ""
+    var name: String = ""
     var muscleGroupRaw: String? = MuscleGroup.other.rawValue
-    @Attribute(originalName: "notes") var _notes: String? = ""
-    @Attribute(originalName: "order") var _order: Int? = 0
-    @Attribute(originalName: "createdAt") var _createdAt: Date? = Date()
-
-    // Safe non-optional accessors (backing store can be nil via CloudKit)
-    var name: String {
-        get { _name ?? "" }
-        set { _name = newValue }
-    }
-
-    var notes: String {
-        get { _notes ?? "" }
-        set { _notes = newValue }
-    }
-
-    var order: Int {
-        get { _order ?? 0 }
-        set { _order = newValue }
-    }
-
-    var createdAt: Date {
-        get {
-            if let value = _createdAt { return value }
-            let value = Date()
-            _createdAt = value
-            return value
-        }
-        set { _createdAt = newValue }
-    }
+    var notes: String = ""
+    var order: Int = 0
+    var createdAt: Date = Date()
 
     // Relationship
     var workout: Workout?
@@ -171,18 +127,20 @@ final class Exercise {
 
     init(name: String, muscleGroup: MuscleGroup = .other, order: Int = 0) {
         self.id = UUID()
-        self._name = name
+        self.name = name
         self.muscleGroupRaw = muscleGroup.rawValue
-        self._notes = ""
-        self._order = order
-        self._createdAt = Date()
+        self.notes = ""
+        self.order = order
+        self.createdAt = Date()
     }
 
+    @Transient
     var muscleGroup: MuscleGroup {
-        get { MuscleGroup(rawValue: muscleGroupRaw ?? "") ?? .other }
+        get { MuscleGroup(rawValue: muscleGroupRaw ?? MuscleGroup.other.rawValue) ?? .other }
         set { muscleGroupRaw = newValue.rawValue }
     }
     
+    @Transient
     var totalVolume: Double {
         (sets ?? []).reduce(0) { $0 + ($1.weight * Double($1.reps)) }
     }
@@ -218,45 +176,14 @@ enum MuscleGroup: String, CaseIterable, Codable {
 @Model
 final class ExerciseSet {
     var id: UUID = UUID()
-    @Attribute(originalName: "setNumber") var _setNumber: Int? = 1
-    @Attribute(originalName: "reps") var _reps: Int? = 10
-    @Attribute(originalName: "weight") var _weight: Double? = 0 // in kg or lbs based on user preference
-    @Attribute(originalName: "isWarmup") var _isWarmup: Bool? = false
-    @Attribute(originalName: "isDropset") var _isDropset: Bool? = false
+    var setNumber: Int = 1
+    var reps: Int = 10
+    var weight: Double = 0 // in kg or lbs based on user preference
+    var isWarmup: Bool = false
+    var isDropset: Bool = false
     var restSeconds: Int?
-    @Attribute(originalName: "notes") var _notes: String? = ""
-    @Attribute(originalName: "createdAt") var _createdAt: Date? = Date()
-
-    // Safe non-optional accessor (backing store can be nil via CloudKit)
-    var notes: String {
-        get { _notes ?? "" }
-        set { _notes = newValue }
-    }
-
-    var setNumber: Int {
-        get { _setNumber ?? 1 }
-        set { _setNumber = newValue }
-    }
-
-    var reps: Int {
-        get { _reps ?? 10 }
-        set { _reps = newValue }
-    }
-
-    var weight: Double {
-        get { _weight ?? 0 }
-        set { _weight = newValue }
-    }
-
-    var createdAt: Date {
-        get {
-            if let value = _createdAt { return value }
-            let value = Date()
-            _createdAt = value
-            return value
-        }
-        set { _createdAt = newValue }
-    }
+    var notes: String = ""
+    var createdAt: Date = Date()
 
     // Relationship
     var exercise: Exercise?
@@ -269,48 +196,30 @@ final class ExerciseSet {
         isDropset: Bool = false
     ) {
         self.id = UUID()
-        self._setNumber = setNumber
-        self._reps = reps
-        self._weight = weight
-        self._isWarmup = isWarmup
-        self._isDropset = isDropset
-        self._notes = ""
-        self._createdAt = Date()
+        self.setNumber = setNumber
+        self.reps = reps
+        self.weight = weight
+        self.isWarmup = isWarmup
+        self.isDropset = isDropset
+        self.notes = ""
+        self.createdAt = Date()
     }
     
+    @Transient
     var volume: Double {
         weight * Double(reps)
     }
 
-    var isWarmup: Bool {
-        get { _isWarmup ?? false }
-        set { _isWarmup = newValue }
-    }
-
-    var isDropset: Bool {
-        get { _isDropset ?? false }
-        set { _isDropset = newValue }
-    }
+    
 }
 
 @Model
 final class WeightEntry {
     var id: UUID = UUID()
-    @Attribute(originalName: "weight") var _weight: Double? = 0 // in kg or lbs
-    @Attribute(originalName: "date") var date: Date = Date()
-    @Attribute(originalName: "notes") var _notes: String? = ""
-    @Attribute(originalName: "createdAt") var createdAt: Date = Date()
-
-    // Safe non-optional accessor (backing store can be nil via CloudKit)
-    var notes: String {
-        get { _notes ?? "" }
-        set { _notes = newValue }
-    }
-
-    var weight: Double {
-        get { _weight ?? 0 }
-        set { _weight = newValue }
-    }
+    var weight: Double = 0 // in kg or lbs
+    var date: Date = Date()
+    var notes: String = ""
+    var createdAt: Date = Date()
 
 
     // Relationship
@@ -318,9 +227,9 @@ final class WeightEntry {
 
     init(weight: Double, date: Date = Date()) {
         self.id = UUID()
-        self._weight = weight
+        self.weight = weight
         self.date = date
-        self._notes = ""
+        self.notes = ""
         self.createdAt = Date()
     }
 }

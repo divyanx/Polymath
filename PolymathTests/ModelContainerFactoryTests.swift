@@ -7,7 +7,7 @@ struct ModelContainerFactoryTests {
         case forced
     }
 
-    @Test func fallsBackToInMemoryWhenFactoryThrows() {
+    @Test @MainActor func fallsBackToInMemoryWhenFactoryThrows() {
         let schema = Schema([Domain.self])
         let result = ModelContainerFactory.make(schema: schema, enableCloudKit: false) { _, _ in
             throw TestError.forced

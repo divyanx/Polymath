@@ -275,7 +275,7 @@ final class CalendarManager: ObservableObject {
         isLoading = true
         defer { isLoading = false }
         
-        let tasksToSync = tasks.filter { $0.scheduledStartTime != nil && !($0.isCompleted ?? false) }
+        let tasksToSync = tasks.filter { $0.scheduledStartTime != nil && !$0.isCompleted }
         
         if tasksToSync.isEmpty {
             DebugLog.log("⚠️ No scheduled tasks to sync")

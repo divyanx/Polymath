@@ -4,43 +4,17 @@ import SwiftData
 @Model
 final class Course {
     var id: UUID = UUID()
-    @Attribute(originalName: "name") var _name: String? = ""
-    @Attribute(originalName: "code") var _code: String? = ""
-    @Attribute(originalName: "credits") var _credits: Int? = 3
-    @Attribute(originalName: "semester") var _semester: String? = ""
+    var name: String = ""
+    var code: String = ""
+    var credits: Int = 3
+    var semester: String = ""
     var gradeRaw: String? = LetterGrade.none.rawValue
     var currentScore: Double? // Percentage score if available
     var professorName: String?
-    @Attribute(originalName: "notes") var _notes: String? = ""
-    @Attribute(originalName: "isCompleted") var _isCompleted: Bool? = false
-    @Attribute(originalName: "createdAt") var createdAt: Date = Date()
-    @Attribute(originalName: "updatedAt") var updatedAt: Date = Date()
-
-    // Safe non-optional accessors (backing store can be nil via CloudKit)
-    var name: String {
-        get { _name ?? "" }
-        set { _name = newValue }
-    }
-
-    var code: String {
-        get { _code ?? "" }
-        set { _code = newValue }
-    }
-
-    var semester: String {
-        get { _semester ?? "" }
-        set { _semester = newValue }
-    }
-
-    var notes: String {
-        get { _notes ?? "" }
-        set { _notes = newValue }
-    }
-
-    var credits: Int {
-        get { _credits ?? 3 }
-        set { _credits = newValue }
-    }
+    var notes: String = ""
+    var isCompleted: Bool = false
+    var createdAt: Date = Date()
+    var updatedAt: Date = Date()
 
     // Relationship
     var domain: Domain?
@@ -57,40 +31,40 @@ final class Course {
         professorName: String? = nil
     ) {
         self.id = UUID()
-        self._name = name
-        self._code = code
-        self._credits = credits
-        self._semester = semester
+        self.name = name
+        self.code = code
+        self.credits = credits
+        self.semester = semester
         self.gradeRaw = grade.rawValue
         self.professorName = professorName
-        self._notes = ""
+        self.notes = ""
         self.isCompleted = false
         self.createdAt = Date()
         self.updatedAt = Date()
     }
 
+    @Transient
     var grade: LetterGrade {
-        get { LetterGrade(rawValue: gradeRaw ?? "") ?? .none }
+        get { LetterGrade(rawValue: gradeRaw ?? LetterGrade.none.rawValue) ?? .none }
         set { gradeRaw = newValue.rawValue }
     }
 
-    var isCompleted: Bool {
-        get { _isCompleted ?? false }
-        set { _isCompleted = newValue }
-    }
-    
+    @Transient
     var gradePoints: Double {
         grade.points
     }
     
+    @Transient
     var qualityPoints: Double {
         gradePoints * Double(credits)
     }
     
+    @Transient
     var pendingAssignments: Int {
         (assignments ?? []).filter { !$0.isCompleted && !$0.isOverdue }.count
     }
     
+    @Transient
     var overdueAssignments: Int {
         (assignments ?? []).filter { $0.isOverdue }.count
     }
@@ -146,42 +120,21 @@ import SwiftUI
 @Model
 final class Assignment {
     var id: UUID = UUID()
-    @Attribute(originalName: "title") var _title: String? = ""
-    @Attribute(originalName: "details") var _details: String? = ""
+    var title: String = ""
+    var details: String = ""
     var typeRaw: String? = AssignmentType.homework.rawValue
     var dueDate: Date?
-    @Attribute(originalName: "weight") var _weight: Double? = 0 // Percentage weight in final grade
-    @Attribute(originalName: "maxScore") var _maxScore: Double? = 100
+    var weight: Double = 0 // Percentage weight in final grade
+    var maxScore: Double = 100
     var earnedScore: Double?
-    @Attribute(originalName: "isCompleted") var _isCompleted: Bool? = false
+    var isCompleted: Bool = false
     var completedAt: Date?
-    @Attribute(originalName: "createdAt") var createdAt: Date = Date()
-    @Attribute(originalName: "updatedAt") var updatedAt: Date = Date()
+    var createdAt: Date = Date()
+    var updatedAt: Date = Date()
     
     // Relationship
     var course: Course?
     
-    // Safe non-optional accessors (backing store can be nil via CloudKit)
-    var title: String {
-        get { _title ?? "" }
-        set { _title = newValue }
-    }
-
-    var details: String {
-        get { _details ?? "" }
-        set { _details = newValue }
-    }
-
-    var weight: Double {
-        get { _weight ?? 0 }
-        set { _weight = newValue }
-    }
-
-    var maxScore: Double {
-        get { _maxScore ?? 100 }
-        set { _maxScore = newValue }
-    }
-
     init(
         title: String,
         type: AssignmentType = .homework,
@@ -194,34 +147,33 @@ final class Assignment {
         self.details = ""
         self.typeRaw = type.rawValue
         self.dueDate = dueDate
-        self._weight = weight
-        self._maxScore = maxScore
+        self.weight = weight
+        self.maxScore = maxScore
         self.isCompleted = false
         self.createdAt = Date()
         self.updatedAt = Date()
     }
     
+    @Transient
     var type: AssignmentType {
-        get { AssignmentType(rawValue: typeRaw ?? "") ?? .homework }
+        get { AssignmentType(rawValue: typeRaw ?? AssignmentType.homework.rawValue) ?? .homework }
         set { typeRaw = newValue.rawValue }
     }
 
-    var isCompleted: Bool {
-        get { _isCompleted ?? false }
-        set { _isCompleted = newValue }
-    }
-    
+    @Transient
     var scorePercentage: Double? {
         guard let earned = earnedScore else { return nil }
         guard maxScore > 0 else { return nil }
         return (earned / maxScore) * 100
     }
     
+    @Transient
     var isOverdue: Bool {
         guard let due = dueDate, !isCompleted else { return false }
         return due < Date()
     }
     
+    @Transient
     var daysUntilDue: Int? {
         guard let due = dueDate else { return nil }
         return Calendar.current.dateComponents([.day], from: Date(), to: due).day

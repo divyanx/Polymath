@@ -21,7 +21,7 @@ final class DomainRepository {
     
     func fetchActive() throws -> [Domain] {
         let descriptor = FetchDescriptor<Domain>(
-            predicate: #Predicate { $0._isActive != false },
+            predicate: #Predicate { $0.isActive == true },
             sortBy: [SortDescriptor(\.sortOrder)]
         )
         return try modelContext.fetch(descriptor)
@@ -30,7 +30,7 @@ final class DomainRepository {
     func fetch(byType type: DomainType) throws -> [Domain] {
         let typeRaw = type.rawValue
         let descriptor = FetchDescriptor<Domain>(
-            predicate: #Predicate { $0.typeRaw == typeRaw }
+            predicate: #Predicate { ($0.typeRaw ?? "") == typeRaw }
         )
         return try modelContext.fetch(descriptor)
     }

@@ -160,8 +160,8 @@ struct DomainExport: Codable {
         self.id = domain.id.uuidString
         self.name = domain.name
         self.type = domain.type.rawValue
-        self.icon = domain.icon ?? ""
-        self.successMetric = domain.successMetric ?? ""
+        self.icon = domain.icon
+        self.successMetric = domain.successMetric
         self.currentValue = domain.currentValue
         self.targetValue = domain.targetValue
         self.isActive = domain.isActive
@@ -210,7 +210,7 @@ struct TaskExport: Codable {
         self.id = task.id.uuidString
         self.title = task.title
         self.details = task.details
-        self.isCompleted = task.isCompleted ?? false
+        self.isCompleted = task.isCompleted
         self.priority = task.priority.rawValue
         self.contextTag = task.contextTag.rawValue
         self.scheduledDate = task.scheduledDate
@@ -236,14 +236,14 @@ struct HabitExport: Codable {
     init(from habit: Habit) {
         self.id = habit.id.uuidString
         self.name = habit.name
-        self.icon = habit.icon ?? "checkmark.circle"
+        self.icon = habit.icon
         self.frequency = habit.frequency.rawValue
         self.targetCount = habit.targetCount
         self.currentStreak = habit.currentStreak
         self.bestStreak = habit.bestStreak
         self.createdAt = habit.createdAt
         self.domainID = habit.domain?.id.uuidString
-        self.completions = (habit.completions ?? []).map { $0.completedAt }
+        self.completions = (habit.completions ?? []).map { $0.completedAtValue }
     }
 }
 

@@ -5,47 +5,21 @@ import SwiftUI
 @Model
 final class CreativeWork {
     var id: UUID = UUID()
-    @Attribute(originalName: "title") var _title: String? = ""
-    @Attribute(originalName: "details") var _details: String? = ""
+    var title: String = ""
+    var details: String = ""
     var mediumRaw: String? = CreativeMedium.other.rawValue
     var phaseRaw: String? = CreativeWorkPhase.ideation.rawValue
-    @Attribute(originalName: "startDate") var startDate: Date = Date()
+    var startDate: Date = Date()
     var targetCompletionDate: Date?
     var completedDate: Date?
     var thumbnailData: Data?
-    @Attribute(originalName: "rating") var _rating: Int? = 0 // Personal satisfaction 1-5
-    @Attribute(originalName: "isPublished") var _isPublished: Bool? = false
+    var rating: Int = 0 // Personal satisfaction 1-5
+    var isPublished: Bool = false
     var publishedURL: String?
-    @Attribute(originalName: "inspirationNotes") var _inspirationNotes: String? = ""
-    @Attribute(originalName: "lessonsLearned") var _lessonsLearned: String? = ""
-    @Attribute(originalName: "createdAt") var createdAt: Date = Date()
-    @Attribute(originalName: "updatedAt") var updatedAt: Date = Date()
-
-    // Safe non-optional accessors (backing store can be nil via CloudKit)
-    var title: String {
-        get { _title ?? "" }
-        set { _title = newValue }
-    }
-
-    var details: String {
-        get { _details ?? "" }
-        set { _details = newValue }
-    }
-
-    var inspirationNotes: String {
-        get { _inspirationNotes ?? "" }
-        set { _inspirationNotes = newValue }
-    }
-
-    var lessonsLearned: String {
-        get { _lessonsLearned ?? "" }
-        set { _lessonsLearned = newValue }
-    }
-
-    var rating: Int {
-        get { _rating ?? 0 }
-        set { _rating = newValue }
-    }
+    var inspirationNotes: String = ""
+    var lessonsLearned: String = ""
+    var createdAt: Date = Date()
+    var updatedAt: Date = Date()
 
     // Relationship
     var domain: Domain?
@@ -64,29 +38,27 @@ final class CreativeWork {
         self.mediumRaw = medium.rawValue
         self.phaseRaw = phase.rawValue
         self.startDate = Date()
-        self._rating = 0
-        self._isPublished = false
-        self._inspirationNotes = ""
-        self._lessonsLearned = ""
+        self.rating = 0
+        self.isPublished = false
+        self.inspirationNotes = ""
+        self.lessonsLearned = ""
         self.createdAt = Date()
         self.updatedAt = Date()
     }
 
+    @Transient
     var medium: CreativeMedium {
-        get { CreativeMedium(rawValue: mediumRaw ?? "") ?? .other }
+        get { CreativeMedium(rawValue: mediumRaw ?? CreativeMedium.other.rawValue) ?? .other }
         set { mediumRaw = newValue.rawValue }
     }
     
+    @Transient
     var phase: CreativeWorkPhase {
-        get { CreativeWorkPhase(rawValue: phaseRaw ?? "") ?? .ideation }
+        get { CreativeWorkPhase(rawValue: phaseRaw ?? CreativeWorkPhase.ideation.rawValue) ?? .ideation }
         set { phaseRaw = newValue.rawValue }
     }
 
-    var isPublished: Bool {
-        get { _isPublished ?? false }
-        set { _isPublished = newValue }
-    }
-    
+    @Transient
     var progress: Double {
         switch phase {
         case .ideation: return 0.1
@@ -99,10 +71,12 @@ final class CreativeWork {
         }
     }
     
+    @Transient
     var isCompleted: Bool {
         phase == .completed || phase == .published
     }
     
+    @Transient
     var daysInProgress: Int {
         Calendar.current.dateComponents([.day], from: startDate, to: Date()).day ?? 0
     }
@@ -218,23 +192,12 @@ enum CreativeMedium: String, CaseIterable, Codable {
 @Model
 final class CreativeMilestone {
     var id: UUID = UUID()
-    @Attribute(originalName: "title") var _title: String? = ""
-    @Attribute(originalName: "details") var _details: String? = ""
+    var title: String = ""
+    var details: String = ""
     var phaseRaw: String? = CreativeWorkPhase.creation.rawValue
-    @Attribute(originalName: "isCompleted") var _isCompleted: Bool? = false
+    var isCompleted: Bool = false
     var completedDate: Date?
-    @Attribute(originalName: "createdAt") var createdAt: Date = Date()
-
-    // Safe non-optional accessors (backing store can be nil via CloudKit)
-    var title: String {
-        get { _title ?? "" }
-        set { _title = newValue }
-    }
-
-    var details: String {
-        get { _details ?? "" }
-        set { _details = newValue }
-    }
+    var createdAt: Date = Date()
 
 
     // Relationship
@@ -249,13 +212,10 @@ final class CreativeMilestone {
         self.createdAt = Date()
     }
     
+    @Transient
     var phase: CreativeWorkPhase {
-        get { CreativeWorkPhase(rawValue: phaseRaw ?? "") ?? .creation }
+        get { CreativeWorkPhase(rawValue: phaseRaw ?? CreativeWorkPhase.creation.rawValue) ?? .creation }
         set { phaseRaw = newValue.rawValue }
     }
 
-    var isCompleted: Bool {
-        get { _isCompleted ?? false }
-        set { _isCompleted = newValue }
-    }
 }

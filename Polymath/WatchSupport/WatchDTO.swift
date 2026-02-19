@@ -138,7 +138,7 @@ enum WatchDomainType: String, Codable, CaseIterable {
 // MARK: - Message Keys
 
 enum WatchMessageKey {
-    static let action = "action"
-    static let syncPayload = "syncPayload"
-    static let requestSync = "requestSync"
+    nonisolated static let action = "action"
+    nonisolated static let syncPayload = "syncPayload"
+    nonisolated static let requestSync = "requestSync"
 }

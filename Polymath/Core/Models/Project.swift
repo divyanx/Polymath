@@ -5,14 +5,14 @@ import SwiftUI
 @Model
 final class Project {
     var id: UUID = UUID()
-    @Attribute(originalName: "title") var _title: String? = ""
-    @Attribute(originalName: "details") var _details: String? = ""
+    var title: String = ""
+    var details: String = ""
     var deadline: Date?
     var statusRaw: String? = ProjectStatus.planning.rawValue
     var priorityRaw: String? = Priority.medium.rawValue
-    var isInActiveStack: Bool? = false // Max 3 can be true
-    @Attribute(originalName: "createdAt") var createdAt: Date = Date()
-    @Attribute(originalName: "updatedAt") var updatedAt: Date = Date()
+    var isInActiveStack: Bool = false // Max 3 can be true
+    var createdAt: Date = Date()
+    var updatedAt: Date = Date()
     var completedAt: Date?
     
     // For Creative projects: phase tracking
@@ -28,27 +28,19 @@ final class Project {
     var habits: [Habit]?
     
     // Enums stored as strings for SwiftData compatibility
+    @Transient
     var status: ProjectStatus {
-        get { ProjectStatus(rawValue: statusRaw ?? "") ?? .planning }
+        get { ProjectStatus(rawValue: statusRaw ?? ProjectStatus.planning.rawValue) ?? .planning }
         set { statusRaw = newValue.rawValue }
     }
     
-    // Safe non-optional accessors (backing store can be nil via CloudKit)
-    var title: String {
-        get { _title ?? "" }
-        set { _title = newValue }
-    }
-
-    var details: String {
-        get { _details ?? "" }
-        set { _details = newValue }
-    }
-
+    @Transient
     var priority: Priority {
-        get { Priority(rawValue: priorityRaw ?? "") ?? .medium }
+        get { Priority(rawValue: priorityRaw ?? Priority.medium.rawValue) ?? .medium }
         set { priorityRaw = newValue.rawValue }
     }
 
+    @Transient
     var phase: CreativePhase? {
         get { phaseRaw.flatMap { CreativePhase(rawValue: $0) } }
         set { phaseRaw = newValue?.rawValue }
@@ -73,19 +65,22 @@ final class Project {
     }
     
     // Progress based on completed tasks
+    @Transient
     var progress: Double {
         let taskList = tasks ?? []
         guard !taskList.isEmpty else { return 0 }
-        let completed = taskList.filter { $0.isCompleted ?? false }.count
+        let completed = taskList.filter { $0.isCompleted }.count
         let progress = Double(completed) / Double(taskList.count)
         return max(0, min(progress, 1.0)) // Clamp to 0...1
     }
     
+    @Transient
     var isOverdue: Bool {
         guard let deadline = deadline else { return false }
         return deadline < Date() && status != .completed
     }
     
+    @Transient
     var daysUntilDeadline: Int? {
         guard let deadline = deadline else { return nil }
         return Calendar.current.dateComponents([.day], from: Date(), to: deadline).day

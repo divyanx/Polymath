@@ -13,15 +13,15 @@ final class HabitRepository {
     
     func fetchAll() throws -> [Habit] {
         let descriptor = FetchDescriptor<Habit>(
-            sortBy: [SortDescriptor(\._name)]
+            sortBy: [SortDescriptor(\.name)]
         )
         return try modelContext.fetch(descriptor)
     }
     
     func fetchActive() throws -> [Habit] {
         let descriptor = FetchDescriptor<Habit>(
-            predicate: #Predicate { $0._isActive != false },
-            sortBy: [SortDescriptor(\._name)]
+            predicate: #Predicate { $0.isActive == true },
+            sortBy: [SortDescriptor(\.name)]
         )
         return try modelContext.fetch(descriptor)
     }
@@ -32,7 +32,7 @@ final class HabitRepository {
             predicate: #Predicate { habit in
                 habit.domain?.id == domainId
             },
-            sortBy: [SortDescriptor(\._name)]
+            sortBy: [SortDescriptor(\.name)]
         )
         return try modelContext.fetch(descriptor)
     }
@@ -77,7 +77,7 @@ final class HabitRepository {
         durationMinutes: Int? = nil
     ) throws {
         let calendar = Calendar.current
-        if (habit.completions ?? []).contains(where: { calendar.isDate($0.completedAt, inSameDayAs: date) }) {
+        if (habit.completions ?? []).contains(where: { calendar.isDate($0.completedAtValue, inSameDayAs: date) }) {
             return
         }
         let completion = HabitCompletion(
@@ -98,7 +98,7 @@ final class HabitRepository {
     func removeCompletion(for habit: Habit, on date: Date = Date()) throws {
         let calendar = Calendar.current
         let completions = habit.completions ?? []
-        let toDelete = completions.filter { calendar.isDate($0.completedAt, inSameDayAs: date) }
+        let toDelete = completions.filter { calendar.isDate($0.completedAtValue, inSameDayAs: date) }
         guard toDelete.isEmpty == false else { return }
         
         for completion in toDelete {
@@ -111,6 +111,16 @@ final class HabitRepository {
         try modelContext.save()
         WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
     }
+
+    func toggleCompletion(for habit: Habit, on date: Date = Date()) throws {
+        let calendar = Calendar.current
+        let hasCompletion = (habit.completions ?? []).contains { calendar.isDate($0.completedAtValue, inSameDayAs: date) }
+        if hasCompletion {
+            try removeCompletion(for: habit, on: date)
+        } else {
+            try logCompletion(for: habit, at: date)
+        }
+    }
     
     private func updateStreak(for habit: Habit, completions: [HabitCompletion]? = nil) {
         let calendar = Calendar.current
@@ -118,7 +128,7 @@ final class HabitRepository {
         
         // Sort completions by date descending
         let sortedCompletions = (completions ?? habit.completions ?? [])
-            .map { calendar.startOfDay(for: $0.completedAt) }
+            .map { calendar.startOfDay(for: $0.completedAtValue) }
             .sorted(by: >)
         
         var streak = 0

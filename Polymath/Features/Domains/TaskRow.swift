@@ -18,11 +18,11 @@ struct TaskRow: View {
             } label: {
                 ZStack {
                     Circle()
-                        .fill((task.isCompleted ?? false)
+                        .fill((task.isCompleted)
                               ? AppColors.success.opacity(colorScheme == .dark ? 0.25 : 0.18)
                               : Color.white.opacity(0.001))
                     Circle()
-                        .strokeBorder((task.isCompleted ?? false) ? AppColors.success : accentColor.opacity(0.6), lineWidth: 2)
+                        .strokeBorder((task.isCompleted) ? AppColors.success : accentColor.opacity(0.6), lineWidth: 2)
                     if task.isCompleted == true {
                         Image(systemName: "checkmark")
                             .font(.system(size: 11, weight: .bold))
@@ -64,13 +64,24 @@ struct TaskRow: View {
                     }
                     
                     if task.estimatedMinutes != nil || (task.actualMinutes ?? 0) > 0 {
-                        HStack(spacing: 8) {
-                            if let expected = task.estimatedMinutes {
-                                timePill(text: "Expected \(expected)m", systemImage: "clock")
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 8) {
+                                if let expected = task.estimatedMinutes {
+                                    timePill(text: "Expected \(expected)m", systemImage: "clock")
+                                }
+                                
+                                if let focused = task.actualMinutes, focused > 0 {
+                                    timePill(text: "Focused \(focused)m", systemImage: "timer")
+                                }
                             }
-                            
-                            if let focused = task.actualMinutes, focused > 0 {
-                                timePill(text: "Focused \(focused)m", systemImage: "timer")
+                            VStack(alignment: .leading, spacing: 6) {
+                                if let expected = task.estimatedMinutes {
+                                    timePill(text: "Expected \(expected)m", systemImage: "clock")
+                                }
+                                
+                                if let focused = task.actualMinutes, focused > 0 {
+                                    timePill(text: "Focused \(focused)m", systemImage: "timer")
+                                }
                             }
                         }
                     }
@@ -154,6 +165,9 @@ struct TaskRow: View {
         HStack(spacing: 4) {
             Image(systemName: systemImage)
             Text(text)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .minimumScaleFactor(0.85)
         }
         .font(AppTypography.caption2)
         .padding(.horizontal, 8)

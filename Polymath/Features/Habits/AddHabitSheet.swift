@@ -189,7 +189,7 @@ struct HabitEditSheet: View {
         _selectedDomain = State(initialValue: habit.domain)
         _frequency = State(initialValue: habit.frequency)
         _durationMinutes = State(initialValue: habit.durationMinutes)
-        _selectedIcon = State(initialValue: habit.icon ?? "checkmark.circle")
+        _selectedIcon = State(initialValue: habit.icon)
         _targetCount = State(initialValue: habit.targetCount)
     }
     

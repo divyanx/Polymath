@@ -41,4 +41,22 @@ struct HabitRepositoryTests {
         let completions = try context.fetch(FetchDescriptor<HabitCompletion>())
         #expect(completions.count == 1)
     }
+
+    @Test @MainActor func toggleCompletionAddsAndRemoves() throws {
+        let context = try makeTestContext()
+        let habit = Habit(name: "Toggle Habit")
+        context.insert(habit)
+        try context.save()
+
+        let repository = HabitRepository(modelContext: context)
+        try repository.toggleCompletion(for: habit)
+        var completions = try context.fetch(FetchDescriptor<HabitCompletion>())
+        #expect(completions.count == 1)
+        #expect(habit.currentStreak == 1)
+
+        try repository.toggleCompletion(for: habit)
+        completions = try context.fetch(FetchDescriptor<HabitCompletion>())
+        #expect(completions.isEmpty)
+        #expect(habit.currentStreak == 0)
+    }
 }

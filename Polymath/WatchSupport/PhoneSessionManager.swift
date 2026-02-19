@@ -63,8 +63,6 @@ final class PhoneSessionManager: NSObject, ObservableObject {
 
     private func buildPayload(context: ModelContext) -> WatchSyncPayload {
         let calendar = Calendar.current
-        let todayStart = calendar.startOfDay(for: Date())
-        let todayEnd = calendar.date(byAdding: .day, value: 1, to: todayStart)!
 
         // Fetch today's tasks (scheduled today, overdue, or in active stack)
         let taskDescriptor = FetchDescriptor<ProjectTask>(
@@ -76,14 +74,14 @@ final class PhoneSessionManager: NSObject, ObservableObject {
 
         let allTasks = (try? context.fetch(taskDescriptor)) ?? []
         let todayTasks = allTasks.filter { task in
-            task.isScheduledToday || task.isOverdue || (task.isInActiveStack ?? false)
+            task.isScheduledToday || task.isOverdue || task.isInActiveStack
         }
 
         let taskDTOs = todayTasks.prefix(20).map { task in
             WatchTaskDTO(
                 id: task.id,
                 title: task.title,
-                isCompleted: task.isCompleted ?? false,
+                isCompleted: task.isCompleted,
                 priorityRaw: task.priorityRaw ?? Priority.medium.rawValue,
                 contextTagRaw: task.contextTagRaw ?? ContextTag.shallow.rawValue,
                 scheduledDate: task.scheduledDate,
@@ -97,13 +95,13 @@ final class PhoneSessionManager: NSObject, ObservableObject {
 
         // Fetch active habits
         let habitDescriptor = FetchDescriptor<Habit>(
-            predicate: #Predicate<Habit> { $0._isActive != false }
+            predicate: #Predicate<Habit> { $0.isActive == true }
         )
         let allHabits = (try? context.fetch(habitDescriptor)) ?? []
 
         let habitDTOs = allHabits.map { habit in
             let todayCompletions = (habit.completions ?? []).filter {
-                calendar.isDateInToday($0.completedAt)
+                calendar.isDateInToday($0.completedAtValue)
             }
             return WatchHabitDTO(
                 id: habit.id,
@@ -138,7 +136,7 @@ final class PhoneSessionManager: NSObject, ObservableObject {
 
     private func domainColorHex(for domain: Domain?) -> String? {
         guard let domain else { return nil }
-        let type = DomainType(rawValue: domain.typeRaw ?? "") ?? .custom
+        let type = DomainType(rawValue: domain.typeRaw ?? DomainType.custom.rawValue) ?? .custom
         switch type {
         case .career: return "5B5FE3"
         case .academic: return "2563EB"
@@ -184,7 +182,7 @@ final class PhoneSessionManager: NSObject, ObservableObject {
             if let habit = try? modelContext.fetch(descriptor).first {
                 let calendar = Calendar.current
                 if let todayCompletion = (habit.completions ?? []).first(where: {
-                    calendar.isDateInToday($0.completedAt)
+                    calendar.isDateInToday($0.completedAtValue)
                 }) {
                     modelContext.delete(todayCompletion)
                     try? modelContext.save()
@@ -254,10 +252,11 @@ extension PhoneSessionManager: WCSessionDelegate {
             return
         }
 
-        if let data = message[WatchMessageKey.action] as? Data,
-           let action = try? JSONDecoder().decode(WatchAction.self, from: data) {
+        if let data = message[WatchMessageKey.action] as? Data {
             Task { @MainActor in
-                handleAction(action)
+                if let action = try? JSONDecoder().decode(WatchAction.self, from: data) {
+                    handleAction(action)
+                }
             }
         }
     }
@@ -267,10 +266,11 @@ extension PhoneSessionManager: WCSessionDelegate {
         _ session: WCSession,
         didReceiveUserInfo userInfo: [String: Any] = [:]
     ) {
-        if let data = userInfo[WatchMessageKey.action] as? Data,
-           let action = try? JSONDecoder().decode(WatchAction.self, from: data) {
+        if let data = userInfo[WatchMessageKey.action] as? Data {
             Task { @MainActor in
-                handleAction(action)
+                if let action = try? JSONDecoder().decode(WatchAction.self, from: data) {
+                    handleAction(action)
+                }
             }
         }
     }

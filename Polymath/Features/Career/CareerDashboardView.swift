@@ -39,7 +39,7 @@ struct CareerDashboardView: View {
     }
     
     private var completedTasksThisWeek: [ProjectTask] {
-        thisWeekTasks.filter { $0.isCompleted ?? false }
+        thisWeekTasks.filter { $0.isCompleted }
     }
     
     private var cardBackground: Color {

@@ -34,8 +34,8 @@ final class HabitStreakManager: ObservableObject {
     
     func loadTodaysHabits() {
         let descriptor = FetchDescriptor<Habit>(
-            predicate: #Predicate { $0._isActive != false },
-            sortBy: [SortDescriptor(\._name)]
+            predicate: #Predicate { $0.isActive == true },
+            sortBy: [SortDescriptor(\.name)]
         )
         todaysHabits = (try? modelContext.fetch(descriptor)) ?? []
     }
@@ -53,7 +53,7 @@ final class HabitStreakManager: ObservableObject {
         // Check if already completed today
         let todayCompletions = recentCompletions.filter { completion in
             completion.habit?.id == habit.id &&
-            Calendar.current.isDate(completion.completedAt, inSameDayAs: Date())
+            Calendar.current.isDate(completion.completedAtValue, inSameDayAs: Date())
         }
         
         guard todayCompletions.count < habit.targetCount else { return }
@@ -85,8 +85,8 @@ final class HabitStreakManager: ObservableObject {
         // Find the most recent completion for this habit today
         let todayCompletions = recentCompletions.filter { completion in
             completion.habit?.id == habit.id &&
-            Calendar.current.isDate(completion.completedAt, inSameDayAs: Date())
-        }.sorted { $0.completedAt > $1.completedAt }
+            Calendar.current.isDate(completion.completedAtValue, inSameDayAs: Date())
+        }.sorted { $0.completedAtValue > $1.completedAtValue }
         
         guard let latestCompletion = todayCompletions.first else { return }
         
@@ -120,7 +120,7 @@ final class HabitStreakManager: ObservableObject {
         var currentDay = today
         
         let completionDays = Set(habitCompletions.map { completion in
-            calendar.startOfDay(for: completion.completedAt)
+            calendar.startOfDay(for: completion.completedAtValue)
         })
         
         // Count consecutive days backwards from today
@@ -149,8 +149,8 @@ final class HabitStreakManager: ObservableObject {
         
         return recentCompletions.filter { completion in
             completion.habit?.id == habit.id &&
-            completion.completedAt >= startOfDay &&
-            completion.completedAt < endOfDay
+            completion.completedAtValue >= startOfDay &&
+            completion.completedAtValue < endOfDay
         }.count
     }
     

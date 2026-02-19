@@ -4,27 +4,11 @@ import SwiftData
 @Model
 final class Vision {
     var id: UUID = UUID()
-    @Attribute(originalName: "title") var _title: String? = ""
-    @Attribute(originalName: "details") var _details: String? = ""
-    @Attribute(originalName: "timeframeYears") var _timeframeYears: Int? = 5 // 3-5 years typical
-    @Attribute(originalName: "createdAt") var createdAt: Date = Date()
-    @Attribute(originalName: "updatedAt") var updatedAt: Date = Date()
-
-    // Safe non-optional accessors (backing store can be nil via CloudKit)
-    var title: String {
-        get { _title ?? "" }
-        set { _title = newValue }
-    }
-
-    var details: String {
-        get { _details ?? "" }
-        set { _details = newValue }
-    }
-
-    var timeframeYears: Int {
-        get { _timeframeYears ?? 5 }
-        set { _timeframeYears = newValue }
-    }
+    var title: String = ""
+    var details: String = ""
+    var timeframeYears: Int = 5 // 3-5 years typical
+    var createdAt: Date = Date()
+    var updatedAt: Date = Date()
 
     // Relationships
     @Relationship(deleteRule: .cascade, inverse: \Domain.vision)
@@ -38,7 +22,7 @@ final class Vision {
         self.id = UUID()
         self.title = title
         self.details = details
-        self._timeframeYears = timeframeYears
+        self.timeframeYears = timeframeYears
         self.createdAt = Date()
         self.updatedAt = Date()
     }

@@ -62,7 +62,7 @@ final class TaskRepository {
         let descriptor = FetchDescriptor<ProjectTask>(
             predicate: #Predicate { task in
                 task.isCompleted == true &&
-                task.contextTagRaw == deepWorkTag &&
+                (task.contextTagRaw ?? "") == deepWorkTag &&
                 task.completedAt != nil &&
                 task.completedAt! >= startOfDay &&
                 task.completedAt! < endOfDay
@@ -125,6 +125,14 @@ final class TaskRepository {
         task.actualMinutes = nil
         task.updatedAt = Date()
         try modelContext.save()
+    }
+
+    func toggleCompletion(_ task: ProjectTask, actualMinutes: Int? = nil) throws {
+        if task.isCompleted {
+            try uncomplete(task)
+        } else {
+            try complete(task, actualMinutes: actualMinutes)
+        }
     }
     
     func reschedule(_ task: ProjectTask, to date: Date, startTime: Date? = nil, endTime: Date? = nil) throws {

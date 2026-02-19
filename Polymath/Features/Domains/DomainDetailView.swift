@@ -139,7 +139,7 @@ struct DomainDetailView: View {
             if (domain.type == .academic || domain.type == .fitness || domain.type == .creative || domain.type == .career || domain.type == .mastery) && selectedTab == .projects {
                 selectedTab = .overview
             }
-            if (domain.successMetric ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || domain.targetValue == nil {
+            if domain.successMetric.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || domain.targetValue == nil {
                 showEditDomain = true
             }
         }
@@ -803,31 +803,14 @@ private extension DomainDetailView {
 
     // Completion helpers
     func toggleTaskCompletion(_ task: ProjectTask) {
-        task.isCompleted = !(task.isCompleted ?? false)
-        if task.isCompleted == true {
-            task.isInActiveStack = false
-        }
-        task.completedAt = (task.isCompleted ?? false) ? Date() : nil
-        try? modelContext.save()
-        HapticsManager.shared.play((task.isCompleted ?? false) ? .taskComplete : .selection)
+        let repo = TaskRepository(modelContext: modelContext)
+        try? repo.toggleCompletion(task)
+        HapticsManager.shared.play(task.isCompleted ? .taskComplete : .selection)
     }
 
     func toggleHabitCompletion(_ habit: Habit) {
-        let calendar = Calendar.current
-        if let completion = (habit.completions ?? []).first(where: { calendar.isDateInToday($0.completedAt) }) {
-            modelContext.delete(completion)
-            habit.currentStreak = max(0, habit.currentStreak - 1)
-        } else {
-            let completion = HabitCompletion()
-            modelContext.insert(completion)
-            completion.habit = habit
-            habit.currentStreak += 1
-            if habit.currentStreak > habit.bestStreak {
-                habit.bestStreak = habit.currentStreak
-            }
-        }
-        try? modelContext.save()
-        WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
+        let repo = HabitRepository(modelContext: modelContext)
+        try? repo.toggleCompletion(for: habit, on: Date())
         HapticsManager.shared.play(.selection)
     }
 
@@ -849,7 +832,7 @@ private extension DomainDetailView {
         if let latest = domain.latestMetricEntry {
             return "Last logged \(formattedDate(latest.date))"
         }
-        return "Log to track \((domain.successMetric ?? "").isEmpty ? "progress" : (domain.successMetric ?? "").lowercased()) over time"
+        return "Log to track \(domain.successMetric.isEmpty ? "progress" : domain.successMetric.lowercased()) over time"
     }
     
     var latestChangeText: String? {
@@ -998,7 +981,7 @@ struct ProjectCard: View {
                     
                     Spacer()
                     
-                    Text("\(taskList.filter { $0.isCompleted ?? false }.count)/\(taskList.count) tasks")
+                    Text("\(taskList.filter { $0.isCompleted }.count)/\(taskList.count) tasks")
                         .font(AppTypography.caption2)
                         .foregroundStyle(AppColors.textTertiary)
                 }
@@ -1077,7 +1060,7 @@ private struct ResponsiveTaskList: View {
                     isFocusActive: isActiveTask(task),
                     onToggleCompletion: { onToggleCompletion?(task) },
                     onTap: { onTap(task) },
-                    onStartFocus: (task.isCompleted ?? false) ? nil : { onStartFocus?(task) }
+                    onStartFocus: (task.isCompleted) ? nil : { onStartFocus?(task) }
                 )
                     .contextMenu {
                         if let onDelete {
@@ -1130,62 +1113,38 @@ struct HabitRow: View {
             }
             .buttonStyle(.plain)
             
-            VStack(alignment: .leading, spacing: 2) {
-                Text(habit.name)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(habit.name.isEmpty ? "Untitled Habit" : habit.name)
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(AppColors.textPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .minimumScaleFactor(0.85)
                 
-                HStack(spacing: 8) {
-                    Text(habit.frequency.rawValue)
-                        .font(AppTypography.caption2)
-                        .foregroundStyle(AppColors.textTertiary)
-                    
-                    Text("• \(habit.targetCount) \(habit.frequency == .daily ? "per day" : "per week")")
-                        .font(AppTypography.caption2)
-                        .foregroundStyle(AppColors.textTertiary)
-                    
-                    if let project = habit.project {
-                        Text("• Project: \(project.title)")
-                            .font(AppTypography.caption2)
-                            .foregroundStyle(AppColors.textSecondary)
-                            .lineLimit(1)
-                    } else if let domain = habit.domain {
-                        Text("• Domain: \(domain.name)")
-                            .font(AppTypography.caption2)
-                            .foregroundStyle(AppColors.textSecondary)
-                            .lineLimit(1)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        habitDetailLine1
+                        habitDetailLine2
                     }
-                    
-                    if habit.currentStreak > 0 {
-                        HStack(spacing: 2) {
-                            Image(systemName: "flame.fill")
-                                .font(AppTypography.caption2)
-                            Text("\(habit.currentStreak) day streak")
-                                .font(AppTypography.caption2)
-                        }
-                        .foregroundStyle(AppColors.healthAccent)
+                    VStack(alignment: .leading, spacing: 2) {
+                        habitDetailLine1
+                        habitDetailLine2
                     }
                 }
             }
+            .layoutPriority(1)
             
             Spacer()
             
-            VStack(alignment: .trailing, spacing: 2) {
-                Text("Best")
-                    .font(.system(size: 9))
-                    .foregroundStyle(AppColors.textTertiary)
-                Text("\(habit.bestStreak)")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(accentColor)
-            }
-            
-            if let onDelete = onDelete {
-                Button { onDelete() } label: {
-                    Image(systemName: "trash")
-                        .font(.system(size: 12))
-                        .foregroundStyle(AppColors.textTertiary)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: AppSpacing.sm) {
+                    bestStreakView
+                    deleteButton
                 }
-                .buttonStyle(.plain)
+                VStack(alignment: .trailing, spacing: 6) {
+                    bestStreakView
+                    deleteButton
+                }
             }
         }
         .padding(AppSpacing.md)
@@ -1220,6 +1179,69 @@ struct HabitRow: View {
         }
     }
 
+    private var habitDetailLine1: some View {
+        HStack(spacing: 6) {
+            Text(habit.frequency.rawValue)
+                .font(AppTypography.caption2)
+                .foregroundStyle(AppColors.textTertiary)
+            
+            Text("• \(habit.targetCount) \(habit.frequency == .daily ? "per day" : "per week")")
+                .font(AppTypography.caption2)
+                .foregroundStyle(AppColors.textTertiary)
+        }
+    }
+    
+    private var habitDetailLine2: some View {
+        HStack(spacing: 6) {
+            if let project = habit.project {
+                Text("• Project: \(project.title)")
+                    .font(AppTypography.caption2)
+                    .foregroundStyle(AppColors.textSecondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            } else if let domain = habit.domain {
+                Text("• Domain: \(domain.name)")
+                    .font(AppTypography.caption2)
+                    .foregroundStyle(AppColors.textSecondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            
+            if habit.currentStreak > 0 {
+                HStack(spacing: 2) {
+                    Image(systemName: "flame.fill")
+                        .font(AppTypography.caption2)
+                    Text("\(habit.currentStreak) day streak")
+                        .font(AppTypography.caption2)
+                }
+                .foregroundStyle(AppColors.healthAccent)
+            }
+        }
+    }
+    
+    private var bestStreakView: some View {
+        VStack(alignment: .trailing, spacing: 2) {
+            Text("Best")
+                .font(.system(size: 9))
+                .foregroundStyle(AppColors.textTertiary)
+            Text("\(habit.bestStreak)")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(accentColor)
+        }
+        .minimumScaleFactor(0.85)
+    }
+    
+    @ViewBuilder
+    private var deleteButton: some View {
+        if let onDelete = onDelete {
+            Button { onDelete() } label: {
+                Image(systemName: "trash")
+                    .font(.system(size: 12))
+                    .foregroundStyle(AppColors.textTertiary)
+            }
+            .buttonStyle(.plain)
+        }
+    }
 }
 
 // MARK: - Add Sheets
@@ -1403,7 +1425,7 @@ struct DomainGoalEditSheet: View {
     
     init(domain: Domain) {
         self.domain = domain
-        _successMetric = State(initialValue: domain.successMetric ?? "")
+        _successMetric = State(initialValue: domain.successMetric)
         _currentValue = State(initialValue: domain.currentValue.map { "\($0)" } ?? "")
         _targetValue = State(initialValue: domain.targetValue.map { "\($0)" } ?? "")
         _goalDirection = State(initialValue: domain.goalDirection)
@@ -1564,7 +1586,7 @@ struct DomainLogMetricSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section((domain.successMetric ?? "").isEmpty ? "Value" : (domain.successMetric ?? "")) {
+                Section(domain.successMetric.isEmpty ? "Value" : domain.successMetric) {
                     TextField("Enter value", text: $value)
                         #if os(iOS)
                         .keyboardType(.decimalPad)
