@@ -1199,12 +1199,6 @@ struct HabitRow: View {
                     .foregroundStyle(AppColors.textSecondary)
                     .lineLimit(1)
                     .truncationMode(.tail)
-            } else if let domain = habit.domain {
-                Text("• Domain: \(domain.name)")
-                    .font(AppTypography.caption2)
-                    .foregroundStyle(AppColors.textSecondary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
             }
             
             if habit.currentStreak > 0 {

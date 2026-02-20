@@ -5,7 +5,7 @@ import SwiftData
 final class Domain {
     var id: UUID = UUID()
     var name: String = ""
-    var icon: String = "" // SF Symbol name
+    var icon: String? // SF Symbol name
     var typeRaw: String? = DomainType.custom.rawValue // Store DomainType as string
     var successMetric: String = "" // e.g., "GPA", "Body Fat %", "Hours Practiced"
     var targetValue: Double?
@@ -58,7 +58,8 @@ final class Domain {
 
     @Transient
     var displayIcon: String {
-        icon.isEmpty ? "folder.fill" : icon
+        let resolved = (icon ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return resolved.isEmpty ? (type.icon) : resolved
     }
     
     @Transient

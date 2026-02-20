@@ -88,7 +88,7 @@ final class PhoneSessionManager: NSObject, ObservableObject {
                 scheduledStartTime: task.scheduledStartTime,
                 dueDate: task.dueDate,
                 estimatedMinutes: task.estimatedMinutes,
-                domainIcon: task.domain?.icon,
+                domainIcon: task.domain?.displayIcon,
                 domainColorHex: domainColorHex(for: task.domain)
             )
         }

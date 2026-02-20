@@ -160,7 +160,7 @@ struct DomainExport: Codable {
         self.id = domain.id.uuidString
         self.name = domain.name
         self.type = domain.type.rawValue
-        self.icon = domain.icon
+        self.icon = domain.displayIcon
         self.successMetric = domain.successMetric
         self.currentValue = domain.currentValue
         self.targetValue = domain.targetValue

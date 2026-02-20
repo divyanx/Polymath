@@ -9,6 +9,7 @@ struct TaskRow: View {
     var onTap: (() -> Void)? = nil
     var onStartFocus: (() -> Void)? = nil
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var pulse = false
     
     var body: some View {
@@ -42,28 +43,23 @@ struct TaskRow: View {
                         .foregroundStyle(AppColors.textPrimary)
                         .lineLimit(2)
                     
-                    HStack(spacing: 8) {
-                        if showOriginTag {
-                            if let project = task.project {
-                                pill(text: "Project Task", systemImage: "folder")
-                                pill(text: project.title, systemImage: "folder.fill")
-                            } else if task.domain != nil {
-                                pill(text: "Domain Task", systemImage: "target")
-                            } else {
-                                pill(text: "Standalone", systemImage: "circle.dotted")
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) {
+                            originPills
+                            if task.recurrence != .none {
+                                pill(text: recurrenceLabel, systemImage: "repeat")
+                            }
+                            if task.isCompleted == false, task.trajectoryStatus != .unknown {
+                                statusPill(status: task.trajectoryStatus)
                             }
                         }
-                        
-                        if task.recurrence != .none {
-                            pill(text: recurrenceLabel, systemImage: "repeat")
+                        HStack(spacing: 8) {
+                            originPills
                         }
-                        
-                        if task.isCompleted == false, task.trajectoryStatus != .unknown {
-                            statusPill(status: task.trajectoryStatus)
-                        }
+                        compactTagLine
                     }
                     
-                    if task.estimatedMinutes != nil || (task.actualMinutes ?? 0) > 0 {
+                    if shouldShowTimeDetails, (task.estimatedMinutes != nil || (task.actualMinutes ?? 0) > 0) {
                         ViewThatFits(in: .horizontal) {
                             HStack(spacing: 8) {
                                 if let expected = task.estimatedMinutes {
@@ -83,6 +79,7 @@ struct TaskRow: View {
                                     timePill(text: "Focused \(focused)m", systemImage: "timer")
                                 }
                             }
+                            compactTimeLine
                         }
                     }
                 }
@@ -94,6 +91,8 @@ struct TaskRow: View {
                         Text(date, style: .date)
                             .font(AppTypography.caption2)
                             .foregroundStyle(AppColors.textTertiary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                     }
                     
                     if let onStartFocus {
@@ -194,6 +193,63 @@ struct TaskRow: View {
                 .fill(status.color.opacity(colorScheme == .dark ? 0.18 : 0.12))
         )
         .foregroundStyle(status.color)
+    }
+
+    private var shouldShowTimeDetails: Bool {
+        horizontalSizeClass != .compact
+    }
+
+    private var originPills: some View {
+        Group {
+            if showOriginTag {
+                if let project = task.project {
+                    pill(text: "Project Task", systemImage: "folder")
+                    pill(text: project.title, systemImage: "folder.fill")
+                } else if task.domain != nil {
+                    pill(text: "Domain Task", systemImage: "target")
+                } else {
+                    pill(text: "Standalone", systemImage: "circle.dotted")
+                }
+            }
+        }
+    }
+
+    private var compactTagLine: some View {
+        HStack(spacing: 6) {
+            if showOriginTag {
+                Image(systemName: task.project != nil ? "folder" : (task.domain != nil ? "target" : "circle.dotted"))
+                    .font(AppTypography.caption2)
+                    .foregroundStyle(accentColor)
+                Text(task.project?.title ?? (task.domain != nil ? "Domain Task" : "Standalone"))
+                    .font(AppTypography.caption2)
+                    .foregroundStyle(accentColor)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            if task.recurrence != .none {
+                Text(recurrenceLabel)
+                    .font(AppTypography.caption2)
+                    .foregroundStyle(AppColors.textSecondary)
+                    .lineLimit(1)
+            }
+        }
+    }
+
+    private var compactTimeLine: some View {
+        HStack(spacing: 6) {
+            if let expected = task.estimatedMinutes {
+                Image(systemName: "clock")
+                Text("Expected \(expected)m")
+            }
+            if let focused = task.actualMinutes, focused > 0 {
+                Image(systemName: "timer")
+                Text("Focused \(focused)m")
+            }
+        }
+        .font(AppTypography.caption2)
+        .foregroundStyle(AppColors.textSecondary)
+        .lineLimit(1)
+        .minimumScaleFactor(0.85)
     }
     
     private var recurrenceLabel: String {

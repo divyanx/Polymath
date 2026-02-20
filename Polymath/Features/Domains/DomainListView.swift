@@ -523,7 +523,7 @@ struct DomainFormSheet: View {
                 if let domain = existingDomain {
                     name = domain.name
                     selectedType = domain.type
-                    selectedIcon = domain.icon
+                    selectedIcon = domain.displayIcon
                     successMetric = domain.successMetric
                     currentValue = domain.currentValue ?? 0
                     targetValue = domain.targetValue ?? 100

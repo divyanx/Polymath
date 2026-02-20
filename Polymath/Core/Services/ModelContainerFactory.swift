@@ -9,8 +9,9 @@ struct ModelContainerFactory {
     // The factory will delete the old store so CloudKit re-syncs
     // into a fresh, compatible database — no migration needed.
     // ---------------------------------------------------------------
-    private static let currentSchemaVersion = 10
+    private static let currentSchemaVersion = 11
     private static let schemaVersionKey = "polymath_schema_version"
+    private static let oneTimeWipeKey = "polymath_one_time_wipe_v11"
 
     struct Result {
         let container: ModelContainer
@@ -35,7 +36,8 @@ struct ModelContainerFactory {
         }
 
         // 0. Pre-flight: if schema version changed, wipe the store BEFORE opening
-        migrateStoreIfSchemaChanged()
+        // Also support a one-time wipe for this release to avoid legacy crashes.
+        migrateStoreIfNeeded()
 
         // 1. Try with the requested configuration (CloudKit on/off)
         let config = ModelConfiguration(
@@ -94,17 +96,25 @@ struct ModelContainerFactory {
     /// If they differ (or no version was stored yet), the local store is
     /// deleted so the container opens against a fresh file and CloudKit
     /// re-syncs all records into the new schema.
-    private static func migrateStoreIfSchemaChanged() {
+    private static func migrateStoreIfNeeded() {
         let saved = UserDefaults.standard.integer(forKey: schemaVersionKey) // 0 on first run
-        guard saved != currentSchemaVersion else { return }
+        let didOneTimeWipe = UserDefaults.standard.bool(forKey: oneTimeWipeKey)
+        let shouldForceWipe = !didOneTimeWipe
 
-        DebugLog.log("🔄 Schema version changed (\(saved) → \(currentSchemaVersion)) – wiping local store")
+        guard saved != currentSchemaVersion || shouldForceWipe else { return }
+
+        if shouldForceWipe && saved == currentSchemaVersion {
+            DebugLog.log("🔄 One-time compatibility wipe – wiping local store")
+        } else {
+            DebugLog.log("🔄 Schema version changed (\(saved) → \(currentSchemaVersion)) – wiping local store")
+        }
 
         if let storeURL = defaultStoreURL {
             try? destroyStore(at: storeURL)
         }
 
         UserDefaults.standard.set(currentSchemaVersion, forKey: schemaVersionKey)
+        UserDefaults.standard.set(true, forKey: oneTimeWipeKey)
     }
 
     // MARK: - Container helpers
