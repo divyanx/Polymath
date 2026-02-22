@@ -6,7 +6,13 @@ struct CreativeDashboardView: View {
     
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
-    @Query(sort: \CreativeWork.updatedAt, order: .reverse) private var allWorks: [CreativeWork]
+    @Query(CreativeDashboardView.worksDescriptor) private var allWorks: [CreativeWork]
+
+    private static let worksDescriptor: FetchDescriptor<CreativeWork> = {
+        var d = FetchDescriptor<CreativeWork>(sortBy: [SortDescriptor(\CreativeWork.updatedAt, order: .reverse)])
+        d.fetchLimit = 200
+        return d
+    }()
     
     @State private var showAddWork = false
     @State private var selectedWork: CreativeWork?
@@ -26,14 +32,6 @@ struct CreativeDashboardView: View {
     
     private var worksByPhase: [CreativeWorkPhase: [CreativeWork]] {
         Dictionary(grouping: activeWorks) { $0.phase }
-    }
-    
-    private var cardBackground: Color {
-        colorScheme == .dark ? AppColors.surface.opacity(0.22) : Color.white
-    }
-    
-    private var cardBorder: Color {
-        colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.08)
     }
     
     var body: some View {
@@ -93,16 +91,7 @@ struct CreativeDashboardView: View {
                 statCard(value: creativityScore, label: "Creativity", icon: "sparkles")
             }
         }
-        .padding(AppSpacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(cardBackground)
-                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .stroke(cardBorder, lineWidth: 1)
-        )
+        .dashboardCard()
     }
     
     private func statCard(value: String, label: String, icon: String) -> some View {
@@ -193,16 +182,7 @@ struct CreativeDashboardView: View {
                 .padding(.horizontal, 2)
             }
         }
-        .padding(AppSpacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(cardBackground)
-                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .stroke(cardBorder, lineWidth: 1)
-        )
+        .dashboardCard()
     }
     
     // MARK: - Active Works
@@ -260,16 +240,7 @@ struct CreativeDashboardView: View {
                 }
             }
         }
-        .padding(AppSpacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(cardBackground)
-                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .stroke(cardBorder, lineWidth: 1)
-        )
+        .dashboardCard()
     }
     
     private var emptyWorksView: some View {
@@ -325,16 +296,7 @@ struct CreativeDashboardView: View {
                 }
             }
         }
-        .padding(AppSpacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(cardBackground)
-                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .stroke(cardBorder, lineWidth: 1)
-        )
+        .dashboardCard()
     }
 }
 
@@ -445,7 +407,7 @@ struct CreativeWorkCard: View {
         if phase == .completed {
             work.completedDate = Date()
         }
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
     }
 }
 
@@ -588,7 +550,7 @@ struct AddCreativeWorkSheet: View {
         work.targetCompletionDate = hasTargetDate ? targetDate : nil
         modelContext.insert(work)
         work.domain = domain
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         dismiss()
     }
 }
@@ -804,7 +766,7 @@ struct CreativeWorkDetailSheet: View {
         work.lessonsLearned = lessonsLearned
         work.rating = rating
         work.updatedAt = Date()
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
     }
 }
 

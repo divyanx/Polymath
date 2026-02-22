@@ -421,10 +421,10 @@ struct OnboardingView: View {
             modelContext.insert(domain)
         }
         
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         
         // Mark onboarding complete
-        UserDefaults.standard.set(true, forKey: "hasCompletedOnboarding")
+        UserDefaults.standard.set(true, forKey: AppSettingKeys.hasCompletedOnboarding)
         
         withAnimation {
             isPresented = false

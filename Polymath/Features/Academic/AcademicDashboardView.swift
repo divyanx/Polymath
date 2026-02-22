@@ -6,7 +6,13 @@ struct AcademicDashboardView: View {
     
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
-    @Query private var allCourses: [Course]
+    @Query(AcademicDashboardView.courseDescriptor) private var allCourses: [Course]
+
+    private static let courseDescriptor: FetchDescriptor<Course> = {
+        var d = FetchDescriptor<Course>(sortBy: [SortDescriptor(\Course.name)])
+        d.fetchLimit = 100
+        return d
+    }()
     @State private var showAddCourse = false
     @State private var selectedCourse: Course?
     
@@ -20,14 +26,6 @@ struct AcademicDashboardView: View {
     
     private var completedCourses: [Course] {
         courses.filter { $0.isCompleted }
-    }
-    
-    private var cardBackground: Color {
-        colorScheme == .dark ? AppColors.surface.opacity(0.22) : Color.white
-    }
-    
-    private var cardBorder: Color {
-        colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.08)
     }
     
     var body: some View {
@@ -115,16 +113,7 @@ struct AcademicDashboardView: View {
                 .foregroundStyle(AppColors.textTertiary)
             }
         }
-        .padding(AppSpacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(cardBackground)
-                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .stroke(cardBorder, lineWidth: 1)
-        )
+        .dashboardCard()
     }
     
     private func statRow(label: String, value: String) -> some View {
@@ -172,16 +161,7 @@ struct AcademicDashboardView: View {
                 }
             }
         }
-        .padding(AppSpacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(cardBackground)
-                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .stroke(cardBorder, lineWidth: 1)
-        )
+        .dashboardCard()
     }
     
     private var emptyCoursesView: some View {
@@ -237,16 +217,7 @@ struct AcademicDashboardView: View {
                 }
             }
         }
-        .padding(AppSpacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(cardBackground)
-                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .stroke(cardBorder, lineWidth: 1)
-        )
+        .dashboardCard()
     }
     
     // MARK: - Completed Courses
@@ -265,16 +236,7 @@ struct AcademicDashboardView: View {
                 }
             }
         }
-        .padding(AppSpacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(cardBackground)
-                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .stroke(cardBorder, lineWidth: 1)
-        )
+        .dashboardCard()
     }
     
     // MARK: - Calculations
@@ -506,7 +468,7 @@ struct AddCourseSheet: View {
         )
         modelContext.insert(course)
         course.domain = domain
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         dismiss()
     }
 }
@@ -617,7 +579,7 @@ struct CourseDetailSheet: View {
                     Button {
                         selectedGrade = grade
                         course.grade = grade
-                        try? modelContext.save()
+                        modelContext.saveOrLog(operation: "save")
                     } label: {
                         Text(grade.rawValue)
                             .font(AppTypography.caption).fontWeight(.semibold)
@@ -678,7 +640,7 @@ struct CourseAssignmentRow: View {
                 if assignment.isCompleted {
                     assignment.completedAt = Date()
                 }
-                try? modelContext.save()
+                modelContext.saveOrLog(operation: "save")
             } label: {
                 Image(systemName: assignment.isCompleted ? "checkmark.circle.fill" : "circle")
                     .font(AppTypography.title3)
@@ -806,7 +768,7 @@ struct AddAssignmentSheet: View {
         )
         modelContext.insert(assignment)
         assignment.course = course
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         dismiss()
     }
 }

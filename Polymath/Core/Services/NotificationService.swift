@@ -780,19 +780,26 @@ final class NotificationCoordinator {
         rescheduleTask?.cancel()
         rescheduleTask = Task { @MainActor in
             if debounce {
-                try? await Task.sleep(nanoseconds: 350_000_000)
+                try? await Task.sleep(nanoseconds: 350_000_000) // cancellation-safe sleep
             }
             guard let context = modelContext else { return }
-            
+
             let taskDescriptor = FetchDescriptor<ProjectTask>()
             let habitDescriptor = FetchDescriptor<Habit>(
                 predicate: #Predicate { habit in
                     habit.isActive == true
                 }
             )
-            
-            let tasks = (try? context.fetch(taskDescriptor)) ?? []
-            let habits = (try? context.fetch(habitDescriptor)) ?? []
+
+            let tasks: [ProjectTask]
+            let habits: [Habit]
+            do {
+                tasks = try context.fetch(taskDescriptor)
+                habits = try context.fetch(habitDescriptor)
+            } catch {
+                DebugLog.log("❌ NotificationService: fetch for reschedule failed: \(error)")
+                return
+            }
             
             NotificationService.shared.rescheduleAll(taskCandidates: tasks, habitCandidates: habits)
         }

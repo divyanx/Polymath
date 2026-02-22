@@ -35,11 +35,9 @@ struct ModelContainerFactory {
             return Result(container: container, didFallback: false, errorDescription: nil)
         }
 
-        // 0. Pre-flight: if schema version changed, wipe the store BEFORE opening
-        // Also support a one-time wipe for this release to avoid legacy crashes.
-        migrateStoreIfNeeded()
-
         // 1. Try with the requested configuration (CloudKit on/off)
+        // SwiftData performs lightweight migration automatically when possible.
+        // Data-destructive wipes are deferred to step 3 (last resort after open failure).
         let config = ModelConfiguration(
             schema: schema,
             isStoredInMemoryOnly: false,
@@ -49,6 +47,7 @@ struct ModelContainerFactory {
         )
         do {
             let container = try factory(schema, config)
+            UserDefaults.standard.set(currentSchemaVersion, forKey: schemaVersionKey)
             return Result(container: container, didFallback: false, errorDescription: nil)
         } catch {
             DebugLog.log("⚠️ Primary store failed: \(error.localizedDescription)")
@@ -72,11 +71,13 @@ struct ModelContainerFactory {
             }
         }
 
-        // 3. Delete the corrupted store and try fresh (CloudKit will re-sync data)
+        // 3. Delete the corrupted/incompatible store and try fresh (CloudKit will re-sync data)
         if let storeURL = defaultStoreURL {
             do {
+                DebugLog.log("⚠️ Destroying local store as last resort – CloudKit will re-sync data")
                 try destroyStore(at: storeURL)
                 let container = try factory(schema, config)
+                UserDefaults.standard.set(currentSchemaVersion, forKey: schemaVersionKey)
                 DebugLog.log("✅ Recreated store from scratch – CloudKit will re-sync")
                 return Result(container: container, didFallback: false, errorDescription: nil)
             } catch {
@@ -133,7 +134,12 @@ struct ModelContainerFactory {
             groupContainer: storeAppGroupContainer,
             cloudKitDatabase: .none
         )
-        return try! ModelContainer(for: schema, configurations: [config])
+        do {
+            return try ModelContainer(for: schema, configurations: [config])
+        } catch {
+            // In-memory container failure is unrecoverable – model schema is broken.
+            fatalError("Failed to create in-memory ModelContainer: \(error)")
+        }
     }
 
     // MARK: - Store file helpers

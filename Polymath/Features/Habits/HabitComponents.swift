@@ -155,10 +155,14 @@ struct HabitCheckRow: View {
         let wasCompleted = habit.isCompletedToday
         withAnimation(.spring(response: 0.3)) {
             let repository = HabitRepository(modelContext: modelContext)
-            if wasCompleted {
-                try? repository.removeCompletion(for: habit)
-            } else {
-                try? repository.logCompletion(for: habit)
+            do {
+                if wasCompleted {
+                    try repository.removeCompletion(for: habit)
+                } else {
+                    try repository.logCompletion(for: habit)
+                }
+            } catch {
+                DebugLog.log("❌ HabitComponents: toggleCompletion failed: \(error)")
             }
         }
         

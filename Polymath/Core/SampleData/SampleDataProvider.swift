@@ -39,7 +39,11 @@ final class SampleDataProvider {
 
             // Populate with sample data
             Task { @MainActor in
-                try? SampleDataProvider.shared.populate(context: container.mainContext)
+                do {
+                    try SampleDataProvider.shared.populate(context: container.mainContext)
+                } catch {
+                    DebugLog.log("❌ SampleDataProvider: preview populate failed: \(error)")
+                }
             }
 
             return container

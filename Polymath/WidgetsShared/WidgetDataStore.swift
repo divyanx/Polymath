@@ -162,10 +162,19 @@ enum WidgetDataStore {
             }
         )
         
-        let tasksDueToday = (try? modelContext.fetch(dueTodayDescriptor))?.count ?? 0
-        let tasksOverdue = (try? modelContext.fetch(overdueDescriptor))?.count ?? 0
-        let activeHabits = (try? modelContext.fetch(activeHabitsDescriptor))?.count ?? 0
-        let habitsCompletedToday = (try? modelContext.fetch(completionsDescriptor))?.count ?? 0
+        let tasksDueToday: Int
+        let tasksOverdue: Int
+        let activeHabits: Int
+        let habitsCompletedToday: Int
+        do {
+            tasksDueToday = try modelContext.fetch(dueTodayDescriptor).count
+            tasksOverdue = try modelContext.fetch(overdueDescriptor).count
+            activeHabits = try modelContext.fetch(activeHabitsDescriptor).count
+            habitsCompletedToday = try modelContext.fetch(completionsDescriptor).count
+        } catch {
+            print("[WidgetDataStore] ❌ fetch counts failed: \(error)")
+            return
+        }
         
         let summary = WidgetSummary(
             tasksDueToday: tasksDueToday,
@@ -181,7 +190,9 @@ enum WidgetDataStore {
             },
             sortBy: [SortDescriptor(\.scheduledStartTime)]
         )
-        let upcomingTasks = (try? modelContext.fetch(upcomingDescriptor)) ?? []
+        let upcomingTasks: [ProjectTask]
+        do { upcomingTasks = try modelContext.fetch(upcomingDescriptor) }
+        catch { print("[WidgetDataStore] ❌ fetch upcoming tasks failed: \(error)"); return }
         let nextTask = upcomingTasks.first { task in
             task.isScheduledToday || task.isOverdue || task.isInActiveStack
         }
@@ -233,21 +244,21 @@ enum WidgetDataStore {
     }
     
     private static func saveSummary(_ summary: WidgetSummary, defaults: UserDefaults) {
-        if let data = try? JSONEncoder().encode(summary) {
-            defaults.set(data, forKey: summaryKey)
-        }
+        do {
+            defaults.set(try JSONEncoder().encode(summary), forKey: summaryKey)
+        } catch { print("[WidgetDataStore] ❌ encode summary failed: \(error)") }
     }
 
     private static func saveNextTask(_ task: NextTaskWidgetData, defaults: UserDefaults) {
-        if let data = try? JSONEncoder().encode(task) {
-            defaults.set(data, forKey: nextTaskKey)
-        }
+        do {
+            defaults.set(try JSONEncoder().encode(task), forKey: nextTaskKey)
+        } catch { print("[WidgetDataStore] ❌ encode nextTask failed: \(error)") }
     }
-    
+
     private static func saveFocusState(_ state: FocusWidgetState, defaults: UserDefaults) {
-        if let data = try? JSONEncoder().encode(state) {
-            defaults.set(data, forKey: focusKey)
-        }
+        do {
+            defaults.set(try JSONEncoder().encode(state), forKey: focusKey)
+        } catch { print("[WidgetDataStore] ❌ encode focusState failed: \(error)") }
     }
 
     private static func reloadTimelines() {

@@ -106,11 +106,34 @@ struct CommandCenterView: View {
                 streakManager?.refresh()
             }
         }
+        // Reload managers when @Query data changes (replaces broken CoreData observer)
+        .onChange(of: tasks) { _, _ in
+            stackManager?.loadActiveItems()
+        }
+        .onChange(of: habits) { _, _ in
+            streakManager?.refresh()
+        }
 #if os(iOS)
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
             stackManager?.reloadIfNeeded()
+            streakManager?.refresh()
         }
 #endif
+        // Session recovery alert (shown when a prior session was found on launch)
+        .alert("Resume Focus Session?", isPresented: Binding(
+            get: { focusManager.pendingRecovery != nil },
+            set: { if !$0 { focusManager.discardRecovery() } }
+        )) {
+            Button("Resume") { focusManager.resumeFromRecovery(modelContext: modelContext) }
+            Button("Discard", role: .destructive) { focusManager.discardRecovery() }
+        } message: {
+            if let recovery = focusManager.pendingRecovery {
+                let type = FocusSessionManager.SessionType(rawValue: recovery.sessionTypeRaw)?.rawValue ?? "Focus"
+                let elapsed = Int(Date().timeIntervalSince(recovery.backgroundedAt))
+                let remaining = max(0, recovery.remainingSeconds - elapsed)
+                Text("\(type) session was interrupted with \(remaining / 60)m \(remaining % 60)s remaining.")
+            }
+        }
         // Sheets
         .sheet(isPresented: $showFocusSession) {
             FocusSessionView(manager: focusManager)

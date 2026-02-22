@@ -424,7 +424,10 @@ struct SimpleTimelineView: View {
             predicate: #Predicate<ProjectTask> { $0.id == taskID }
         )
         
-        guard let task = try? modelContext.fetch(descriptor).first else { return }
+        let task: ProjectTask?
+        do { task = try modelContext.fetch(descriptor).first }
+        catch { DebugLog.log("❌ TimeBlockComponents: fetch task failed: \(error)"); return }
+        guard let task else { return }
         
         // Set the scheduled time
         let calendar = Calendar.current
@@ -438,7 +441,7 @@ struct SimpleTimelineView: View {
         task.scheduledEndTime = scheduledTime?.addingTimeInterval(TimeInterval(durationMinutes * 60))
         
         // Save
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         
         // Notify parent if callback provided
         if let scheduledTime = scheduledTime {
@@ -1278,7 +1281,7 @@ struct SimpleTaskEditSheet: View {
                 task.isCompleted = true
                 task.isInActiveStack = false
                 task.completedAt = Date()
-                try? modelContext.save()
+                modelContext.saveOrLog(operation: "save")
                 
                 // Play feedback
                 FeedbackManager.shared.taskCompleted()
@@ -1303,7 +1306,7 @@ struct SimpleTaskEditSheet: View {
                     task.scheduledDate = nil
                     task.scheduledStartTime = nil
                     task.scheduledEndTime = nil
-                    try? modelContext.save()
+                    modelContext.saveOrLog(operation: "save")
                     dismiss()
                 } label: {
                     Label("Remove from Schedule", systemImage: "calendar.badge.minus")
@@ -1356,12 +1359,12 @@ struct SimpleTaskEditSheet: View {
             task.scheduledEndTime = nil
         }
         
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
     }
     
     private func deleteTask() {
         modelContext.delete(task)
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         dismiss()
     }
 }

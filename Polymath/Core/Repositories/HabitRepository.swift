@@ -12,28 +12,27 @@ final class HabitRepository {
     // MARK: - Fetch Operations
     
     func fetchAll() throws -> [Habit] {
-        let descriptor = FetchDescriptor<Habit>(
-            sortBy: [SortDescriptor(\.name)]
-        )
+        var descriptor = FetchDescriptor<Habit>(sortBy: [SortDescriptor(\.name)])
+        descriptor.fetchLimit = 200
         return try modelContext.fetch(descriptor)
     }
-    
+
     func fetchActive() throws -> [Habit] {
-        let descriptor = FetchDescriptor<Habit>(
+        var descriptor = FetchDescriptor<Habit>(
             predicate: #Predicate { $0.isActive == true },
             sortBy: [SortDescriptor(\.name)]
         )
+        descriptor.fetchLimit = 200
         return try modelContext.fetch(descriptor)
     }
-    
+
     func fetch(forDomain domain: Domain) throws -> [Habit] {
         let domainId = domain.id
-        let descriptor = FetchDescriptor<Habit>(
-            predicate: #Predicate { habit in
-                habit.domain?.id == domainId
-            },
+        var descriptor = FetchDescriptor<Habit>(
+            predicate: #Predicate { habit in habit.domain?.id == domainId },
             sortBy: [SortDescriptor(\.name)]
         )
+        descriptor.fetchLimit = 100
         return try modelContext.fetch(descriptor)
     }
     
@@ -123,30 +122,15 @@ final class HabitRepository {
     }
     
     private func updateStreak(for habit: Habit, completions: [HabitCompletion]? = nil) {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        
-        // Sort completions by date descending
-        let sortedCompletions = (completions ?? habit.completions ?? [])
-            .map { calendar.startOfDay(for: $0.completedAtValue) }
-            .sorted(by: >)
-        
-        var streak = 0
-        var checkDate = today
-        
-        for completionDate in sortedCompletions {
-            if completionDate == checkDate {
-                streak += 1
-                checkDate = calendar.date(byAdding: .day, value: -1, to: checkDate)!
-            } else if completionDate < checkDate {
-                break
-            }
-        }
-        
-        habit.currentStreak = streak
-        if streak > habit.bestStreak {
-            habit.bestStreak = streak
-        }
+        let allCompletions = completions ?? habit.completions ?? []
+        let dates = allCompletions.map { $0.completedAtValue }
+        let result = HabitStreakCalculator.calculateStreak(
+            completions: dates,
+            frequency: habit.frequency,
+            previousBest: habit.bestStreak
+        )
+        habit.currentStreak = result.current
+        habit.bestStreak = result.best
     }
     
     // MARK: - Update Operations

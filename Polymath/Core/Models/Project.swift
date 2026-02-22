@@ -21,9 +21,12 @@ final class Project {
     // Relationships
     var domain: Domain?
     
+    // .cascade: tasks belong to this project and should not outlive it
     @Relationship(deleteRule: .cascade, inverse: \ProjectTask.project)
     var tasks: [ProjectTask]?
-    
+
+    // .nullify: habits are domain-level constructs; deleting a project clears
+    // the project reference on each habit but keeps the habits alive
     @Relationship(deleteRule: .nullify, inverse: \Habit.project)
     var habits: [Habit]?
     

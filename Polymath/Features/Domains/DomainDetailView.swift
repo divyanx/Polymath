@@ -516,7 +516,7 @@ struct DomainDetailView: View {
                 if let habit = habitToDelete {
                     withAnimation {
                         modelContext.delete(habit)
-                        try? modelContext.save()
+                        modelContext.saveOrLog(operation: "save")
                     }
                 }
                 habitToDelete = nil
@@ -586,7 +586,7 @@ struct DomainDetailView: View {
                 if let task = taskToDelete {
                     withAnimation {
                         modelContext.delete(task)
-                        try? modelContext.save()
+                        modelContext.saveOrLog(operation: "save")
                     }
                 }
                 taskToDelete = nil
@@ -788,7 +788,7 @@ private extension DomainDetailView {
         }
         
         modelContext.delete(project)
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
     }
     
     private func deleteProjectAndChildren(_ project: Project) {
@@ -798,19 +798,27 @@ private extension DomainDetailView {
         }
         (project.habits ?? []).forEach { modelContext.delete($0) }
         modelContext.delete(project)
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
     }
 
     // Completion helpers
     func toggleTaskCompletion(_ task: ProjectTask) {
         let repo = TaskRepository(modelContext: modelContext)
-        try? repo.toggleCompletion(task)
+        do {
+            try repo.toggleCompletion(task)
+        } catch {
+            DebugLog.log("❌ DomainDetailView: toggleTaskCompletion failed: \(error)")
+        }
         HapticsManager.shared.play(task.isCompleted ? .taskComplete : .selection)
     }
 
     func toggleHabitCompletion(_ habit: Habit) {
         let repo = HabitRepository(modelContext: modelContext)
-        try? repo.toggleCompletion(for: habit, on: Date())
+        do {
+            try repo.toggleCompletion(for: habit, on: Date())
+        } catch {
+            DebugLog.log("❌ DomainDetailView: toggleHabitCompletion failed: \(error)")
+        }
         HapticsManager.shared.play(.selection)
     }
 
@@ -1308,7 +1316,7 @@ struct DomainAddProjectSheet: View {
         )
         modelContext.insert(project)
         project.domain = domain
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         dismiss()
     }
 }
@@ -1397,7 +1405,7 @@ struct DomainAddHabitSheet: View {
         modelContext.insert(habit)
         habit.domain = domain
         habit.project = selectedProject
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         dismiss()
     }
     
@@ -1469,7 +1477,7 @@ struct DomainGoalEditSheet: View {
         if let target = Double(targetValue) { domain.targetValue = target }
         domain.goalDirection = goalDirection
         domain.updatedAt = Date()
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         dismiss()
     }
 }
@@ -1561,7 +1569,7 @@ struct DomainEditProjectSheet: View {
         project.priority = priority
         project.updatedAt = Date()
         project.domain = domain
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         dismiss()
     }
 }
@@ -1619,7 +1627,7 @@ struct DomainLogMetricSheet: View {
         domain.updatedAt = Date()
         modelContext.insert(entry)
         entry.domain = domain
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         dismiss()
     }
 }

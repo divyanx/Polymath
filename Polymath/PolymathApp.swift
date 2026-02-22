@@ -128,7 +128,9 @@ struct PolymathApp: App {
         
         // Check if data already exists
         let domainDescriptor = FetchDescriptor<Domain>()
-        let existingDomains = (try? context.fetch(domainDescriptor)) ?? []
+        let existingDomains: [Domain]
+        do { existingDomains = try context.fetch(domainDescriptor) }
+        catch { DebugLog.log("❌ PolymathApp: fetch domains failed: \(error)"); return }
         
         // Only populate if empty
         guard existingDomains.isEmpty else {
@@ -165,7 +167,9 @@ struct PolymathApp: App {
             }
         )
         
-        guard let tasks = try? context.fetch(descriptor) else { return }
+        let tasks: [ProjectTask]
+        do { tasks = try context.fetch(descriptor) }
+        catch { DebugLog.log("❌ PolymathApp: fetch stale tasks failed: \(error)"); return }
         
         var updatedCount = 0
         for task in tasks {
@@ -192,7 +196,7 @@ struct PolymathApp: App {
         }
         
         if updatedCount > 0 {
-            try? context.save()
+            context.saveOrLog(operation: "refresh stale tasks")
             DebugLog.log("📅 Updated \(updatedCount) stale tasks to today")
         }
     }
@@ -285,8 +289,11 @@ extension PolymathApp {
         
         func deleteAll<T: PersistentModel>(_ type: T.Type) {
             let descriptor = FetchDescriptor<T>()
-            if let items = try? context.fetch(descriptor) {
+            do {
+                let items = try context.fetch(descriptor)
                 items.forEach { context.delete($0) }
+            } catch {
+                DebugLog.log("❌ PolymathApp: deleteAll \(T.self) failed: \(error)")
             }
         }
         
@@ -307,7 +314,7 @@ extension PolymathApp {
         deleteAll(CreativeMilestone.self)
         deleteAll(DomainMetricEntry.self)
         
-        try? context.save()
+        context.saveOrLog(operation: "reset sample data")
         DebugLog.log("♻️ Reset local store for sample data")
     }
 }

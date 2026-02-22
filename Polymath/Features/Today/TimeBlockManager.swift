@@ -104,7 +104,7 @@ class TimeBlockManager: ObservableObject {
         task.scheduledEndTime = endTime
         task.updatedAt = Date()
         
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         refreshTasks()
     }
     
@@ -114,7 +114,7 @@ class TimeBlockManager: ObservableObject {
         task.scheduledEndTime = nil
         task.updatedAt = Date()
         
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         refreshTasks()
     }
     
@@ -139,7 +139,7 @@ class TimeBlockManager: ObservableObject {
         task.scheduledEndTime = newEndTime
         task.updatedAt = Date()
         
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         refreshTasks()
     }
     
@@ -162,7 +162,7 @@ class TimeBlockManager: ObservableObject {
         task.estimatedMinutes = Int(clampedDuration / 60)
         task.updatedAt = Date()
         
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         refreshTasks()
     }
     
@@ -200,7 +200,7 @@ class TimeBlockManager: ObservableObject {
             conflictTask.updatedAt = Date()
         }
         
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         refreshTasks()
     }
     

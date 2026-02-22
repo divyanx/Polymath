@@ -19,9 +19,12 @@ final class Habit {
     var domain: Domain?
     var project: Project?
     
+    // .cascade: completions belong exclusively to this habit
     @Relationship(deleteRule: .cascade, inverse: \HabitCompletion.habit)
     var completions: [HabitCompletion]?
 
+    // .nullify: tasks can exist independently; deleting a habit clears the
+    // habit back-reference on each task but preserves the tasks themselves
     @Relationship(deleteRule: .nullify, inverse: \ProjectTask.habit)
     var tasks: [ProjectTask]?
     
@@ -83,11 +86,24 @@ final class Habit {
         return min(Double(recentCompletions.count) / Double(expectedCount), 1.0)
     }
     
-    // Check if completed today
+    // Check if completed in the current period (today for daily, this week for weekly)
     @Transient
     var isCompletedToday: Bool {
         let calendar = Calendar.current
-        return (completions ?? []).contains { calendar.isDateInToday($0.completedAtValue) }
+        let now = Date()
+        let allCompletions = completions ?? []
+        switch frequency {
+        case .daily, .custom:
+            return allCompletions.contains { calendar.isDateInToday($0.completedAtValue) }
+        case .weekly:
+            let thisWeek = calendar.component(.weekOfYear, from: now)
+            let thisYear = calendar.component(.yearForWeekOfYear, from: now)
+            return allCompletions.contains {
+                let d = $0.completedAtValue
+                return calendar.component(.weekOfYear, from: d) == thisWeek
+                    && calendar.component(.yearForWeekOfYear, from: d) == thisYear
+            }
+        }
     }
     
     @Transient

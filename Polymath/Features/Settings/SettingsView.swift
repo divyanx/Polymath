@@ -12,10 +12,10 @@ struct SettingsView: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
-    @AppStorage("appTheme") private var appTheme = 0 // 0 system, 1 light, 2 dark
-    @AppStorage("profileNickname") private var profileNickname = ""
-    @AppStorage("hapticsEnabled") private var hapticsEnabled = true
-    @AppStorage("soundEnabled") private var soundEnabled = true
+    @AppStorage(AppSettingKeys.appTheme) private var appTheme = 0 // 0 system, 1 light, 2 dark
+    @AppStorage(AppSettingKeys.profileNickname) private var profileNickname = ""
+    @AppStorage(AppSettingKeys.hapticsEnabled) private var hapticsEnabled = true
+    @AppStorage(AppSettingKeys.soundEnabled) private var soundEnabled = true
     @AppStorage(NotificationSettingKeys.notificationsEnabled) private var notificationsEnabled = true
     @AppStorage(NotificationSettingKeys.notificationsFocusEnabled) private var notificationsFocusEnabled = true
     @AppStorage(NotificationSettingKeys.notificationsTasksEnabled) private var notificationsTasksEnabled = true
@@ -659,16 +659,20 @@ struct SettingsView: View {
     private func refreshSnapshotCounts() {
         countsTask?.cancel()
         countsTask = Task { @MainActor in
-            let domainCount = (try? modelContext.fetchCount(FetchDescriptor<Domain>())) ?? 0
-            let projectCount = (try? modelContext.fetchCount(FetchDescriptor<Project>())) ?? 0
-            let taskCount = (try? modelContext.fetchCount(FetchDescriptor<ProjectTask>())) ?? 0
-            let habitCount = (try? modelContext.fetchCount(FetchDescriptor<Habit>())) ?? 0
-            snapshotCounts = SnapshotCounts(
-                domains: domainCount,
-                projects: projectCount,
-                tasks: taskCount,
-                habits: habitCount
-            )
+            do {
+                let domainCount = try modelContext.fetchCount(FetchDescriptor<Domain>())
+                let projectCount = try modelContext.fetchCount(FetchDescriptor<Project>())
+                let taskCount = try modelContext.fetchCount(FetchDescriptor<ProjectTask>())
+                let habitCount = try modelContext.fetchCount(FetchDescriptor<Habit>())
+                snapshotCounts = SnapshotCounts(
+                    domains: domainCount,
+                    projects: projectCount,
+                    tasks: taskCount,
+                    habits: habitCount
+                )
+            } catch {
+                DebugLog.log("❌ SettingsView: fetchCount failed: \(error)")
+            }
         }
     }
 
@@ -809,8 +813,8 @@ private struct NotificationSettingsSnapshot: Equatable {
 }
 
 private struct FeedbackSettingsView: View {
-    @AppStorage("hapticsEnabled") private var hapticsEnabled = true
-    @AppStorage("soundEnabled") private var soundEnabled = true
+    @AppStorage(AppSettingKeys.hapticsEnabled) private var hapticsEnabled = true
+    @AppStorage(AppSettingKeys.soundEnabled) private var soundEnabled = true
     
     var body: some View {
         ScrollView {
@@ -1608,8 +1612,12 @@ private struct CalendarIntegrationSettingsView: View {
                             let descriptor = FetchDescriptor<ProjectTask>(
                                 predicate: #Predicate { $0.scheduledStartTime != nil }
                             )
-                            let tasks = (try? modelContext.fetch(descriptor)) ?? []
-                            await calendarManager.syncTasksToCalendar(tasks)
+                            do {
+                                let tasks = try modelContext.fetch(descriptor)
+                                await calendarManager.syncTasksToCalendar(tasks)
+                            } catch {
+                                DebugLog.log("❌ SettingsView: fetch tasks for calendar sync failed: \(error)")
+                            }
                             refreshScheduledTaskCount()
                         }
                     }
@@ -1685,6 +1693,10 @@ private struct CalendarIntegrationSettingsView: View {
         let descriptor = FetchDescriptor<ProjectTask>(
             predicate: #Predicate { $0.scheduledStartTime != nil && $0.isCompleted == false }
         )
-        scheduledTaskCount = (try? modelContext.fetchCount(descriptor)) ?? 0
+        do {
+            scheduledTaskCount = try modelContext.fetchCount(descriptor)
+        } catch {
+            DebugLog.log("❌ SettingsView: fetchCount scheduledTasks failed: \(error)")
+        }
     }
 }

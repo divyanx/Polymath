@@ -39,15 +39,35 @@ final class DataManager: ObservableObject {
         let projects = try context.fetch(FetchDescriptor<Project>())
         let tasks = try context.fetch(FetchDescriptor<ProjectTask>())
         let habits = try context.fetch(FetchDescriptor<Habit>())
-        
+        let visions = try context.fetch(FetchDescriptor<Vision>())
+        let courses = try context.fetch(FetchDescriptor<Course>())
+        let assignments = try context.fetch(FetchDescriptor<Assignment>())
+        let workouts = try context.fetch(FetchDescriptor<Workout>())
+        let exercises = try context.fetch(FetchDescriptor<Exercise>())
+        let exerciseSets = try context.fetch(FetchDescriptor<ExerciseSet>())
+        let weightEntries = try context.fetch(FetchDescriptor<WeightEntry>())
+        let creativeWorks = try context.fetch(FetchDescriptor<CreativeWork>())
+        let creativeMilestones = try context.fetch(FetchDescriptor<CreativeMilestone>())
+        let metricEntries = try context.fetch(FetchDescriptor<DomainMetricEntry>())
+
         // Create exportable structure
         let exportData = ExportData(
             exportDate: Date(),
-            version: "1.0",
+            version: "2.0",
             domains: domains.map { DomainExport(from: $0) },
             projects: projects.map { ProjectExport(from: $0) },
             tasks: tasks.map { TaskExport(from: $0) },
-            habits: habits.map { HabitExport(from: $0) }
+            habits: habits.map { HabitExport(from: $0) },
+            visions: visions.map { VisionExport(from: $0) },
+            courses: courses.map { CourseExport(from: $0) },
+            assignments: assignments.map { AssignmentExport(from: $0) },
+            workouts: workouts.map { WorkoutExport(from: $0) },
+            exercises: exercises.map { ExerciseExport(from: $0) },
+            exerciseSets: exerciseSets.map { ExerciseSetExport(from: $0) },
+            weightEntries: weightEntries.map { WeightEntryExport(from: $0) },
+            creativeWorks: creativeWorks.map { CreativeWorkExport(from: $0) },
+            creativeMilestones: creativeMilestones.map { CreativeMilestoneExport(from: $0) },
+            domainMetricEntries: metricEntries.map { DomainMetricEntryExport(from: $0) }
         )
         
         let encoder = JSONEncoder()
@@ -143,6 +163,16 @@ struct ExportData: Codable {
     let projects: [ProjectExport]
     let tasks: [TaskExport]
     let habits: [HabitExport]
+    let visions: [VisionExport]
+    let courses: [CourseExport]
+    let assignments: [AssignmentExport]
+    let workouts: [WorkoutExport]
+    let exercises: [ExerciseExport]
+    let exerciseSets: [ExerciseSetExport]
+    let weightEntries: [WeightEntryExport]
+    let creativeWorks: [CreativeWorkExport]
+    let creativeMilestones: [CreativeMilestoneExport]
+    let domainMetricEntries: [DomainMetricEntryExport]
 }
 
 struct DomainExport: Codable {
@@ -247,6 +277,254 @@ struct HabitExport: Codable {
     }
 }
 
+struct VisionExport: Codable {
+    let id: String
+    let title: String
+    let details: String
+    let timeframeYears: Int
+    let createdAt: Date
+    let updatedAt: Date
+
+    init(from vision: Vision) {
+        self.id = vision.id.uuidString
+        self.title = vision.title
+        self.details = vision.details
+        self.timeframeYears = vision.timeframeYears
+        self.createdAt = vision.createdAt
+        self.updatedAt = vision.updatedAt
+    }
+}
+
+struct CourseExport: Codable {
+    let id: String
+    let name: String
+    let code: String
+    let credits: Int
+    let semester: String
+    let grade: String?
+    let currentScore: Double?
+    let professorName: String?
+    let notes: String
+    let isCompleted: Bool
+    let createdAt: Date
+    let updatedAt: Date
+    let domainID: String?
+
+    init(from course: Course) {
+        self.id = course.id.uuidString
+        self.name = course.name
+        self.code = course.code
+        self.credits = course.credits
+        self.semester = course.semester
+        self.grade = course.gradeRaw
+        self.currentScore = course.currentScore
+        self.professorName = course.professorName
+        self.notes = course.notes
+        self.isCompleted = course.isCompleted
+        self.createdAt = course.createdAt
+        self.updatedAt = course.updatedAt
+        self.domainID = course.domain?.id.uuidString
+    }
+}
+
+struct AssignmentExport: Codable {
+    let id: String
+    let title: String
+    let details: String
+    let type: String?
+    let dueDate: Date?
+    let weight: Double
+    let maxScore: Double
+    let earnedScore: Double?
+    let isCompleted: Bool
+    let completedAt: Date?
+    let createdAt: Date
+    let courseID: String?
+
+    init(from assignment: Assignment) {
+        self.id = assignment.id.uuidString
+        self.title = assignment.title
+        self.details = assignment.details
+        self.type = assignment.typeRaw
+        self.dueDate = assignment.dueDate
+        self.weight = assignment.weight
+        self.maxScore = assignment.maxScore
+        self.earnedScore = assignment.earnedScore
+        self.isCompleted = assignment.isCompleted
+        self.completedAt = assignment.completedAt
+        self.createdAt = assignment.createdAt
+        self.courseID = assignment.course?.id.uuidString
+    }
+}
+
+struct WorkoutExport: Codable {
+    let id: String
+    let name: String
+    let type: String?
+    let date: Date
+    let durationMinutes: Int
+    let caloriesBurned: Int?
+    let notes: String
+    let rating: Int
+    let createdAt: Date
+    let domainID: String?
+
+    init(from workout: Workout) {
+        self.id = workout.id.uuidString
+        self.name = workout.name
+        self.type = workout.typeRaw
+        self.date = workout.date
+        self.durationMinutes = workout.durationMinutes
+        self.caloriesBurned = workout.caloriesBurned
+        self.notes = workout.notes
+        self.rating = workout.rating
+        self.createdAt = workout.createdAt
+        self.domainID = workout.domain?.id.uuidString
+    }
+}
+
+struct ExerciseExport: Codable {
+    let id: String
+    let name: String
+    let muscleGroup: String?
+    let notes: String
+    let order: Int
+    let createdAt: Date
+    let workoutID: String?
+
+    init(from exercise: Exercise) {
+        self.id = exercise.id.uuidString
+        self.name = exercise.name
+        self.muscleGroup = exercise.muscleGroupRaw
+        self.notes = exercise.notes
+        self.order = exercise.order
+        self.createdAt = exercise.createdAt
+        self.workoutID = exercise.workout?.id.uuidString
+    }
+}
+
+struct ExerciseSetExport: Codable {
+    let id: String
+    let setNumber: Int
+    let reps: Int
+    let weight: Double
+    let isWarmup: Bool
+    let isDropset: Bool
+    let restSeconds: Int?
+    let notes: String
+    let createdAt: Date
+    let exerciseID: String?
+
+    init(from set: ExerciseSet) {
+        self.id = set.id.uuidString
+        self.setNumber = set.setNumber
+        self.reps = set.reps
+        self.weight = set.weight
+        self.isWarmup = set.isWarmup
+        self.isDropset = set.isDropset
+        self.restSeconds = set.restSeconds
+        self.notes = set.notes
+        self.createdAt = set.createdAt
+        self.exerciseID = set.exercise?.id.uuidString
+    }
+}
+
+struct WeightEntryExport: Codable {
+    let id: String
+    let weight: Double
+    let date: Date
+    let notes: String
+    let createdAt: Date
+    let domainID: String?
+
+    init(from entry: WeightEntry) {
+        self.id = entry.id.uuidString
+        self.weight = entry.weight
+        self.date = entry.date
+        self.notes = entry.notes
+        self.createdAt = entry.createdAt
+        self.domainID = entry.domain?.id.uuidString
+    }
+}
+
+struct CreativeWorkExport: Codable {
+    let id: String
+    let title: String
+    let details: String
+    let medium: String?
+    let phase: String?
+    let startDate: Date
+    let targetCompletionDate: Date?
+    let completedDate: Date?
+    let rating: Int
+    let isPublished: Bool
+    let publishedURL: String?
+    let inspirationNotes: String
+    let lessonsLearned: String
+    let createdAt: Date
+    let updatedAt: Date
+    let domainID: String?
+
+    init(from work: CreativeWork) {
+        self.id = work.id.uuidString
+        self.title = work.title
+        self.details = work.details
+        self.medium = work.mediumRaw
+        self.phase = work.phaseRaw
+        self.startDate = work.startDate
+        self.targetCompletionDate = work.targetCompletionDate
+        self.completedDate = work.completedDate
+        self.rating = work.rating
+        self.isPublished = work.isPublished
+        self.publishedURL = work.publishedURL
+        self.inspirationNotes = work.inspirationNotes
+        self.lessonsLearned = work.lessonsLearned
+        self.createdAt = work.createdAt
+        self.updatedAt = work.updatedAt
+        self.domainID = work.domain?.id.uuidString
+    }
+}
+
+struct CreativeMilestoneExport: Codable {
+    let id: String
+    let title: String
+    let details: String
+    let phase: String?
+    let isCompleted: Bool
+    let completedDate: Date?
+    let createdAt: Date
+    let workID: String?
+
+    init(from milestone: CreativeMilestone) {
+        self.id = milestone.id.uuidString
+        self.title = milestone.title
+        self.details = milestone.details
+        self.phase = milestone.phaseRaw
+        self.isCompleted = milestone.isCompleted
+        self.completedDate = milestone.completedDate
+        self.createdAt = milestone.createdAt
+        self.workID = milestone.work?.id.uuidString
+    }
+}
+
+struct DomainMetricEntryExport: Codable {
+    let id: String
+    let value: Double
+    let note: String
+    let date: Date
+    let createdAt: Date
+    let domainID: String?
+
+    init(from entry: DomainMetricEntry) {
+        self.id = entry.id.uuidString
+        self.value = entry.value
+        self.note = entry.note
+        self.date = entry.date
+        self.createdAt = entry.createdAt
+        self.domainID = entry.domain?.id.uuidString
+    }
+}
+
 // MARK: - Data Settings View
 
 struct DataSettingsView: View {
@@ -347,7 +625,11 @@ struct DataSettingsView: View {
         .confirmationDialog("Clear Local Data?", isPresented: $showClearConfirmation) {
             Button("Clear All Data", role: .destructive) {
                 Task {
-                    try? await dataManager.clearLocalData()
+                    do {
+                        try await dataManager.clearLocalData()
+                    } catch {
+                        DebugLog.log("❌ DataSettingsView: clearLocalData failed: \(error)")
+                    }
                 }
             }
             Button("Cancel", role: .cancel) {}
@@ -357,7 +639,11 @@ struct DataSettingsView: View {
         .confirmationDialog("Load Sample Data?", isPresented: $showSeedConfirmation) {
             Button("Reset & Load Sample Data", role: .destructive) {
                 Task {
-                    try? await dataManager.seedSampleData(resetExisting: true)
+                    do {
+                        try await dataManager.seedSampleData(resetExisting: true)
+                    } catch {
+                        DebugLog.log("❌ DataSettingsView: seedSampleData failed: \(error)")
+                    }
                 }
             }
             Button("Cancel", role: .cancel) {}

@@ -539,8 +539,12 @@ struct CalendarSettingsView: View {
                     let descriptor = FetchDescriptor<ProjectTask>(
                         predicate: #Predicate { $0.scheduledStartTime != nil }
                     )
-                    let tasks = (try? modelContext.fetch(descriptor)) ?? []
-                    await calendarManager.syncTasksToCalendar(tasks)
+                    do {
+                        let tasks = try modelContext.fetch(descriptor)
+                        await calendarManager.syncTasksToCalendar(tasks)
+                    } catch {
+                        DebugLog.log("❌ CalendarManager: fetch tasks for sync failed: \(error)")
+                    }
                 }
             } label: {
                 HStack(spacing: 8) {
@@ -594,7 +598,11 @@ struct CalendarSettingsView: View {
                 let descriptor = FetchDescriptor<ProjectTask>(
                     predicate: #Predicate { $0.scheduledStartTime != nil && $0.isCompleted == false }
                 )
-                scheduledTaskCount = (try? modelContext.fetchCount(descriptor)) ?? 0
+                do {
+                    scheduledTaskCount = try modelContext.fetchCount(descriptor)
+                } catch {
+                    DebugLog.log("❌ CalendarManager: fetchCount failed: \(error)")
+                }
             }
         }
     }

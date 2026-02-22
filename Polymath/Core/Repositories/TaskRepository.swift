@@ -12,9 +12,10 @@ final class TaskRepository {
     // MARK: - Fetch Operations
     
     func fetchAll() throws -> [ProjectTask] {
-        let descriptor = FetchDescriptor<ProjectTask>(
+        var descriptor = FetchDescriptor<ProjectTask>(
             sortBy: [SortDescriptor(\.scheduledDate), SortDescriptor(\.scheduledStartTime)]
         )
+        descriptor.fetchLimit = 500
         return try modelContext.fetch(descriptor)
     }
     
@@ -35,10 +36,11 @@ final class TaskRepository {
     }
     
     func fetchIncomplete() throws -> [ProjectTask] {
-        let descriptor = FetchDescriptor<ProjectTask>(
+        var descriptor = FetchDescriptor<ProjectTask>(
             predicate: #Predicate { $0.isCompleted == false },
             sortBy: [SortDescriptor(\.dueDate), SortDescriptor(\.priorityRaw, order: .reverse)]
         )
+        descriptor.fetchLimit = 200
         return try modelContext.fetch(descriptor)
     }
     

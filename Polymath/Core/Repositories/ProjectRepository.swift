@@ -12,9 +12,10 @@ final class ProjectRepository {
     // MARK: - Fetch Operations
     
     func fetchAll() throws -> [Project] {
-        let descriptor = FetchDescriptor<Project>(
+        var descriptor = FetchDescriptor<Project>(
             sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
         )
+        descriptor.fetchLimit = 200
         return try modelContext.fetch(descriptor)
     }
     

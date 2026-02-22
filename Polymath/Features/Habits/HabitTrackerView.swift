@@ -62,7 +62,7 @@ struct HabitTrackerView: View {
             Button("Delete", role: .destructive) {
                 if let habit = habitToDelete {
                     modelContext.delete(habit)
-                    try? modelContext.save()
+                    modelContext.saveOrLog(operation: "save")
                 }
                 habitToDelete = nil
             }

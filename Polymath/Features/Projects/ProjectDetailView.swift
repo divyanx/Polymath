@@ -26,7 +26,11 @@ struct ProjectDetailView: View {
 
     private func toggleTaskCompletion(_ task: ProjectTask) {
         let repo = TaskRepository(modelContext: modelContext)
-        try? repo.toggleCompletion(task)
+        do {
+            try repo.toggleCompletion(task)
+        } catch {
+            DebugLog.log("❌ ProjectDetailView: toggleTaskCompletion failed: \(error)")
+        }
         HapticsManager.shared.play(task.isCompleted ? .taskComplete : .selection)
     }
 
@@ -44,7 +48,7 @@ struct ProjectDetailView: View {
                 habit.bestStreak = habit.currentStreak
             }
         }
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
         HapticsManager.shared.play(.selection)
     }
@@ -99,7 +103,7 @@ struct ProjectDetailView: View {
                 if let task = taskToDelete {
                     withAnimation {
                         modelContext.delete(task)
-                        try? modelContext.save()
+                        modelContext.saveOrLog(operation: "save")
                     }
                 }
                 taskToDelete = nil
@@ -120,7 +124,7 @@ struct ProjectDetailView: View {
                 if let habit = habitToDelete {
                     withAnimation {
                         modelContext.delete(habit)
-                        try? modelContext.save()
+                        modelContext.saveOrLog(operation: "save")
                     }
                 }
                 habitToDelete = nil

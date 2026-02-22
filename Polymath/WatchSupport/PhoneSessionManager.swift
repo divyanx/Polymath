@@ -43,7 +43,10 @@ final class PhoneSessionManager: NSObject, ObservableObject {
 
         let payload = buildPayload(context: modelContext)
 
-        guard let data = try? JSONEncoder().encode(payload) else { return }
+        guard let data = try? JSONEncoder().encode(payload) else {
+            DebugLog.log("❌ PhoneSessionManager: failed to encode watch payload")
+            return
+        }
 
         if session.isReachable {
             session.sendMessage(
@@ -72,7 +75,9 @@ final class PhoneSessionManager: NSObject, ObservableObject {
             sortBy: [SortDescriptor(\.scheduledDate)]
         )
 
-        let allTasks = (try? context.fetch(taskDescriptor)) ?? []
+        let allTasks: [ProjectTask]
+        do { allTasks = try context.fetch(taskDescriptor) }
+        catch { DebugLog.log("❌ PhoneSessionManager: fetch tasks failed: \(error)"); allTasks = [] }
         let todayTasks = allTasks.filter { task in
             task.isScheduledToday || task.isOverdue || task.isInActiveStack
         }
@@ -97,7 +102,9 @@ final class PhoneSessionManager: NSObject, ObservableObject {
         let habitDescriptor = FetchDescriptor<Habit>(
             predicate: #Predicate<Habit> { $0.isActive == true }
         )
-        let allHabits = (try? context.fetch(habitDescriptor)) ?? []
+        let allHabits: [Habit]
+        do { allHabits = try context.fetch(habitDescriptor) }
+        catch { DebugLog.log("❌ PhoneSessionManager: fetch habits failed: \(error)"); allHabits = [] }
 
         let habitDTOs = allHabits.map { habit in
             let todayCompletions = (habit.completions ?? []).filter {
@@ -157,38 +164,44 @@ final class PhoneSessionManager: NSObject, ObservableObject {
             let descriptor = FetchDescriptor<ProjectTask>(
                 predicate: #Predicate<ProjectTask> { $0.id == id }
             )
-            if let task = try? modelContext.fetch(descriptor).first {
-                task.complete()
-                try? modelContext.save()
-                syncToWatch()
-            }
+            do {
+                if let task = try modelContext.fetch(descriptor).first {
+                    task.complete()
+                    modelContext.saveOrLog(operation: "complete task from watch")
+                    syncToWatch()
+                }
+            } catch { DebugLog.log("❌ PhoneSessionManager: completeTask fetch failed: \(error)") }
 
         case .completeHabit(let id):
             let descriptor = FetchDescriptor<Habit>(
                 predicate: #Predicate<Habit> { $0.id == id }
             )
-            if let habit = try? modelContext.fetch(descriptor).first {
-                let completion = HabitCompletion(completedAt: Date())
-                modelContext.insert(completion)
-                completion.habit = habit
-                try? modelContext.save()
-                syncToWatch()
-            }
+            do {
+                if let habit = try modelContext.fetch(descriptor).first {
+                    let completion = HabitCompletion(completedAt: Date())
+                    modelContext.insert(completion)
+                    completion.habit = habit
+                    modelContext.saveOrLog(operation: "complete habit from watch")
+                    syncToWatch()
+                }
+            } catch { DebugLog.log("❌ PhoneSessionManager: completeHabit fetch failed: \(error)") }
 
         case .undoHabit(let id):
             let descriptor = FetchDescriptor<Habit>(
                 predicate: #Predicate<Habit> { $0.id == id }
             )
-            if let habit = try? modelContext.fetch(descriptor).first {
-                let calendar = Calendar.current
-                if let todayCompletion = (habit.completions ?? []).first(where: {
-                    calendar.isDateInToday($0.completedAtValue)
-                }) {
-                    modelContext.delete(todayCompletion)
-                    try? modelContext.save()
-                    syncToWatch()
+            do {
+                if let habit = try modelContext.fetch(descriptor).first {
+                    let calendar = Calendar.current
+                    if let todayCompletion = (habit.completions ?? []).first(where: {
+                        calendar.isDateInToday($0.completedAtValue)
+                    }) {
+                        modelContext.delete(todayCompletion)
+                        modelContext.saveOrLog(operation: "undo habit from watch")
+                        syncToWatch()
+                    }
                 }
-            }
+            } catch { DebugLog.log("❌ PhoneSessionManager: undoHabit fetch failed: \(error)") }
 
         case .startFocus(let minutes, let sessionType):
             let type = FocusSessionManager.SessionType(rawValue: sessionType) ?? .focus
@@ -254,9 +267,10 @@ extension PhoneSessionManager: WCSessionDelegate {
 
         if let data = message[WatchMessageKey.action] as? Data {
             Task { @MainActor in
-                if let action = try? JSONDecoder().decode(WatchAction.self, from: data) {
+                do {
+                    let action = try JSONDecoder().decode(WatchAction.self, from: data)
                     handleAction(action)
-                }
+                } catch { DebugLog.log("❌ PhoneSessionManager: decode action failed: \(error)") }
             }
         }
     }
@@ -268,9 +282,10 @@ extension PhoneSessionManager: WCSessionDelegate {
     ) {
         if let data = userInfo[WatchMessageKey.action] as? Data {
             Task { @MainActor in
-                if let action = try? JSONDecoder().decode(WatchAction.self, from: data) {
+                do {
+                    let action = try JSONDecoder().decode(WatchAction.self, from: data)
                     handleAction(action)
-                }
+                } catch { DebugLog.log("❌ PhoneSessionManager: decode action (background) failed: \(error)") }
             }
         }
     }

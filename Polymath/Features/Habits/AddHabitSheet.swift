@@ -5,7 +5,9 @@ struct AddHabitSheet: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Query private var domains: [Domain]
-    
+
+    private static let maxNameLength = 80
+
     @State private var name = ""
     @State private var selectedDomain: Domain?
     @State private var frequency: HabitFrequency = .daily
@@ -47,7 +49,7 @@ struct AddHabitSheet: View {
                     Button("Create") {
                         createHabit()
                     }
-                    .disabled(name.isEmpty)
+                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
         }
@@ -63,6 +65,17 @@ struct AddHabitSheet: View {
                 .textInputAutocapitalization(.words)
                 .autocorrectionDisabled()
                 #endif
+                .onChange(of: name) { _, newValue in
+                    if newValue.count > Self.maxNameLength {
+                        name = String(newValue.prefix(Self.maxNameLength))
+                    }
+                }
+
+            if name.count > Self.maxNameLength - 15 {
+                Text("\(name.count)/\(Self.maxNameLength)")
+                    .font(.caption2)
+                    .foregroundStyle(name.count >= Self.maxNameLength ? AppColors.error : AppColors.textTertiary)
+            }
         }
     }
     
@@ -146,8 +159,10 @@ struct AddHabitSheet: View {
     // MARK: - Actions
     
     private func createHabit() {
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty else { return }
         let habit = Habit(
-            name: name,
+            name: trimmedName,
             icon: selectedIcon,
             frequency: frequency,
             targetCount: frequency == .weekly ? targetCount : 1,
@@ -155,7 +170,7 @@ struct AddHabitSheet: View {
         )
         modelContext.insert(habit)
         habit.domain = selectedDomain
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         dismiss()
     }
 }
@@ -301,7 +316,7 @@ struct HabitEditSheet: View {
         habit.durationMinutes = durationMinutes
         habit.domain = selectedDomain
         
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         dismiss()
     }
 }

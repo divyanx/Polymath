@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftData
-import os.signpost
 #if os(iOS)
 import UIKit
 #endif
@@ -36,20 +35,12 @@ struct TodayView: View {
     @State private var showTimelineView = false
     @State private var timeBlockManager: TimeBlockManager?
     @State private var selectedTaskItem: SelectedTaskItem?
-    @State private var isLoading = false
-    @State private var refreshTask: Task<Void, Never>?
-    
-    private let refreshLog = OSLog(subsystem: "com.polymath.app", category: "TodayRefresh")
-    
     // Filter state
     @State private var selectedContextFilter: ContextTag? = nil
     @State private var selectedPriorityFilter: Priority? = nil
     @State private var showCompletedTasks = false
     @AppStorage("todayViewFilter") private var savedFilter: String = ""
     
-    // Initialization flag
-    @State private var hasInitializedCaches = false
-
     #if os(iOS)
     private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
     private var isSmallPhone: Bool { isPhone && horizontalSizeClass == .compact }
@@ -58,28 +49,72 @@ struct TodayView: View {
     private var isSmallPhone: Bool { false }
     #endif
     
-    // MARK: - Cached Computed Data
-    // Cache expensive computations to avoid recalculating on every render
-    
-    @State private var cachedTodaysTasks: [ProjectTask] = []
-    @State private var cachedFilteredTasks: [ProjectTask] = []
-    @State private var cachedUnscheduledTasks: [ProjectTask] = []
-    @State private var cachedOverdueTasks: [ProjectTask] = []
-    @State private var cachedTodaysHabits: [Habit] = []
-    @State private var cachedWeekEventDays: Set<Int> = []  // Cache which days have events
     @State private var habitToEdit: Habit?
     @State private var habitToDelete: Habit?
-    
-    // Use cached values for display
-    private var todaysTasks: [ProjectTask] { cachedTodaysTasks }
-    private var filteredTasks: [ProjectTask] { cachedFilteredTasks }
-    private var unscheduledTasks: [ProjectTask] { cachedUnscheduledTasks }
-    private var overdueTasks: [ProjectTask] { cachedOverdueTasks }
-    private var todaysHabits: [Habit] { cachedTodaysHabits }
-    
+
+    // MARK: - Computed Data (derived directly from @Query results)
+
+    private var todaysTasks: [ProjectTask] {
+        let calendar = Calendar.current
+        return allTasks
+            .filter { task in
+                guard let scheduled = task.scheduledDate else { return false }
+                let passesCompletion = showCompletedTasks || !task.isCompleted
+                return calendar.isDate(scheduled, inSameDayAs: selectedDate) && passesCompletion
+            }
+            .sorted { ($0.scheduledStartTime ?? Date.distantFuture) < ($1.scheduledStartTime ?? Date.distantFuture) }
+    }
+
+    private var filteredTasks: [ProjectTask] {
+        todaysTasks.filter { task in
+            if let contextFilter = selectedContextFilter, task.contextTag != contextFilter { return false }
+            if let priorityFilter = selectedPriorityFilter, task.priority != priorityFilter { return false }
+            return true
+        }
+    }
+
+    private var unscheduledTasks: [ProjectTask] {
+        allTasks.filter { task in
+            guard task.scheduledDate == nil else { return false }
+            guard showCompletedTasks || !task.isCompleted else { return false }
+            if let contextFilter = selectedContextFilter, task.contextTag != contextFilter { return false }
+            if let priorityFilter = selectedPriorityFilter, task.priority != priorityFilter { return false }
+            return true
+        }
+    }
+
+    private var overdueTasks: [ProjectTask] {
+        let calendar = Calendar.current
+        let startOfSelectedDay = calendar.startOfDay(for: selectedDate)
+        return allTasks.filter { task in
+            guard let due = task.dueDate, !task.isCompleted else { return false }
+            return due < startOfSelectedDay
+        }
+    }
+
+    private var todaysHabits: [Habit] {
+        allHabits.filter { $0.isActive && shouldShowHabit($0, on: selectedDate) }
+    }
+
+    private var weekEventDays: Set<Int> {
+        let calendar = Calendar.current
+        guard let weekStart = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: selectedDate)) else { return [] }
+        var eventDays = Set<Int>()
+        for dayOffset in 0..<7 {
+            guard let date = calendar.date(byAdding: .day, value: dayOffset, to: weekStart) else { continue }
+            if allTasks.contains(where: { task in
+                guard let scheduled = task.scheduledDate else { return false }
+                return calendar.isDate(scheduled, inSameDayAs: date)
+            }) {
+                eventDays.insert(dayOffset)
+            }
+        }
+        return eventDays
+    }
+
     // All tasks to show in timeline (today's filtered + unscheduled filtered)
     private var timelineTasks: [ProjectTask] {
-        cachedFilteredTasks + cachedUnscheduledTasks
+        filteredTasks + unscheduledTasks
     }
     
     // Check if any filter is active
@@ -92,231 +127,11 @@ struct TodayView: View {
     }
     
     private var completedHabitsCount: Int {
-        cachedTodaysHabits.filter { $0.isCompletedToday }.count
-    }
-    
-    // MARK: - Recalculate Caches
-    
-    private func recalculateTaskCaches() {
-        let calendar = Calendar.current
-        let startOfSelectedDay = calendar.startOfDay(for: selectedDate)
-        
-        var todays: [ProjectTask] = []
-        var filteredToday: [ProjectTask] = []
-        var unscheduled: [ProjectTask] = []
-        var overdue: [ProjectTask] = []
-        
-        for task in allTasks {
-            let isCompleted = task.isCompleted
-            let passesCompletionFilter = showCompletedTasks || !isCompleted
-            
-            // Overdue (based on due date)
-            if let due = task.dueDate, !isCompleted, due < startOfSelectedDay {
-                overdue.append(task)
-            }
-            
-            // Scheduled today?
-            if let scheduled = task.scheduledDate, calendar.isDate(scheduled, inSameDayAs: selectedDate), passesCompletionFilter {
-                todays.append(task)
-                // Apply filters
-                var passesFilters = true
-                if let contextFilter = selectedContextFilter {
-                    passesFilters = passesFilters && task.contextTag == contextFilter
-                }
-                if let priorityFilter = selectedPriorityFilter {
-                    passesFilters = passesFilters && task.priority == priorityFilter
-                }
-                if passesFilters {
-                    filteredToday.append(task)
-                }
-            } else if task.scheduledDate == nil && passesCompletionFilter {
-                // Unscheduled backlog
-                var passesFilters = true
-                if let contextFilter = selectedContextFilter {
-                    passesFilters = passesFilters && task.contextTag == contextFilter
-                }
-                if let priorityFilter = selectedPriorityFilter {
-                    passesFilters = passesFilters && task.priority == priorityFilter
-                }
-                if passesFilters {
-                    unscheduled.append(task)
-                }
-            }
-        }
-        
-        // Sort lists once
-        todays.sort {
-            ($0.scheduledStartTime ?? Date.distantFuture) < ($1.scheduledStartTime ?? Date.distantFuture)
-        }
-        filteredToday.sort {
-            ($0.scheduledStartTime ?? Date.distantFuture) < ($1.scheduledStartTime ?? Date.distantFuture)
-        }
-        cachedTodaysTasks = todays
-        cachedFilteredTasks = filteredToday
-        cachedUnscheduledTasks = unscheduled
-        cachedOverdueTasks = overdue
-    }
-    
-    private func recalculateHabitCache() {
-        cachedTodaysHabits = allHabits.filter { $0.isActive && shouldShowHabit($0, on: selectedDate) }
-    }
-    
-    private func recalculateWeekEventCache() {
-        let calendar = Calendar.current
-        let weekStart = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: selectedDate))!
-        
-        var eventDays = Set<Int>()
-        for dayOffset in 0..<7 {
-            let date = calendar.date(byAdding: .day, value: dayOffset, to: weekStart)!
-            let hasEvent = allTasks.contains { task in
-                guard let scheduled = task.scheduledDate else { return false }
-                return calendar.isDate(scheduled, inSameDayAs: date)
-            }
-            if hasEvent {
-                eventDays.insert(dayOffset)
-            }
-        }
-        cachedWeekEventDays = eventDays
-    }
-
-    // MARK: - Cached refresh with lightweight loading state
-    private func triggerCacheRefresh(debounce: Bool = false) {
-        refreshTask?.cancel()
-        isLoading = true
-        
-        let delay: UInt64 = debounce ? 200_000_000 : 0 // nanoseconds
-        let signpostID = OSSignpostID(log: refreshLog)
-        os_signpost(.begin, log: refreshLog, name: "CacheRefresh", signpostID: signpostID)
-        refreshTask = Task { @MainActor in
-            if delay > 0 { try? await Task.sleep(nanoseconds: delay) }
-            
-            // Take lightweight snapshots for background processing (avoid cross-actor model use)
-            let taskSnapshots = allTasks.map {
-                TaskSnapshot(
-                    id: $0.id,
-                    scheduledDate: $0.scheduledDate,
-                    scheduledStartTime: $0.scheduledStartTime,
-                    dueDate: $0.dueDate,
-                    isCompleted: $0.isCompleted,
-                    contextTagRaw: $0.contextTagRaw ?? ContextTag.shallow.rawValue,
-                    priorityRaw: $0.priorityRaw ?? Priority.medium.rawValue
-                )
-            }
-            let taskById = Dictionary(uniqueKeysWithValues: allTasks.map { ($0.id, $0) })
-            let habitSnapshots = allHabits.map { HabitSnapshot(id: $0.id, isActive: $0.isActive, frequencyRaw: $0.frequencyRaw ?? HabitFrequency.daily.rawValue) }
-            let habitById = Dictionary(uniqueKeysWithValues: allHabits.map { ($0.id, $0) })
-            
-            let selectedDateSnapshot = selectedDate
-            let showCompletedSnapshot = showCompletedTasks
-            let contextFilterSnapshot = selectedContextFilter
-            let priorityFilterSnapshot = selectedPriorityFilter
-            let computeTask = Task(priority: .userInitiated) { () -> (todayIds: [UUID], filteredIds: [UUID], unscheduledIds: [UUID], overdueIds: [UUID], habitIds: [UUID], eventDays: Set<Int>) in
-                try Task.checkCancellation()
-                let calendar = Calendar.current
-                let startOfSelectedDay = calendar.startOfDay(for: selectedDateSnapshot)
-                let startTimes: [UUID: Date] = Dictionary(uniqueKeysWithValues: taskSnapshots.map { ($0.id, $0.scheduledStartTime ?? Date.distantFuture) })
-                
-                var todays: [UUID] = []
-                var filteredToday: [UUID] = []
-                var unscheduled: [UUID] = []
-                var overdue: [UUID] = []
-                
-                for task in taskSnapshots {
-                    if Task.isCancelled { break }
-                    let isCompleted = task.isCompleted
-                    let passesCompletionFilter = showCompletedSnapshot || !isCompleted
-                    
-                    if let due = task.dueDate, !isCompleted, due < startOfSelectedDay {
-                        overdue.append(task.id)
-                    }
-                    
-                    if let scheduled = task.scheduledDate, calendar.isDate(scheduled, inSameDayAs: selectedDateSnapshot), passesCompletionFilter {
-                        todays.append(task.id)
-                        var passesFilters = true
-                        if let contextFilter = contextFilterSnapshot {
-                            passesFilters = passesFilters && task.contextTagRaw == contextFilter.rawValue
-                        }
-                        if let priorityFilter = priorityFilterSnapshot {
-                            passesFilters = passesFilters && task.priorityRaw == priorityFilter.rawValue
-                        }
-                        if passesFilters {
-                            filteredToday.append(task.id)
-                        }
-                    } else if task.scheduledDate == nil && passesCompletionFilter {
-                        var passesFilters = true
-                        if let contextFilter = contextFilterSnapshot {
-                            passesFilters = passesFilters && task.contextTagRaw == contextFilter.rawValue
-                        }
-                        if let priorityFilter = priorityFilterSnapshot {
-                            passesFilters = passesFilters && task.priorityRaw == priorityFilter.rawValue
-                        }
-                        if passesFilters {
-                            unscheduled.append(task.id)
-                        }
-                    }
-                }
-                
-                if Task.isCancelled { throw CancellationError() }
-                
-                let sortedToday = todays.sorted { (startTimes[$0] ?? Date.distantFuture) < (startTimes[$1] ?? Date.distantFuture) }
-                let sortedFiltered = filteredToday.sorted { (startTimes[$0] ?? Date.distantFuture) < (startTimes[$1] ?? Date.distantFuture) }
-                
-                let habitsToday = habitSnapshots
-                    .filter { $0.isActive }
-                    .map { $0.id }
-                
-                // Week event cache
-                let weekStart = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: selectedDateSnapshot))!
-                var eventDays = Set<Int>()
-                for dayOffset in 0..<7 {
-                    let date = calendar.date(byAdding: .day, value: dayOffset, to: weekStart)!
-                    let hasEvent = taskSnapshots.contains { task in
-                        guard let scheduled = task.scheduledDate else { return false }
-                        return calendar.isDate(scheduled, inSameDayAs: date)
-                    }
-                    if hasEvent { eventDays.insert(dayOffset) }
-                }
-                
-                return (sortedToday, sortedFiltered, unscheduled, overdue, habitsToday, eventDays)
-            }
-            
-            do {
-                let result = try await computeTask.value
-                
-                // Publish results on main
-                cachedTodaysTasks = result.todayIds.compactMap { taskById[$0] }
-                cachedFilteredTasks = result.filteredIds.compactMap { taskById[$0] }
-                cachedUnscheduledTasks = result.unscheduledIds.compactMap { taskById[$0] }
-                cachedOverdueTasks = result.overdueIds.compactMap { taskById[$0] }
-                cachedTodaysHabits = result.habitIds.compactMap { habitById[$0] }
-                cachedWeekEventDays = result.eventDays
-            } catch {
-                // Cancelled; no updates
-            }
-            
-            isLoading = false
-            os_signpost(.end, log: refreshLog, name: "CacheRefresh", signpostID: signpostID)
-        }
+        todaysHabits.filter { $0.isCompletedToday }.count
     }
     
     var body: some View {
         dailyContent
-        .overlay(alignment: .center) {
-            if isLoading {
-                ProgressView("Refreshing...")
-                    .padding(AppSpacing.md)
-                    .background(
-                        RoundedRectangle(cornerRadius: AppRadius.md)
-                            .fill(Color.black.opacity(colorScheme == .dark ? 0.4 : 0.15))
-                    )
-            }
-        }
-        .onAppear {
-            if !hasInitializedCaches {
-                triggerCacheRefresh()
-                hasInitializedCaches = true
-            }
-        }
     }
     
     // MARK: - Daily Content
@@ -338,7 +153,7 @@ struct TodayView: View {
                     habitsSection
                     
                     // Overdue Tasks
-                    if !cachedOverdueTasks.isEmpty {
+                    if !overdueTasks.isEmpty {
                         overdueSection
                     }
                 }
@@ -359,8 +174,6 @@ struct TodayView: View {
                 }
             }
             .sheet(isPresented: $showAddTask, onDismiss: {
-                // Refresh caches after adding a task
-                triggerCacheRefresh(debounce: true)
                 timeBlockManager?.refreshTasks()
             }) {
                 AddScheduledTaskSheet(selectedDate: selectedDate)
@@ -379,32 +192,13 @@ struct TodayView: View {
                 Button("Delete", role: .destructive) {
                     if let habit = habitToDelete {
                         modelContext.delete(habit)
-                        try? modelContext.save()
-                        triggerCacheRefresh(debounce: true)
+                        modelContext.saveOrLog(operation: "save")
                     }
                     habitToDelete = nil
                 }
                 Button("Cancel", role: .cancel) { habitToDelete = nil }
             } message: {
                 Text("This will permanently delete the habit and its history.")
-            }
-            .onChange(of: selectedDate) { _, _ in
-                triggerCacheRefresh()
-            }
-            .onChange(of: allTasks.count) { _, _ in
-                triggerCacheRefresh(debounce: true)
-            }
-            .onChange(of: allHabits.count) { _, _ in
-                triggerCacheRefresh(debounce: true)
-            }
-            .onChange(of: selectedContextFilter) { _, _ in
-                triggerCacheRefresh(debounce: true)
-            }
-            .onChange(of: selectedPriorityFilter) { _, _ in
-                triggerCacheRefresh(debounce: true)
-            }
-            .onChange(of: showCompletedTasks) { _, _ in
-                triggerCacheRefresh(debounce: true)
             }
             .onChange(of: tourManager.currentIndex) { _, _ in
                 scrollToTourStep(using: scrollProxy)
@@ -1266,8 +1060,7 @@ struct TodayView: View {
                         TodayHabitRow(
                             habit: habit,
                             onEdit: { habitToEdit = habit },
-                            onDelete: { habitToDelete = habit },
-                            onChange: { triggerCacheRefresh(debounce: true) }
+                            onDelete: { habitToDelete = habit }
                         )
                     }
                 }
@@ -1345,9 +1138,8 @@ struct TodayView: View {
         String(TodayViewFormatters.dayFormatter.string(from: date).prefix(3)).uppercased()
     }
     
-    // Uses cached week event data instead of iterating all tasks
     private func hasEventsOn(dayOffset: Int) -> Bool {
-        cachedWeekEventDays.contains(dayOffset)
+        weekEventDays.contains(dayOffset)
     }
     
     private func shouldShowHabit(_ habit: Habit, on date: Date) -> Bool {
@@ -1374,21 +1166,6 @@ struct TodayView: View {
 }
 
 // MARK: - Schedule Task Row
-private struct TaskSnapshot {
-    let id: UUID
-    let scheduledDate: Date?
-    let scheduledStartTime: Date?
-    let dueDate: Date?
-    let isCompleted: Bool
-    let contextTagRaw: String
-    let priorityRaw: String
-}
-
-private struct HabitSnapshot {
-    let id: UUID
-    let isActive: Bool
-    let frequencyRaw: String
-}
 
 struct ScheduleTaskRow: View {
     let task: ProjectTask
@@ -1515,7 +1292,11 @@ struct ScheduleTaskRow: View {
     private func toggleComplete() {
         withAnimation(.spring(response: 0.3)) {
             let repo = TaskRepository(modelContext: modelContext)
-            try? repo.toggleCompletion(task)
+            do {
+                try repo.toggleCompletion(task)
+            } catch {
+                DebugLog.log("❌ TodayView: toggleTaskCompletion failed: \(error)")
+            }
         }
         
         // Play haptic feedback
@@ -1533,7 +1314,6 @@ struct TodayHabitRow: View {
     let habit: Habit
     var onEdit: (() -> Void)? = nil
     var onDelete: (() -> Void)? = nil
-    var onChange: (() -> Void)? = nil
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
     
@@ -1617,12 +1397,15 @@ struct TodayHabitRow: View {
         }
         
         let repository = HabitRepository(modelContext: modelContext)
-        if wasCompleted {
-            try? repository.removeCompletion(for: habit)
-        } else {
-            try? repository.logCompletion(for: habit)
+        do {
+            if wasCompleted {
+                try repository.removeCompletion(for: habit)
+            } else {
+                try repository.logCompletion(for: habit)
+            }
+        } catch {
+            DebugLog.log("❌ TodayView: toggleHabitCompletion failed: \(error)")
         }
-        onChange?()
     }
 }
 
@@ -1637,7 +1420,7 @@ struct OverdueTaskRow: View {
             Button {
                 task.isCompleted = true
                 task.completedAt = Date()
-                try? modelContext.save()
+                modelContext.saveOrLog(operation: "save")
             } label: {
                 Image(systemName: "circle")
                     .font(AppTypography.headline)
@@ -1677,6 +1460,8 @@ struct AddScheduledTaskSheet: View {
     @Query private var projects: [Project]
     @Query private var domains: [Domain]
     
+    private static let maxTitleLength = 120
+
     @State private var title = ""
     @State private var selectedProject: Project?
     @State private var selectedDomain: Domain?
@@ -1691,7 +1476,7 @@ struct AddScheduledTaskSheet: View {
     @State private var recurrence: TaskRecurrence = .none
     @State private var targetCount = 1
     @FocusState private var isTitleFocused: Bool
-    
+
     private var availableProjects: [Project] {
         if let domain = selectedDomain {
             return projects.filter { $0.domain?.id == domain.id }
@@ -1705,7 +1490,18 @@ struct AddScheduledTaskSheet: View {
                 Section("Task") {
                     TextField("What needs to be done?", text: $title)
                         .focused($isTitleFocused)
-                    
+                        .onChange(of: title) { _, newValue in
+                            if newValue.count > Self.maxTitleLength {
+                                title = String(newValue.prefix(Self.maxTitleLength))
+                            }
+                        }
+
+                    if title.count > Self.maxTitleLength - 20 {
+                        Text("\(title.count)/\(Self.maxTitleLength)")
+                            .font(.caption2)
+                            .foregroundStyle(title.count >= Self.maxTitleLength ? AppColors.error : AppColors.textTertiary)
+                    }
+
                     if lockAssignments {
                         if let domain = selectedDomain {
                             Label(domain.name, systemImage: "folder")
@@ -1806,7 +1602,7 @@ struct AddScheduledTaskSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add") { addTask() }
-                        .disabled(title.isEmpty)
+                        .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
             .onAppear {
@@ -1849,7 +1645,9 @@ struct AddScheduledTaskSheet: View {
     }
     
     private func addTask() {
-        let task = ProjectTask(title: title, priority: priority)
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedTitle.isEmpty else { return }
+        let task = ProjectTask(title: trimmedTitle, priority: priority)
         task.scheduledDate = selectedDate
         if hasTime {
             task.scheduledStartTime = startTime
@@ -1868,7 +1666,7 @@ struct AddScheduledTaskSheet: View {
         } else {
             task.domain = selectedDomain
         }
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         dismiss()
     }
 
