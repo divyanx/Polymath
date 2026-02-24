@@ -36,9 +36,13 @@ struct PolymathApp: App {
     // CloudKit on for release (iCloud-only sync). Keep debug off to avoid simulator lag:
     // Target → Signing & Capabilities → + iCloud → Check CloudKit → Add Container
     private static let enableCloudKitSync: Bool = {
-        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
-            return false
-        }
+        // Disable CloudKit in all test environments.
+        if Bundle.allBundles.contains(where: { $0.bundleURL.pathExtension == "xctest" }) { return false }
+        let env = ProcessInfo.processInfo.environment
+        let isTest = env["XCTestConfigurationFilePath"] != nil
+            || env["XCTestBundlePath"] != nil
+            || env["XCTestSessionIdentifier"] != nil
+        if isTest { return false }
         #if targetEnvironment(simulator)
         return false
         #else

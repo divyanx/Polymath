@@ -126,11 +126,13 @@ func makeTestHabit(
 // MARK: - Date Helpers for Tests
 
 func daysAgo(_ days: Int, from reference: Date = Date()) -> Date {
-    Calendar.current.date(byAdding: .day, value: -days, to: Calendar.current.startOfDay(for: reference))!
+    Calendar.current.date(byAdding: .day, value: -days, to: Calendar.current.startOfDay(for: reference))
+        ?? Calendar.current.startOfDay(for: reference)
 }
 
 func weeksAgo(_ weeks: Int, from reference: Date = Date()) -> Date {
-    Calendar.current.date(byAdding: .weekOfYear, value: -weeks, to: Calendar.current.startOfDay(for: reference))!
+    Calendar.current.date(byAdding: .weekOfYear, value: -weeks, to: Calendar.current.startOfDay(for: reference))
+        ?? Calendar.current.startOfDay(for: reference)
 }
 
 // MARK: - Notification Helpers

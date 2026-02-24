@@ -24,11 +24,12 @@ final class TaskRepository {
         let startOfDay = calendar.startOfDay(for: Date())
         let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay)!
         
+        let distantPast = Date.distantPast
+        let distantFuture = Date.distantFuture
         let descriptor = FetchDescriptor<ProjectTask>(
             predicate: #Predicate { task in
-                task.scheduledDate != nil &&
-                task.scheduledDate! >= startOfDay &&
-                task.scheduledDate! < endOfDay
+                (task.scheduledDate ?? distantPast) >= startOfDay &&
+                (task.scheduledDate ?? distantFuture) < endOfDay
             },
             sortBy: [SortDescriptor(\.scheduledStartTime)]
         )

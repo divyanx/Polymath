@@ -142,6 +142,7 @@ struct ProjectDetailView: View {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(project.status.rawValue)
+                        .lineLimit(1)
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(accentColor)
                         .padding(.horizontal, 10)
@@ -177,10 +178,11 @@ struct ProjectDetailView: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity)
         .padding()
         .elevatedCard(cornerRadius: AppRadius.lg, accent: accentColor)
     }
-    
+
     private var tasksSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             HStack {
@@ -314,6 +316,8 @@ struct ProjectDetailView: View {
         HStack(spacing: 6) {
             Image(systemName: icon)
             Text(text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
         }
         .font(AppTypography.caption2)
         .padding(.horizontal, 10)

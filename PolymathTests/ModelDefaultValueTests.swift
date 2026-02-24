@@ -2,6 +2,7 @@ import Foundation
 import Testing
 @testable import Polymath
 
+@Suite(.serialized)
 struct ModelDefaultValueTests {
     @Test func habitNumericDefaults() {
         let habit = Habit(name: "Test")

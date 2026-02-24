@@ -105,6 +105,7 @@ struct DashboardStatusBadge: View {
 
     var body: some View {
         Text(status.rawValue.capitalized)
+            .lineLimit(1)
             .font(.system(size: 9, weight: .medium))
             .foregroundStyle(dashboardStatusColor(status))
             .padding(.horizontal, 6)

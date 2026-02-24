@@ -2,6 +2,7 @@ import SwiftData
 import Testing
 @testable import Polymath
 
+@Suite(.serialized)
 struct ModelContainerFactoryTests {
     private enum TestError: Error {
         case forced

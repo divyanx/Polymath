@@ -130,22 +130,22 @@ enum WidgetDataStore {
     private static func update(modelContext: ModelContext) {
         let calendar = Calendar.current
         let startOfDay = calendar.startOfDay(for: Date())
-        let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay)!
-        
+        guard let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay) else { return }
+        let distantPast = Date.distantPast
+        let distantFuture = Date.distantFuture
+
         let dueTodayDescriptor = FetchDescriptor<ProjectTask>(
             predicate: #Predicate { task in
                 task.isCompleted == false &&
-                task.dueDate != nil &&
-                task.dueDate! >= startOfDay &&
-                task.dueDate! < endOfDay
+                (task.dueDate ?? distantPast) >= startOfDay &&
+                (task.dueDate ?? distantFuture) < endOfDay
             }
         )
-        
+
         let overdueDescriptor = FetchDescriptor<ProjectTask>(
             predicate: #Predicate { task in
                 task.isCompleted == false &&
-                task.dueDate != nil &&
-                task.dueDate! < startOfDay
+                (task.dueDate ?? distantFuture) < startOfDay
             }
         )
         

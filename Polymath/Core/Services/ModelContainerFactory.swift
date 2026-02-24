@@ -127,25 +127,51 @@ struct ModelContainerFactory {
 
     @MainActor
     private static func makeInMemory(schema: Schema) -> ModelContainer {
-        let config = ModelConfiguration(
-            schema: schema,
-            isStoredInMemoryOnly: true,
-            allowsSave: true,
-            groupContainer: storeAppGroupContainer,
-            cloudKitDatabase: .none
-        )
-        do {
-            return try ModelContainer(for: schema, configurations: [config])
-        } catch {
-            // In-memory container failure is unrecoverable – model schema is broken.
-            fatalError("Failed to create in-memory ModelContainer: \(error)")
+        // Try with app group first (production/device path).
+        // Fall back to a plain in-memory config when the app group is unavailable
+        // (test environments, simulators without entitlements).
+        // Use explicit names so the app's in-memory store never shares the
+        // same SQLite instance as the test containers (which default to "").
+        // Sharing stores causes swift_weakLoadStrong crashes in test contexts.
+        let configs: [ModelConfiguration] = [
+            ModelConfiguration(
+                "PolymathApp",
+                schema: schema,
+                isStoredInMemoryOnly: true,
+                allowsSave: true,
+                groupContainer: storeAppGroupContainer,
+                cloudKitDatabase: .none
+            ),
+            ModelConfiguration(
+                "PolymathApp",
+                schema: schema,
+                isStoredInMemoryOnly: true,
+                allowsSave: true,
+                cloudKitDatabase: .none
+            )
+        ]
+        for config in configs {
+            if let container = try? ModelContainer(for: schema, configurations: [config]) {
+                return container
+            }
         }
+        fatalError("Failed to create in-memory ModelContainer: model schema is broken")
     }
 
     // MARK: - Store file helpers
 
     private static var isRunningTests: Bool {
-        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        // Bundle check: the .xctest bundle is loaded into the host process
+        // for both XCTest and Swift Testing, regardless of which env vars
+        // the runner sets. Works reliably after dyld loads the test bundle.
+        if Bundle.allBundles.contains(where: { $0.bundleURL.pathExtension == "xctest" }) {
+            return true
+        }
+        // Env-var fallback for early-lifecycle or simulator edge cases.
+        let env = ProcessInfo.processInfo.environment
+        return env["XCTestConfigurationFilePath"] != nil
+            || env["XCTestBundlePath"] != nil
+            || env["XCTestSessionIdentifier"] != nil
     }
 
     private static var storeAppGroupContainer: ModelConfiguration.GroupContainer {

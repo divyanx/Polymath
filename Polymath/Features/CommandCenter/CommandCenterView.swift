@@ -69,7 +69,8 @@ struct CommandCenterView: View {
                             }
                             .padding(.top, 8)
                             .padding(.bottom, 12)
-                            .frame(maxWidth: maxContentWidth)
+                            .padding(.horizontal, horizontalPadding)
+                            .frame(maxWidth: maxContentWidth + horizontalPadding * 2)
                             .frame(maxWidth: .infinity, alignment: .center)
                         }
                         .onAppear {
@@ -564,7 +565,7 @@ struct CommandCenterView: View {
         }
         .padding(.vertical, 10)
         .padding(.horizontal, 14)
-        .frame(minWidth: 110, maxWidth: expandWidth ? .infinity : nil)
+        .frame(minWidth: expandWidth ? 0 : 110, maxWidth: expandWidth ? .infinity : nil)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
                 .fill(colorScheme == .dark
