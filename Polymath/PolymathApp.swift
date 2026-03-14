@@ -1,8 +1,10 @@
 import SwiftUI
 import SwiftData
+import CoreData
+import Combine
+import UserNotifications
 #if os(iOS)
 import UIKit
-import UserNotifications
 #elseif os(macOS)
 import AppKit
 #endif
@@ -15,9 +17,7 @@ struct PolymathApp: App {
     @StateObject private var tourManager = AppTourManager()
     let modelContainer: ModelContainer
     let containerInitWarning: String?
-    #if os(iOS)
     private let notificationDelegate = AppNotificationDelegate()
-    #endif
     
     // Set to true for development with sample data
     private static let useDevelopmentData = false
@@ -56,9 +56,7 @@ struct PolymathApp: App {
     
     @MainActor
     init() {
-        #if os(iOS)
         UNUserNotificationCenter.current().delegate = notificationDelegate
-        #endif
         let schema = Schema([
             Vision.self,
             Domain.self,
@@ -244,6 +242,18 @@ struct ThemedRootView: View {
             .onChange(of: appTheme) { _, _ in
                 applyAppearanceOverride()
             }
+            #if os(iOS)
+            .onReceive(
+                NotificationCenter.default.publisher(
+                    for: NSManagedObjectContext.didSaveObjectsNotification
+                )
+                .debounce(for: .seconds(1.5), scheduler: RunLoop.main)
+            ) { _ in
+                // Task{} yields to the current UI frame before executing,
+                // so the sync never blocks an in-flight layout/render pass.
+                Task { PhoneSessionManager.shared.syncToWatch() }
+            }
+            #endif
             .alert("Storage Recovery Mode", isPresented: $showContainerWarning) {
                 Button("OK", role: .cancel) { }
             } message: {

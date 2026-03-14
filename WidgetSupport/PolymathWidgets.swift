@@ -394,6 +394,12 @@ private struct FocusEntry: TimelineEntry {
 
     var sessionProgress: Double {
         guard state.totalSeconds > 0 else { return 0 }
+        // When running with an endDate, compute live progress from wall clock
+        if let endDate = state.endDate, !state.isPaused {
+            let remaining = max(0, endDate.timeIntervalSince(date))
+            let elapsed = Double(state.totalSeconds) - remaining
+            return min(1, max(0, elapsed / Double(state.totalSeconds)))
+        }
         let elapsed = state.totalSeconds - state.remainingSeconds
         return min(1, Double(elapsed) / Double(state.totalSeconds))
     }
@@ -422,10 +428,34 @@ private struct FocusProvider: TimelineProvider {
     }
     func getTimeline(in context: Context, completion: @escaping (Timeline<FocusEntry>) -> Void) {
         let state = WidgetDataStore.loadFocusState()
-        let entry = FocusEntry(date: Date(), state: state)
-        let interval: TimeInterval = state.isActive ? 60 : 900
-        let next = Date().addingTimeInterval(interval)
-        completion(Timeline(entries: [entry], policy: .after(next)))
+
+        // When a session is actively running, generate per-minute entries so the progress
+        // ring stays accurate. Text(endDate, style: .timer) handles the second-level countdown.
+        if state.isActive, !state.isPaused, let endDate = state.endDate, endDate > Date() {
+            var entries: [FocusEntry] = []
+            var cursor = Date()
+            while cursor < endDate {
+                var s = state
+                s.remainingSeconds = max(0, Int(endDate.timeIntervalSince(cursor)))
+                entries.append(FocusEntry(date: cursor, state: s))
+                cursor = cursor.addingTimeInterval(60)
+            }
+            // Final entry at session end
+            var finalState = state
+            finalState.remainingSeconds = 0
+            finalState.endDate = nil
+            entries.append(FocusEntry(date: endDate, state: finalState))
+            completion(Timeline(entries: entries, policy: .atEnd))
+        } else {
+            // If endDate is stale (session ended without app clearing state), treat as finished
+            var displayState = state
+            if let endDate = state.endDate, endDate <= Date() {
+                displayState = .empty
+            }
+            let entry = FocusEntry(date: Date(), state: displayState)
+            let next = Date().addingTimeInterval(displayState.isActive ? 60 : 900)
+            completion(Timeline(entries: [entry], policy: .after(next)))
+        }
     }
 }
 
@@ -433,7 +463,8 @@ private struct FocusWidgetView: View {
     var entry: FocusEntry
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(spacing: 0) {
+            // Header
             HStack(spacing: 4) {
                 Image(systemName: entry.state.isActive ? "timer" : "brain.head.profile")
                     .font(.caption2)
@@ -455,33 +486,42 @@ private struct FocusWidgetView: View {
             Spacer()
 
             if entry.state.isActive {
-                VStack(alignment: .leading, spacing: 6) {
-                    ZStack {
-                        Circle()
-                            .stroke(Color.polymathAccent.opacity(0.18), lineWidth: 6)
-                            .frame(width: 54, height: 54)
-                        Circle()
-                            .trim(from: 0, to: entry.sessionProgress)
-                            .stroke(Color.polymathAccent,
-                                    style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                            .frame(width: 54, height: 54)
-                            .rotationEffect(.degrees(-90))
-                        Image(systemName: entry.state.isPaused ? "pause.fill" : "timer")
-                            .font(.system(size: 14))
-                            .foregroundStyle(Color.polymathAccent)
-                    }
-                    Text(entry.remainingText)
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(.primary)
-                    if let title = entry.state.taskTitle {
-                        Text(title)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
+                // Ring with time inside, centered
+                let ringColor = entry.state.isPaused ? Color.orange : Color.polymathAccent
+                ZStack {
+                    Circle()
+                        .stroke(ringColor.opacity(0.18), lineWidth: 8)
+                        .frame(width: 80, height: 80)
+                    Circle()
+                        .trim(from: 0, to: entry.sessionProgress)
+                        .stroke(ringColor, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                        .frame(width: 80, height: 80)
+                        .rotationEffect(.degrees(-90))
+                    VStack(spacing: 1) {
+                        if let endDate = entry.state.endDate, !entry.state.isPaused, endDate > entry.date {
+                            Text(endDate, style: .timer)
+                                .font(.system(size: 15, weight: .bold))
+                                .foregroundStyle(.primary)
+                                .monospacedDigit()
+                        } else {
+                            Text(entry.remainingText)
+                                .font(.system(size: 15, weight: .bold))
+                                .foregroundStyle(.primary)
+                                .monospacedDigit()
+                        }
                     }
                 }
+
+                if let title = entry.state.taskTitle {
+                    Text(title)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 6)
+                }
             } else {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(spacing: 2) {
                     HStack(alignment: .firstTextBaseline, spacing: 3) {
                         Text("\(entry.state.focusedMinutes)")
                             .font(.system(size: 38, weight: .bold))
@@ -502,11 +542,14 @@ private struct FocusWidgetView: View {
                                 .font(.caption2.weight(.medium))
                                 .foregroundStyle(.secondary)
                         }
+                        .padding(.top, 2)
                     }
                 }
             }
+
+            Spacer()
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .containerBackground(for: .widget) {
             PolymathGlassBackground(
                 accentOpacity: entry.state.isActive ? 0.20 : 0.11,
@@ -528,6 +571,355 @@ struct FocusWidget: Widget {
     }
 }
 
+// MARK: - Focus Live Activity Widget
+
+#if canImport(ActivityKit) && os(iOS) && !targetEnvironment(macCatalyst)
+import ActivityKit
+
+@available(iOS 16.2, *)
+struct FocusLiveActivityWidget: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: FocusLiveActivityAttributes.self) { context in
+            FocusLockScreenView(context: context)
+        } dynamicIsland: { context in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    FocusDIExpandedLeading(context: context)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    FocusDIExpandedTrailing(context: context)
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    FocusDIExpandedBottom(context: context)
+                }
+            } compactLeading: {
+                Image(systemName: "brain.head.profile")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Color.polymathAccent)
+            } compactTrailing: {
+                FocusDICompactTrailing(context: context)
+            } minimal: {
+                Image(systemName: "timer")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Color.polymathAccent)
+            }
+        }
+    }
+}
+
+// MARK: Lock Screen Banner
+
+@available(iOS 16.2, *)
+private struct FocusLockScreenView: View {
+    let context: ActivityViewContext<FocusLiveActivityAttributes>
+
+    private var state: FocusLiveActivityAttributes.ContentState { context.state }
+    private var isRunning: Bool { state.phase == .running }
+
+    private var progress: Double {
+        guard state.totalSeconds > 0 else { return 0 }
+        let elapsed = state.totalSeconds - max(0, state.remainingSeconds)
+        return min(1, max(0, Double(elapsed) / Double(state.totalSeconds)))
+    }
+
+    private var remainingText: String {
+        let s = max(0, state.remainingSeconds)
+        return String(format: "%d:%02d", s / 60, s % 60)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            // Header row
+            HStack {
+                Label {
+                    Text(state.sessionName)
+                        .font(.headline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                } icon: {
+                    Image(systemName: "brain.head.profile")
+                        .foregroundStyle(Color.polymathAccent)
+                }
+
+                Spacer()
+
+                // Live timer or paused badge
+                if isRunning {
+                    Text(state.endDate, style: .timer)
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(Color.polymathAccent)
+                        .monospacedDigit()
+                } else if state.phase == .paused {
+                    HStack(spacing: 4) {
+                        Image(systemName: "pause.fill")
+                            .font(.caption2)
+                        Text(remainingText)
+                            .font(.headline.weight(.bold))
+                            .monospacedDigit()
+                    }
+                    .foregroundStyle(.orange)
+                } else {
+                    Text("Done")
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(Color.polymathGreen)
+                }
+            }
+
+            // Task title (if present)
+            if let taskTitle = state.taskTitle, taskTitle.isEmpty == false {
+                Text(taskTitle)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+
+            // Progress bar
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(Color.polymathAccent.opacity(0.18))
+                        .frame(height: 5)
+                    Capsule()
+                        .fill(isRunning ? Color.polymathAccent : (state.phase == .paused ? Color.orange : Color.polymathGreen))
+                        .frame(width: geo.size.width * progress, height: 5)
+                }
+            }
+            .frame(height: 5)
+
+            // Action buttons (iOS 17+)
+            if #available(iOS 17.0, *), state.phase != .ended {
+                FocusLockScreenButtons(context: context, state: state)
+            }
+        }
+        .padding(16)
+        .background {
+            PolymathGlassBackground(
+                accentOpacity: isRunning ? 0.18 : 0.10,
+                secondaryOpacity: 0.06
+            )
+        }
+    }
+}
+
+// MARK: Lock Screen Action Buttons (iOS 17+)
+
+@available(iOS 17.0, *)
+private struct FocusLockScreenButtons: View {
+    let context: ActivityViewContext<FocusLiveActivityAttributes>
+    let state: FocusLiveActivityAttributes.ContentState
+
+    var body: some View {
+        let actID = context.activityID
+        HStack(spacing: 12) {
+            if state.phase == .running {
+                Button(intent: FocusPauseIntent(activityID: actID)) {
+                    Label("Pause", systemImage: "pause.fill")
+                        .font(.caption.weight(.semibold))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.orange)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(.orange.opacity(0.15), in: Capsule())
+            } else {
+                Button(intent: FocusResumeIntent(activityID: actID)) {
+                    Label("Resume", systemImage: "play.fill")
+                        .font(.caption.weight(.semibold))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.polymathAccent)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Color.polymathAccent.opacity(0.15), in: Capsule())
+            }
+
+            Spacer()
+
+            if state.isCancellable {
+                Button(intent: FocusEndIntent(activityID: actID)) {
+                    Label("End", systemImage: "xmark.circle.fill")
+                        .font(.caption.weight(.semibold))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(.secondary.opacity(0.12), in: Capsule())
+            }
+        }
+    }
+}
+
+// MARK: Dynamic Island — Expanded Regions
+
+@available(iOS 16.2, *)
+private struct FocusDIExpandedLeading: View {
+    let context: ActivityViewContext<FocusLiveActivityAttributes>
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Label {
+                Text(context.state.sessionName)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+            } icon: {
+                Image(systemName: "brain.head.profile")
+                    .font(.caption2)
+                    .foregroundStyle(Color.polymathAccent)
+            }
+
+            if let task = context.state.taskTitle, task.isEmpty == false {
+                Text(task)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+
+            if context.state.phase == .paused {
+                Text("Paused")
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(.orange)
+            }
+        }
+        .padding(.leading, 4)
+    }
+}
+
+@available(iOS 16.2, *)
+private struct FocusDIExpandedTrailing: View {
+    let context: ActivityViewContext<FocusLiveActivityAttributes>
+
+    private var state: FocusLiveActivityAttributes.ContentState { context.state }
+
+    private var progress: Double {
+        guard state.totalSeconds > 0 else { return 0 }
+        let elapsed = state.totalSeconds - max(0, state.remainingSeconds)
+        return min(1, max(0, Double(elapsed) / Double(state.totalSeconds)))
+    }
+
+    private var remainingText: String {
+        let s = max(0, state.remainingSeconds)
+        return String(format: "%d:%02d", s / 60, s % 60)
+    }
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .stroke(Color.polymathAccent.opacity(0.18), lineWidth: 4)
+                .frame(width: 44, height: 44)
+            Circle()
+                .trim(from: 0, to: progress)
+                .stroke(
+                    state.phase == .paused ? Color.orange : Color.polymathAccent,
+                    style: StrokeStyle(lineWidth: 4, lineCap: .round)
+                )
+                .frame(width: 44, height: 44)
+                .rotationEffect(.degrees(-90))
+
+            if state.phase == .running {
+                Text(state.endDate, style: .timer)
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(.primary)
+                    .monospacedDigit()
+            } else {
+                Text(remainingText)
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(state.phase == .paused ? .orange : Color.polymathGreen)
+                    .monospacedDigit()
+            }
+        }
+        .padding(.trailing, 4)
+    }
+}
+
+@available(iOS 16.2, *)
+private struct FocusDIExpandedBottom: View {
+    let context: ActivityViewContext<FocusLiveActivityAttributes>
+
+    var body: some View {
+        if #available(iOS 17.0, *), context.state.phase != .ended {
+            FocusDIButtons(context: context)
+                .padding(.horizontal, 4)
+        } else {
+            EmptyView()
+        }
+    }
+}
+
+@available(iOS 17.0, *)
+private struct FocusDIButtons: View {
+    let context: ActivityViewContext<FocusLiveActivityAttributes>
+
+    var body: some View {
+        let actID = context.activityID
+        HStack(spacing: 10) {
+            if context.state.phase == .running {
+                Button(intent: FocusPauseIntent(activityID: actID)) {
+                    Label("Pause", systemImage: "pause.fill")
+                        .font(.caption2.weight(.semibold))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.orange)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(.orange.opacity(0.15), in: Capsule())
+            } else {
+                Button(intent: FocusResumeIntent(activityID: actID)) {
+                    Label("Resume", systemImage: "play.fill")
+                        .font(.caption2.weight(.semibold))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.polymathAccent)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(Color.polymathAccent.opacity(0.15), in: Capsule())
+            }
+
+            Spacer()
+
+            if context.state.isCancellable {
+                Button(intent: FocusEndIntent(activityID: actID)) {
+                    Label("End", systemImage: "xmark")
+                        .font(.caption2.weight(.semibold))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(.secondary.opacity(0.12), in: Capsule())
+            }
+        }
+    }
+}
+
+// MARK: Dynamic Island — Compact Trailing
+
+@available(iOS 16.2, *)
+private struct FocusDICompactTrailing: View {
+    let context: ActivityViewContext<FocusLiveActivityAttributes>
+
+    private var remainingText: String {
+        let s = max(0, context.state.remainingSeconds)
+        return String(format: "%d:%02d", s / 60, s % 60)
+    }
+
+    var body: some View {
+        if context.state.phase == .running {
+            Text(context.state.endDate, style: .timer)
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(Color.polymathAccent)
+                .monospacedDigit()
+        } else {
+            Text(remainingText)
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(context.state.phase == .paused ? .orange : Color.polymathGreen)
+                .monospacedDigit()
+        }
+    }
+}
+#endif
+
 // MARK: - Widget Bundle
 
 @main
@@ -536,5 +928,8 @@ struct PolymathWidgetBundle: WidgetBundle {
         SummaryWidget()
         NextTaskWidget()
         FocusWidget()
+        #if canImport(ActivityKit) && os(iOS) && !targetEnvironment(macCatalyst)
+        FocusLiveActivityWidget()
+        #endif
     }
 }

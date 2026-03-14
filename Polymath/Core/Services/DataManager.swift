@@ -627,6 +627,10 @@ struct DataSettingsView: View {
                 Task {
                     do {
                         try await dataManager.clearLocalData()
+                        // Reset onboarding + tour state so the app restarts from scratch
+                        UserDefaults.standard.set(false, forKey: AppSettingKeys.hasLaunchedBefore)
+                        UserDefaults.standard.set(false, forKey: AppSettingKeys.hasCompletedOnboarding)
+                        UserDefaults.standard.set(false, forKey: AppTourManager.completedKey)
                     } catch {
                         DebugLog.log("❌ DataSettingsView: clearLocalData failed: \(error)")
                     }

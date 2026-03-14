@@ -48,7 +48,12 @@ final class SoundManager {
         // Level up
         case levelUp = "level_up"
         case xpGain = "xp_gain"
-        
+
+        // Onboarding (cinematic)
+        case onboardingStep = "onboarding_step"
+        case onboardingSelect = "onboarding_select"
+        case onboardingComplete = "onboarding_complete"
+
         // Get system sound ID for fallback
         var systemSoundID: SystemSoundID {
             switch self {
@@ -56,7 +61,7 @@ final class SoundManager {
                 return 1057 // Tweet sent
             case .taskDelete:
                 return 1155 // Key press delete
-            case .habitStreak, .levelUp:
+            case .habitStreak, .levelUp, .onboardingComplete:
                 return 1025 // New mail
             case .timerStart:
                 return 1113 // Begin recording
@@ -64,11 +69,11 @@ final class SoundManager {
                 return 1104 // Tock
             case .timerComplete:
                 return 1007 // SMS received
-            case .buttonTap, .pop:
+            case .buttonTap, .pop, .onboardingSelect:
                 return 1104 // Tock
             case .toggle:
                 return 1105 // Tick
-            case .whoosh:
+            case .whoosh, .onboardingStep:
                 return 1001 // Mail sent
             case .warning:
                 return 1006 // SMS alert
@@ -175,14 +180,18 @@ final class SoundManager {
                 return (600, 0.05, .sine) // Quick pop
             case .toggle:
                 return (500, 0.08, .sine) // Toggle
-            case .whoosh:
-                return (200, 0.15, .noise) // Whoosh
+            case .whoosh, .onboardingStep:
+                return (200, 0.15, .noise) // Whoosh / step transition
             case .warning:
                 return (392, 0.2, .sine) // G4 - warning
             case .error:
                 return (262, 0.25, .sine) // C4 - error
             case .xpGain:
                 return (698, 0.1, .sine) // F5 - XP
+            case .onboardingSelect:
+                return (880, 0.08, .sine) // A5 - soft chime
+            case .onboardingComplete:
+                return (1047, 0.3, .sine) // C6 - celebration fanfare
             }
         }()
         

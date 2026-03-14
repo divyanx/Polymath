@@ -123,6 +123,9 @@ final class PhoneSessionManager: NSObject, ObservableObject {
 
         // Focus state
         let focusManager = FocusSessionManager.shared
+        let elapsedMinutes = focusManager.isActive
+            ? max(0, (focusManager.sessionTotalSeconds - focusManager.remainingSeconds) / 60)
+            : 0
         let focusDTO = WatchFocusStateDTO(
             isActive: focusManager.isActive,
             isPaused: focusManager.isPaused,
@@ -130,7 +133,8 @@ final class PhoneSessionManager: NSObject, ObservableObject {
             totalSeconds: focusManager.sessionTotalSeconds,
             sessionTypeRaw: focusManager.sessionType.rawValue,
             taskTitle: focusManager.activeTaskTitle,
-            completedSessions: focusManager.completedSessions
+            completedSessions: focusManager.completedSessions,
+            focusedMinutesToday: elapsedMinutes
         )
 
         return WatchSyncPayload(

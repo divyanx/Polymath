@@ -100,6 +100,9 @@ struct ActiveStackPickerSheet: View {
                 }
             }
         }
+        #if os(macOS)
+        .frame(minWidth: 480, minHeight: 540)
+        #endif
     }
 }
 

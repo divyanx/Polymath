@@ -50,8 +50,10 @@ struct FocusWidgetState: Codable {
     var isPaused: Bool
     var remainingSeconds: Int
     var totalSeconds: Int
+    /// Absolute date when the session ends. Present when active and running; nil when paused or inactive.
+    var endDate: Date?
     var lastUpdated: Date
-    
+
     static let empty = FocusWidgetState(
         taskTitle: nil,
         expectedMinutes: nil,
@@ -60,6 +62,7 @@ struct FocusWidgetState: Codable {
         isPaused: false,
         remainingSeconds: 0,
         totalSeconds: 0,
+        endDate: nil,
         lastUpdated: Date.distantPast
     )
 }

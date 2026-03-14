@@ -409,6 +409,8 @@ final class FocusSessionManager: ObservableObject {
 
     private func syncFocusWidgetState(isPaused: Bool) {
         let isFocusSession = isActive && sessionType == .focus
+        // Only surface endDate when actively running so Text(.timer) counts down correctly
+        let widgetEndDate: Date? = (isActive && !isPaused) ? sessionEndDate : nil
         let state = FocusWidgetState(
             taskTitle: isFocusSession ? activeTaskTitle : nil,
             expectedMinutes: isFocusSession ? activeTaskExpectedMinutes : nil,
@@ -417,6 +419,7 @@ final class FocusSessionManager: ObservableObject {
             isPaused: isPaused,
             remainingSeconds: remainingSeconds,
             totalSeconds: sessionTotalSeconds,
+            endDate: widgetEndDate,
             lastUpdated: Date()
         )
         WidgetDataStore.saveFocusState(state)
@@ -472,6 +475,10 @@ final class FocusSessionManager: ObservableObject {
         remainingSeconds = remaining
         if remaining == 0 {
             completeSession()
+        } else {
+            // The system may have pruned the pending notification while the app was
+            // backgrounded. Re-schedule it so the "session done" banner still fires.
+            scheduleSessionNotifications()
         }
     }
     

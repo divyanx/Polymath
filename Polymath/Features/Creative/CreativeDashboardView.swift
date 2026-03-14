@@ -132,54 +132,49 @@ struct CreativeDashboardView: View {
                 .font(AppTypography.headline)
                 .foregroundStyle(AppColors.textPrimary)
             
-            // Phase cards in a horizontal scroll
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: AppSpacing.sm) {
-                    ForEach(CreativeWorkPhase.allCases.filter { $0 != .published }, id: \.self) { phase in
-                        let count = worksByPhase[phase]?.count ?? 0
-                        
-                        VStack(spacing: 6) {
-                            ZStack {
-                                Circle()
-                                    .fill(AppColors.creativeAccent.opacity(count > 0 ? (colorScheme == .dark ? 0.2 : 0.15) : (colorScheme == .dark ? 0.08 : 0.06)))
-                                    .frame(width: 44, height: 44)
-                                
-                                Image(systemName: phase.icon)
-                                    .font(AppTypography.headline)
-                                    .foregroundStyle(count > 0 ? AppColors.creativeAccent : AppColors.textTertiary)
-                            }
-                            
-                            Text("\(count)")
-                                .font(AppTypography.callout).fontWeight(.bold)
-                                .foregroundStyle(count > 0 ? AppColors.textPrimary : AppColors.textTertiary)
-                            
-                            Text(phase.rawValue)
-                                .font(AppTypography.footnote)
-                                .foregroundStyle(AppColors.textSecondary)
-                                .lineLimit(1)
+            // Phase cards — full-width even distribution
+            HStack(spacing: 0) {
+                ForEach(CreativeWorkPhase.allCases.filter { $0 != .published }, id: \.self) { phase in
+                    let count = worksByPhase[phase]?.count ?? 0
+                    let isSelected = filterPhase == phase
+
+                    VStack(spacing: 6) {
+                        ZStack {
+                            Circle()
+                                .fill(AppColors.creativeAccent.opacity(count > 0 ? (colorScheme == .dark ? 0.2 : 0.15) : (colorScheme == .dark ? 0.08 : 0.06)))
+                                .frame(width: 44, height: 44)
+
+                            Image(systemName: phase.icon)
+                                .font(AppTypography.headline)
+                                .foregroundStyle(count > 0 ? AppColors.creativeAccent : AppColors.textTertiary)
                         }
-                        .frame(width: 80)
-                        .padding(.vertical, AppSpacing.xs)
-                        .background(
-                            RoundedRectangle(cornerRadius: AppRadius.sm)
-                                .fill(filterPhase == phase ? AppColors.creativeAccent.opacity(colorScheme == .dark ? 0.15 : 0.1) : Color.clear)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: AppRadius.sm)
-                                .stroke(filterPhase == phase ? AppColors.creativeAccent.opacity(0.3) : Color.clear, lineWidth: 1)
-                        )
-                        .onTapGesture {
-                            withAnimation(.spring()) {
-                                if filterPhase == phase {
-                                    filterPhase = nil
-                                } else {
-                                    filterPhase = phase
-                                }
-                            }
+
+                        Text("\(count)")
+                            .font(AppTypography.callout).fontWeight(.bold)
+                            .foregroundStyle(count > 0 ? AppColors.textPrimary : AppColors.textTertiary)
+
+                        Text(phase.rawValue)
+                            .font(AppTypography.footnote)
+                            .foregroundStyle(AppColors.textSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, AppSpacing.xs)
+                    .background(
+                        RoundedRectangle(cornerRadius: AppRadius.sm)
+                            .fill(isSelected ? AppColors.creativeAccent.opacity(colorScheme == .dark ? 0.15 : 0.1) : Color.clear)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AppRadius.sm)
+                            .stroke(isSelected ? AppColors.creativeAccent.opacity(0.3) : Color.clear, lineWidth: 1)
+                    )
+                    .onTapGesture {
+                        withAnimation(.spring()) {
+                            filterPhase = isSelected ? nil : phase
                         }
                     }
                 }
-                .padding(.horizontal, 2)
             }
         }
         .dashboardCard()

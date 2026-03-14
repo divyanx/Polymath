@@ -46,7 +46,10 @@ struct RootView: View {
             WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
 #endif
 #if os(iOS)
-            requestNotificationPermissionsIfNeeded()
+            // Only request for returning users; new users get prompted after onboarding
+            if !showOnboarding {
+                requestNotificationPermissionsIfNeeded()
+            }
 #endif
 #if os(iOS)
             if SyncManager.isCloudKitEnabled {
@@ -77,6 +80,17 @@ struct RootView: View {
         .onChange(of: showOnboarding) { _, isPresented in
             if isPresented == false {
                 tourManager.startIfNeeded()
+#if os(iOS)
+                // For new users: request notifications after onboarding completes
+                requestNotificationPermissionsIfNeeded()
+#endif
+            }
+        }
+        // When "Clear All Data" resets hasLaunchedBefore → false, immediately show onboarding
+        .onChange(of: hasLaunchedBefore) { _, newValue in
+            if !newValue {
+                showOnboarding = true
+                hasLaunchedBefore = true   // prevent re-triggering on next launch
             }
         }
         .onChange(of: tourManager.isActive) { _, isActive in
@@ -98,9 +112,7 @@ struct RootView: View {
                 selectedTabState = tab
             }
         }
-        .sheet(isPresented: $showOnboarding) {
-            OnboardingView(isPresented: $showOnboarding)
-        }
+        .onboardingPresenter(isPresented: $showOnboarding)
         .overlayPreferenceValue(TourAnchorKey.self) { anchors in
             TourOverlay(manager: tourManager, anchors: anchors)
         }
@@ -286,6 +298,27 @@ enum AppTab: String, CaseIterable {
         case .tools: return "hammer"
         case .settings: return "gearshape.fill"
         }
+    }
+}
+
+// MARK: - Platform-adaptive onboarding presenter
+
+private extension View {
+    /// Uses fullScreenCover on iOS (truly immersive) and falls back to sheet on macOS
+    /// where fullScreenCover is unavailable. Defined as a @ViewBuilder function so the
+    /// two branches can return different concrete types without breaking `some View`.
+    @ViewBuilder
+    func onboardingPresenter(isPresented: Binding<Bool>) -> some View {
+        #if os(iOS)
+        self.fullScreenCover(isPresented: isPresented) {
+            OnboardingView(isPresented: isPresented)
+        }
+        #else
+        self.sheet(isPresented: isPresented) {
+            OnboardingView(isPresented: isPresented)
+                .frame(minWidth: 680, minHeight: 760)
+        }
+        #endif
     }
 }
 

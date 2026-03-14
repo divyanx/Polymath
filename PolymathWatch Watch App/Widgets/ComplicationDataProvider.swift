@@ -171,8 +171,8 @@ enum ComplicationData {
         // Update focus state
         let focus = FocusState(
             taskTitle: payload.focusState.taskTitle,
-            expectedMinutes: nil,
-            focusedMinutes: 0,
+            expectedMinutes: payload.focusState.totalSeconds > 0 ? payload.focusState.totalSeconds / 60 : nil,
+            focusedMinutes: payload.focusState.focusedMinutesToday,
             isActive: payload.focusState.isActive,
             isPaused: payload.focusState.isPaused,
             remainingSeconds: payload.focusState.remainingSeconds,

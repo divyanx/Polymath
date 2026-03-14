@@ -1171,6 +1171,7 @@ private struct PauseMenuButton: View {
         } label: {
             Text(isPaused ? "Paused" : "Pause")
                 .font(.system(size: 12, weight: .semibold))
+                .lineLimit(1)
                 .foregroundStyle(isPaused ? AppColors.warning : AppColors.textSecondary)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
@@ -1178,6 +1179,7 @@ private struct PauseMenuButton: View {
                     Capsule()
                         .fill(isPaused ? AppColors.warning.opacity(0.16) : AppColors.textSecondary.opacity(0.12))
                 )
+                .fixedSize(horizontal: true, vertical: false)
         }
         .disabled(!isEnabled)
         .sheet(isPresented: $isShowingCustom) {

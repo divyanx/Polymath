@@ -1145,17 +1145,8 @@ struct HabitRow: View {
             .layoutPriority(1)
             
             Spacer()
-            
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: AppSpacing.sm) {
-                    bestStreakView
-                    deleteButton
-                }
-                VStack(alignment: .trailing, spacing: 6) {
-                    bestStreakView
-                    deleteButton
-                }
-            }
+
+            bestStreakView
         }
         .padding(AppSpacing.md)
         .background(
@@ -1235,17 +1226,6 @@ struct HabitRow: View {
         .minimumScaleFactor(0.85)
     }
     
-    @ViewBuilder
-    private var deleteButton: some View {
-        if let onDelete = onDelete {
-            Button { onDelete() } label: {
-                Image(systemName: "trash")
-                    .font(.system(size: 12))
-                    .foregroundStyle(AppColors.textTertiary)
-            }
-            .buttonStyle(.plain)
-        }
-    }
 }
 
 // MARK: - Add Sheets
