@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 import UniformTypeIdentifiers
 import Combine
+import CloudKit
 
 // MARK: - Data Manager
 /// Handles data export, import, and deletion
@@ -81,24 +82,60 @@ final class DataManager: ObservableObject {
     }
     
     // MARK: - Clear Local Data
-    
+
     func clearLocalData() async throws {
         guard let context = modelContext else {
             throw DataError.noContext
         }
-        
+        isClearing = true
+        defer { isClearing = false }
+        try deleteAllLocalRecords(context: context)
+        DebugLog.log("🗑️ All local data cleared")
+    }
+
+    /// Permanently deletes all local SwiftData records AND the CloudKit private
+    /// database zone so data does not re-sync from iCloud. Resets onboarding state.
+    func clearAllDataIncludingCloud() async throws {
+        guard let context = modelContext else {
+            throw DataError.noContext
+        }
         isClearing = true
         defer { isClearing = false }
 
-        // Batch deletes can violate mandatory inverses; delete sequentially to honor relationships.
+        // 1. Wipe local store
+        try deleteAllLocalRecords(context: context)
+        DebugLog.log("🗑️ All local data cleared")
+
+        // 2. Delete the CloudKit private zone (best-effort; non-fatal if absent)
+        let ckContainer = CKContainer.default()
+        let zoneID = CKRecordZone.ID(
+            zoneName: "com.apple.coredata.cloudkit.zone",
+            ownerName: CKCurrentUserDefaultName
+        )
+        do {
+            try await ckContainer.privateCloudDatabase.deleteRecordZone(withID: zoneID)
+            DebugLog.log("☁️ iCloud CloudKit zone deleted")
+        } catch let ckError as CKError where ckError.code == .zoneNotFound {
+            DebugLog.log("☁️ iCloud zone not found – already empty")
+        } catch {
+            DebugLog.log("⚠️ Could not delete iCloud zone: \(error.localizedDescription)")
+        }
+
+        // 3. Reset onboarding so app restarts from scratch
+        UserDefaults.standard.set(false, forKey: AppSettingKeys.hasLaunchedBefore)
+        UserDefaults.standard.set(false, forKey: AppSettingKeys.hasCompletedOnboarding)
+        UserDefaults.standard.set(false, forKey: AppTourManager.completedKey)
+    }
+
+    // MARK: - Private Helpers
+
+    // Batch deletes can violate mandatory inverses; delete sequentially to honor relationships.
+    // Order matters: child records first, then parents.
+    private func deleteAllLocalRecords(context: ModelContext) throws {
         func deleteAll<T: PersistentModel>(_ type: T.Type) throws {
             let items = try context.fetch(FetchDescriptor<T>())
-            for item in items {
-                context.delete(item)
-            }
+            for item in items { context.delete(item) }
         }
-        
-        // Order matters: child records first, then parents.
         try deleteAll(HabitCompletion.self)
         try deleteAll(Habit.self)
         try deleteAll(ProjectTask.self)
@@ -113,10 +150,7 @@ final class DataManager: ObservableObject {
         try deleteAll(WeightEntry.self)
         try deleteAll(CreativeWork.self)
         try deleteAll(CreativeMilestone.self)
-        
         try context.save()
-        
-        DebugLog.log("🗑️ All local data cleared")
     }
     
     // MARK: - Sample Data (manual, background-safe)
@@ -533,6 +567,7 @@ struct DataSettingsView: View {
     
     @State private var showExportSheet = false
     @State private var showClearConfirmation = false
+    @State private var showCloudResetConfirmation = false
     @State private var showSeedConfirmation = false
     @State private var exportedFileURL: URL?
     @State private var exportError: String?
@@ -592,9 +627,28 @@ struct DataSettingsView: View {
                         showClearConfirmation = true
                     }
                     .disabled(dataManager.isClearing)
-                    
+
                     Divider().overlay(AppColors.divider)
-                    
+
+                    SettingsRow(
+                        title: "Reset & Clear iCloud",
+                        caption: "Permanently deletes all data from this device and iCloud. Cannot be undone.",
+                        icon: "icloud.slash",
+                        iconTint: AppColors.error,
+                        showsChevron: false,
+                        role: .destructive
+                    ) {
+                        if dataManager.isClearing {
+                            ProgressView()
+                                .controlSize(.small)
+                        }
+                    } action: {
+                        showCloudResetConfirmation = true
+                    }
+                    .disabled(dataManager.isClearing)
+
+                    Divider().overlay(AppColors.divider)
+
                     SettingsRow(
                         title: "Load Sample Data",
                         caption: "Reset and populate demo content on this device.",
@@ -639,6 +693,20 @@ struct DataSettingsView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This will remove all data from this device. If iCloud sync is available, your data will re-sync.")
+        }
+        .confirmationDialog("Reset & Clear iCloud?", isPresented: $showCloudResetConfirmation) {
+            Button("Delete Everything", role: .destructive) {
+                Task {
+                    do {
+                        try await dataManager.clearAllDataIncludingCloud()
+                    } catch {
+                        DebugLog.log("❌ DataSettingsView: clearAllDataIncludingCloud failed: \(error)")
+                    }
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This permanently deletes all your data from this device and iCloud. Your data cannot be recovered. The app will restart from scratch.")
         }
         .confirmationDialog("Load Sample Data?", isPresented: $showSeedConfirmation) {
             Button("Reset & Load Sample Data", role: .destructive) {

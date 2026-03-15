@@ -15,6 +15,7 @@ struct OnboardingView: View {
     @State private var selectedDomains: Set<DomainType> = []
     @State private var visionText = ""
     @State private var timeframeYears = 5
+    @State private var domainNames: [DomainType: String] = [:]
     @State private var domainGoals: [DomainType: String] = [:]
     @State private var domainMetrics: [DomainType: String] = [:]
     @State private var selectedSuggestedHabits: Set<SuggestedHabit> = []
@@ -427,6 +428,30 @@ struct OnboardingView: View {
                                     .foregroundStyle(domainType.accentColor)
                                     .textCase(.uppercase)
                                     .tracking(1.0)
+                            }
+
+                            // Domain name field
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("Domain name")
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundStyle(Color.white.opacity(0.4))
+                                TextField(
+                                    domainType.rawValue.capitalized,
+                                    text: Binding(
+                                        get: { domainNames[domainType] ?? "" },
+                                        set: { domainNames[domainType] = $0 }
+                                    )
+                                )
+                                .font(.system(size: 15, weight: .medium))
+                                .foregroundStyle(Color.white)
+                                .tint(domainType.accentColor)
+                                .textFieldStyle(.plain)
+                                .padding(.bottom, 6)
+                                .overlay(alignment: .bottom) {
+                                    Rectangle()
+                                        .fill(domainType.accentColor.opacity(0.25))
+                                        .frame(height: 1)
+                                }
                             }
 
                             // Goal field — underline style, no border
@@ -1048,8 +1073,9 @@ struct OnboardingView: View {
         var domainMap: [DomainType: Domain] = [:]
         for (index, domainType) in selectedDomains.enumerated() {
             let metric = domainMetrics[domainType]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let enteredName = domainNames[domainType]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let domain = Domain(
-                name: domainType.rawValue.capitalized,
+                name: enteredName.isEmpty ? domainType.rawValue.capitalized : enteredName,
                 type: domainType,
                 icon: defaultIcon(for: domainType),
                 successMetric: metric,
