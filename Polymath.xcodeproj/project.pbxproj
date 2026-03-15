@@ -8,7 +8,9 @@
 
 /* Begin PBXBuildFile section */
 		3B0EA24BBF4D4F55B7F9EB80 /* PolymathWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 706BE90B2DCC48359C5414D0 /* PolymathWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		3EB43017AE1F4C69955605EA /* Polymath/WidgetsShared/FocusLiveActivityActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 417CE15339954CBCB3ACEF76 /* Polymath/WidgetsShared/FocusLiveActivityActions.swift */; };
 		947B31E8260B39BF44C0092F /* WidgetSupport/PolymathWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3991EC32AFF21B1C7DCC597D /* WidgetSupport/PolymathWidgets.swift */; };
+		A9605517D7C746B1BD31C1C4 /* Polymath/WidgetsShared/FocusLiveActivityTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B821C6362657420F8195B47E /* Polymath/WidgetsShared/FocusLiveActivityTypes.swift */; };
 		D65A5F8BD923D2C25E21C03D /* Polymath/WidgetsShared/WidgetDataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96E09370E93AE01703EBBD8E /* Polymath/WidgetsShared/WidgetDataStore.swift */; };
 		FC5D10762F3B055E00AB6F86 /* PolymathWatch Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = FC5D10562F3B055C00AB6F86 /* PolymathWatch Watch App.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
@@ -85,8 +87,10 @@
 
 /* Begin PBXFileReference section */
 		3991EC32AFF21B1C7DCC597D /* WidgetSupport/PolymathWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSupport/PolymathWidgets.swift; sourceTree = "<group>"; };
+		417CE15339954CBCB3ACEF76 /* Polymath/WidgetsShared/FocusLiveActivityActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Polymath/WidgetsShared/FocusLiveActivityActions.swift; sourceTree = "<group>"; };
 		706BE90B2DCC48359C5414D0 /* PolymathWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PolymathWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		96E09370E93AE01703EBBD8E /* Polymath/WidgetsShared/WidgetDataStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Polymath/WidgetsShared/WidgetDataStore.swift; sourceTree = "<group>"; };
+		B821C6362657420F8195B47E /* Polymath/WidgetsShared/FocusLiveActivityTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Polymath/WidgetsShared/FocusLiveActivityTypes.swift; sourceTree = "<group>"; };
 		FC234AEC2F0AB0A7007597F2 /* Polymath.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Polymath.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		FC234AFB2F0AB0AB007597F2 /* PolymathTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PolymathTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		FC234B052F0AB0AB007597F2 /* PolymathUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PolymathUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -186,6 +190,8 @@
 			children = (
 				3991EC32AFF21B1C7DCC597D /* WidgetSupport/PolymathWidgets.swift */,
 				96E09370E93AE01703EBBD8E /* Polymath/WidgetsShared/WidgetDataStore.swift */,
+				B821C6362657420F8195B47E /* Polymath/WidgetsShared/FocusLiveActivityTypes.swift */,
+				417CE15339954CBCB3ACEF76 /* Polymath/WidgetsShared/FocusLiveActivityActions.swift */,
 			);
 			name = "Recovered References";
 			sourceTree = "<group>";
@@ -501,6 +507,8 @@
 			files = (
 				947B31E8260B39BF44C0092F /* WidgetSupport/PolymathWidgets.swift in Sources */,
 				D65A5F8BD923D2C25E21C03D /* Polymath/WidgetsShared/WidgetDataStore.swift in Sources */,
+				A9605517D7C746B1BD31C1C4 /* Polymath/WidgetsShared/FocusLiveActivityTypes.swift in Sources */,
+				3EB43017AE1F4C69955605EA /* Polymath/WidgetsShared/FocusLiveActivityActions.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -589,7 +597,7 @@
 				CODE_SIGN_ENTITLEMENTS = WidgetSupport/PolymathWidgets.entitlements;
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "WidgetSupport/PolymathWidgets-mac.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = 6B3F83L57N;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -602,7 +610,7 @@
 				);
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.1;
-				MARKETING_VERSION = 1.2;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = life.polymaths.Polymath.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
@@ -620,7 +628,7 @@
 				CODE_SIGN_ENTITLEMENTS = WidgetSupport/PolymathWidgets.entitlements;
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "WidgetSupport/PolymathWidgets-mac.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = 6B3F83L57N;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -633,7 +641,7 @@
 				);
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.1;
-				MARKETING_VERSION = 1.2;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = life.polymaths.Polymath.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
@@ -770,7 +778,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Polymath/Polymath-mac.entitlements";
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = 6B3F83L57N;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -808,19 +816,20 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.1;
-				MARKETING_VERSION = 1.2;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = life.polymaths.Polymath;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2,7";
+				TARGETED_DEVICE_FAMILY = "1,2";
 				XROS_DEPLOYMENT_TARGET = 26.1;
 			};
 			name = Debug;
@@ -834,7 +843,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Polymath/Polymath-mac.entitlements";
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = 6B3F83L57N;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -872,19 +881,20 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.1;
-				MARKETING_VERSION = 1.2;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = life.polymaths.Polymath;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2,7";
+				TARGETED_DEVICE_FAMILY = "1,2";
 				XROS_DEPLOYMENT_TARGET = 26.1;
 			};
 			name = Release;
@@ -997,7 +1007,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = 6B3F83L57N;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1008,7 +1018,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = life.polymaths.Polymath.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -1030,7 +1040,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = 6B3F83L57N;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1041,7 +1051,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = life.polymaths.Polymath.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;

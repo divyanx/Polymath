@@ -46,7 +46,7 @@ final class AppTourManager: ObservableObject {
         AppTourStep(
             id: "domains",
             title: "Create Domains",
-            message: "Organize life areas like Career, Fitness, or Creative work.",
+            message: "Organize life areas like Career, Fitness, or Creative work. Long-press or right-click any habit or task to edit or delete it.",
             tab: .domains,
             anchorID: AppTourAnchors.domainsAdd
         ),
@@ -194,6 +194,7 @@ struct TourOverlay: View {
                             .stroke(AppColors.careerAccent, lineWidth: 2)
                             .frame(width: highlightRect.width, height: highlightRect.height)
                             .position(x: highlightRect.midX, y: highlightRect.midY)
+                            .animation(.none, value: highlightRect)
                             .shadow(color: AppColors.careerAccent.opacity(0.35), radius: 10, x: 0, y: 4)
                             .overlay(
                                 RoundedRectangle(cornerRadius: 16)
@@ -209,11 +210,12 @@ struct TourOverlay: View {
                                         lineWidth: 1
                                     )
                             )
-                        
+
                         TourArrow(
                             highlightRect: highlightRect,
                             calloutFrame: calloutFrame
                         )
+                        .animation(.none, value: calloutFrame)
                     }
                     
                     TourCallout(
@@ -232,7 +234,18 @@ struct TourOverlay: View {
                         }
                     )
                     .position(calloutPosition)
-                    .onPreferenceChange(CalloutSizeKey.self) { calloutSize = $0 }
+                    // Never animate position changes — prevents inheriting the CommandCenter
+                    // background's 7-second repeatForever animation which causes the callout
+                    // to slowly drift/pulsate on macOS.
+                    .animation(.none, value: calloutPosition)
+                    .onPreferenceChange(CalloutSizeKey.self) { newSize in
+                        // Disable animations when updating size to break the feedback loop
+                        // where the ambient easeInOut(duration:7) transaction is applied
+                        // to this state change, causing 7-second pulsating.
+                        var t = Transaction()
+                        t.disablesAnimations = true
+                        withTransaction(t) { calloutSize = newSize }
+                    }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
@@ -255,7 +268,6 @@ struct TourOverlay: View {
                 }
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: manager.currentIndex)
     }
     
     private func overlayMask(rect: CGRect?, in size: CGSize) -> some View {
@@ -418,18 +430,21 @@ private struct TourCallout: View {
             
             HStack(spacing: AppSpacing.md) {
                 Button("Skip") { onSkip() }
+                    .buttonStyle(.plain)
                     .font(AppTypography.subheadline.weight(.semibold))
                     .foregroundStyle(AppColors.textSecondary)
-                
+
                 Spacer()
-                
+
                 if stepIndex > 0 {
                     Button("Back") { onBack() }
+                        .buttonStyle(.plain)
                         .font(AppTypography.subheadline.weight(.semibold))
                         .foregroundStyle(AppColors.textSecondary)
                 }
-                
+
                 Button(stepIndex + 1 == totalSteps ? "Done" : "Next") { onNext() }
+                    .buttonStyle(.plain)
                     .font(AppTypography.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 16)

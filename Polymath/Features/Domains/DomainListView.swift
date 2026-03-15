@@ -183,7 +183,7 @@ struct DomainListView: View {
     private func deleteDomain(_ domain: Domain) {
         withAnimation {
             modelContext.delete(domain)
-            try? modelContext.save()
+            modelContext.saveOrLog(operation: "save")
         }
         domainToDelete = nil
     }
@@ -523,8 +523,8 @@ struct DomainFormSheet: View {
                 if let domain = existingDomain {
                     name = domain.name
                     selectedType = domain.type
-                    selectedIcon = domain.icon ?? ""
-                    successMetric = domain.successMetric ?? ""
+                    selectedIcon = domain.displayIcon
+                    successMetric = domain.successMetric
                     currentValue = domain.currentValue ?? 0
                     targetValue = domain.targetValue ?? 100
                     goalDirection = domain.goalDirection
@@ -595,7 +595,7 @@ struct DomainFormSheet: View {
             modelContext.insert(domain)
         }
         
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         dismiss()
     }
 }

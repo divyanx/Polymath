@@ -25,18 +25,18 @@ struct ProjectDetailView: View {
     }
 
     private func toggleTaskCompletion(_ task: ProjectTask) {
-        task.isCompleted.toggle()
-        if task.isCompleted {
-            task.isInActiveStack = false
+        let repo = TaskRepository(modelContext: modelContext)
+        do {
+            try repo.toggleCompletion(task)
+        } catch {
+            DebugLog.log("❌ ProjectDetailView: toggleTaskCompletion failed: \(error)")
         }
-        task.completedAt = task.isCompleted ? Date() : nil
-        try? modelContext.save()
         HapticsManager.shared.play(task.isCompleted ? .taskComplete : .selection)
     }
 
     private func toggleHabitCompletion(_ habit: Habit) {
         let calendar = Calendar.current
-        if let completion = (habit.completions ?? []).first(where: { calendar.isDateInToday($0.completedAt) }) {
+        if let completion = (habit.completions ?? []).first(where: { calendar.isDateInToday($0.completedAtValue) }) {
             modelContext.delete(completion)
             habit.currentStreak = max(0, habit.currentStreak - 1)
         } else {
@@ -48,7 +48,7 @@ struct ProjectDetailView: View {
                 habit.bestStreak = habit.currentStreak
             }
         }
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
         HapticsManager.shared.play(.selection)
     }
@@ -103,7 +103,7 @@ struct ProjectDetailView: View {
                 if let task = taskToDelete {
                     withAnimation {
                         modelContext.delete(task)
-                        try? modelContext.save()
+                        modelContext.saveOrLog(operation: "save")
                     }
                 }
                 taskToDelete = nil
@@ -124,7 +124,7 @@ struct ProjectDetailView: View {
                 if let habit = habitToDelete {
                     withAnimation {
                         modelContext.delete(habit)
-                        try? modelContext.save()
+                        modelContext.saveOrLog(operation: "save")
                     }
                 }
                 habitToDelete = nil
@@ -142,6 +142,7 @@ struct ProjectDetailView: View {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(project.status.rawValue)
+                        .lineLimit(1)
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(accentColor)
                         .padding(.horizontal, 10)
@@ -177,10 +178,11 @@ struct ProjectDetailView: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity)
         .padding()
         .elevatedCard(cornerRadius: AppRadius.lg, accent: accentColor)
     }
-    
+
     private var tasksSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             HStack {
@@ -214,7 +216,7 @@ struct ProjectDetailView: View {
                             onTap: {
                                 selectedTaskItem = SelectedTaskItem(task: task)
                             },
-                            onStartFocus: task.isCompleted ? nil : {
+                            onStartFocus: (task.isCompleted) ? nil : {
                                 focusManager.setActiveTask(task, modelContext: modelContext)
                                 focusManager.sessionType = .focus
                                 focusManager.previewDuration(minutes: FocusDurationDefaults.minutes(for: .focus))
@@ -314,6 +316,8 @@ struct ProjectDetailView: View {
         HStack(spacing: 6) {
             Image(systemName: icon)
             Text(text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
         }
         .font(AppTypography.caption2)
         .padding(.horizontal, 10)

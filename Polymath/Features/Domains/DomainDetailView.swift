@@ -139,7 +139,7 @@ struct DomainDetailView: View {
             if (domain.type == .academic || domain.type == .fitness || domain.type == .creative || domain.type == .career || domain.type == .mastery) && selectedTab == .projects {
                 selectedTab = .overview
             }
-            if (domain.successMetric ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || domain.targetValue == nil {
+            if domain.successMetric.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || domain.targetValue == nil {
                 showEditDomain = true
             }
         }
@@ -516,7 +516,7 @@ struct DomainDetailView: View {
                 if let habit = habitToDelete {
                     withAnimation {
                         modelContext.delete(habit)
-                        try? modelContext.save()
+                        modelContext.saveOrLog(operation: "save")
                     }
                 }
                 habitToDelete = nil
@@ -586,7 +586,7 @@ struct DomainDetailView: View {
                 if let task = taskToDelete {
                     withAnimation {
                         modelContext.delete(task)
-                        try? modelContext.save()
+                        modelContext.saveOrLog(operation: "save")
                     }
                 }
                 taskToDelete = nil
@@ -788,7 +788,7 @@ private extension DomainDetailView {
         }
         
         modelContext.delete(project)
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
     }
     
     private func deleteProjectAndChildren(_ project: Project) {
@@ -798,36 +798,27 @@ private extension DomainDetailView {
         }
         (project.habits ?? []).forEach { modelContext.delete($0) }
         modelContext.delete(project)
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
     }
 
     // Completion helpers
     func toggleTaskCompletion(_ task: ProjectTask) {
-        task.isCompleted.toggle()
-        if task.isCompleted {
-            task.isInActiveStack = false
+        let repo = TaskRepository(modelContext: modelContext)
+        do {
+            try repo.toggleCompletion(task)
+        } catch {
+            DebugLog.log("❌ DomainDetailView: toggleTaskCompletion failed: \(error)")
         }
-        task.completedAt = task.isCompleted ? Date() : nil
-        try? modelContext.save()
         HapticsManager.shared.play(task.isCompleted ? .taskComplete : .selection)
     }
 
     func toggleHabitCompletion(_ habit: Habit) {
-        let calendar = Calendar.current
-        if let completion = (habit.completions ?? []).first(where: { calendar.isDateInToday($0.completedAt) }) {
-            modelContext.delete(completion)
-            habit.currentStreak = max(0, habit.currentStreak - 1)
-        } else {
-            let completion = HabitCompletion()
-            modelContext.insert(completion)
-            completion.habit = habit
-            habit.currentStreak += 1
-            if habit.currentStreak > habit.bestStreak {
-                habit.bestStreak = habit.currentStreak
-            }
+        let repo = HabitRepository(modelContext: modelContext)
+        do {
+            try repo.toggleCompletion(for: habit, on: Date())
+        } catch {
+            DebugLog.log("❌ DomainDetailView: toggleHabitCompletion failed: \(error)")
         }
-        try? modelContext.save()
-        WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
         HapticsManager.shared.play(.selection)
     }
 
@@ -849,7 +840,7 @@ private extension DomainDetailView {
         if let latest = domain.latestMetricEntry {
             return "Last logged \(formattedDate(latest.date))"
         }
-        return "Log to track \((domain.successMetric ?? "").isEmpty ? "progress" : (domain.successMetric ?? "").lowercased()) over time"
+        return "Log to track \(domain.successMetric.isEmpty ? "progress" : domain.successMetric.lowercased()) over time"
     }
     
     var latestChangeText: String? {
@@ -894,6 +885,8 @@ private extension DomainDetailView {
                     .font(.system(size: 12, weight: .semibold))
                 Text(title)
                     .font(.system(size: 12, weight: .semibold))
+                    .lineLimit(1)
+                    .fixedSize()
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
@@ -1069,7 +1062,6 @@ private struct ResponsiveTaskList: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     
     var body: some View {
-#if os(iOS)
         LazyVStack(spacing: AppSpacing.sm) {
             ForEach(tasks) { task in
                 TaskRow(
@@ -1078,7 +1070,7 @@ private struct ResponsiveTaskList: View {
                     isFocusActive: isActiveTask(task),
                     onToggleCompletion: { onToggleCompletion?(task) },
                     onTap: { onTap(task) },
-                    onStartFocus: task.isCompleted ? nil : { onStartFocus?(task) }
+                    onStartFocus: (task.isCompleted) ? nil : { onStartFocus?(task) }
                 )
                     .contextMenu {
                         if let onDelete {
@@ -1092,30 +1084,6 @@ private struct ResponsiveTaskList: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        #else
-        LazyVStack(spacing: AppSpacing.sm) {
-            ForEach(tasks) { task in
-                TaskRow(
-                    task: task,
-                    accentColor: accentColor,
-                    isFocusActive: isActiveTask(task),
-                    onToggleCompletion: { onToggleCompletion?(task) },
-                    onTap: { onTap(task) },
-                    onStartFocus: task.isCompleted ? nil : { onStartFocus?(task) }
-                )
-                    .contextMenu {
-                        if let onDelete {
-                            Button(role: .destructive) {
-                                onDelete(task)
-                            } label: {
-                                Label("Delete Task", systemImage: "trash")
-                            }
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        #endif
     }
 
     private func isActiveTask(_ task: ProjectTask) -> Bool {
@@ -1155,63 +1123,30 @@ struct HabitRow: View {
             }
             .buttonStyle(.plain)
             
-            VStack(alignment: .leading, spacing: 2) {
-                Text(habit.name)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(habit.name.isEmpty ? "Untitled Habit" : habit.name)
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(AppColors.textPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .minimumScaleFactor(0.85)
                 
-                HStack(spacing: 8) {
-                    Text(habit.frequency.rawValue)
-                        .font(AppTypography.caption2)
-                        .foregroundStyle(AppColors.textTertiary)
-                    
-                    Text("• \(habit.targetCount) \(habit.frequency == .daily ? "per day" : "per week")")
-                        .font(AppTypography.caption2)
-                        .foregroundStyle(AppColors.textTertiary)
-                    
-                    if let project = habit.project {
-                        Text("• Project: \(project.title)")
-                            .font(AppTypography.caption2)
-                            .foregroundStyle(AppColors.textSecondary)
-                            .lineLimit(1)
-                    } else if let domain = habit.domain {
-                        Text("• Domain: \(domain.name)")
-                            .font(AppTypography.caption2)
-                            .foregroundStyle(AppColors.textSecondary)
-                            .lineLimit(1)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        habitDetailLine1
+                        habitDetailLine2
                     }
-                    
-                    if habit.currentStreak > 0 {
-                        HStack(spacing: 2) {
-                            Image(systemName: "flame.fill")
-                                .font(AppTypography.caption2)
-                            Text("\(habit.currentStreak) day streak")
-                                .font(AppTypography.caption2)
-                        }
-                        .foregroundStyle(AppColors.healthAccent)
+                    VStack(alignment: .leading, spacing: 2) {
+                        habitDetailLine1
+                        habitDetailLine2
                     }
                 }
             }
+            .layoutPriority(1)
             
             Spacer()
-            
-            VStack(alignment: .trailing, spacing: 2) {
-                Text("Best")
-                    .font(.system(size: 9))
-                    .foregroundStyle(AppColors.textTertiary)
-                Text("\(habit.bestStreak)")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(accentColor)
-            }
-            
-            if let onDelete = onDelete {
-                Button { onDelete() } label: {
-                    Image(systemName: "trash")
-                        .font(.system(size: 12))
-                        .foregroundStyle(AppColors.textTertiary)
-                }
-                .buttonStyle(.plain)
-            }
+
+            bestStreakView
         }
         .padding(AppSpacing.md)
         .background(
@@ -1245,6 +1180,52 @@ struct HabitRow: View {
         }
     }
 
+    private var habitDetailLine1: some View {
+        HStack(spacing: 6) {
+            Text(habit.frequency.rawValue)
+                .font(AppTypography.caption2)
+                .foregroundStyle(AppColors.textTertiary)
+            
+            Text("• \(habit.targetCount) \(habit.frequency == .daily ? "per day" : "per week")")
+                .font(AppTypography.caption2)
+                .foregroundStyle(AppColors.textTertiary)
+        }
+    }
+    
+    private var habitDetailLine2: some View {
+        HStack(spacing: 6) {
+            if let project = habit.project {
+                Text("• Project: \(project.title)")
+                    .font(AppTypography.caption2)
+                    .foregroundStyle(AppColors.textSecondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            
+            if habit.currentStreak > 0 {
+                HStack(spacing: 2) {
+                    Image(systemName: "flame.fill")
+                        .font(AppTypography.caption2)
+                    Text("\(habit.currentStreak) day streak")
+                        .font(AppTypography.caption2)
+                }
+                .foregroundStyle(AppColors.healthAccent)
+            }
+        }
+    }
+    
+    private var bestStreakView: some View {
+        VStack(alignment: .trailing, spacing: 2) {
+            Text("Best")
+                .font(.system(size: 9))
+                .foregroundStyle(AppColors.textTertiary)
+            Text("\(habit.bestStreak)")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(accentColor)
+        }
+        .minimumScaleFactor(0.85)
+    }
+    
 }
 
 // MARK: - Add Sheets
@@ -1317,7 +1298,7 @@ struct DomainAddProjectSheet: View {
         )
         modelContext.insert(project)
         project.domain = domain
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         dismiss()
     }
 }
@@ -1403,11 +1384,10 @@ struct DomainAddHabitSheet: View {
             frequency: frequency,
             targetCount: targetCount
         )
-        habit.isActive = true
         modelContext.insert(habit)
         habit.domain = domain
         habit.project = selectedProject
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         dismiss()
     }
     
@@ -1429,7 +1409,7 @@ struct DomainGoalEditSheet: View {
     
     init(domain: Domain) {
         self.domain = domain
-        _successMetric = State(initialValue: domain.successMetric ?? "")
+        _successMetric = State(initialValue: domain.successMetric)
         _currentValue = State(initialValue: domain.currentValue.map { "\($0)" } ?? "")
         _targetValue = State(initialValue: domain.targetValue.map { "\($0)" } ?? "")
         _goalDirection = State(initialValue: domain.goalDirection)
@@ -1479,7 +1459,7 @@ struct DomainGoalEditSheet: View {
         if let target = Double(targetValue) { domain.targetValue = target }
         domain.goalDirection = goalDirection
         domain.updatedAt = Date()
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         dismiss()
     }
 }
@@ -1571,7 +1551,7 @@ struct DomainEditProjectSheet: View {
         project.priority = priority
         project.updatedAt = Date()
         project.domain = domain
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         dismiss()
     }
 }
@@ -1590,7 +1570,7 @@ struct DomainLogMetricSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section((domain.successMetric ?? "").isEmpty ? "Value" : (domain.successMetric ?? "")) {
+                Section(domain.successMetric.isEmpty ? "Value" : domain.successMetric) {
                     TextField("Enter value", text: $value)
                         #if os(iOS)
                         .keyboardType(.decimalPad)
@@ -1629,7 +1609,7 @@ struct DomainLogMetricSheet: View {
         domain.updatedAt = Date()
         modelContext.insert(entry)
         entry.domain = domain
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         dismiss()
     }
 }

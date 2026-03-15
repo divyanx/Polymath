@@ -13,24 +13,24 @@ final class DomainRepository {
     // MARK: - Fetch Operations
     
     func fetchAll() throws -> [Domain] {
-        let descriptor = FetchDescriptor<Domain>(
-            sortBy: [SortDescriptor(\.sortOrder)]
-        )
+        var descriptor = FetchDescriptor<Domain>(sortBy: [SortDescriptor(\.sortOrder)])
+        descriptor.fetchLimit = 20
         return try modelContext.fetch(descriptor)
     }
-    
+
     func fetchActive() throws -> [Domain] {
-        let descriptor = FetchDescriptor<Domain>(
+        var descriptor = FetchDescriptor<Domain>(
             predicate: #Predicate { $0.isActive == true },
             sortBy: [SortDescriptor(\.sortOrder)]
         )
+        descriptor.fetchLimit = 20
         return try modelContext.fetch(descriptor)
     }
     
     func fetch(byType type: DomainType) throws -> [Domain] {
         let typeRaw = type.rawValue
         let descriptor = FetchDescriptor<Domain>(
-            predicate: #Predicate { $0.typeRaw == typeRaw }
+            predicate: #Predicate { ($0.typeRaw ?? "") == typeRaw }
         )
         return try modelContext.fetch(descriptor)
     }
@@ -116,4 +116,3 @@ struct RadarDataPoint: Identifiable, Equatable {
         self.color = color
     }
 }
-

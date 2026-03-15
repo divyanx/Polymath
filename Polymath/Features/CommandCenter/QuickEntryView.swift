@@ -329,11 +329,11 @@ struct QuickEntryView: View {
                     .padding(.vertical, 10)
                     .background(
                         RoundedRectangle(cornerRadius: AppRadius.sm)
-                            .fill(title.isEmpty ? AppColors.surface : AppColors.careerAccent)
+                            .fill(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? AppColors.surface : AppColors.careerAccent)
                     )
             }
             .buttonStyle(.plain)
-            .disabled(title.isEmpty)
+            .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             .keyboardShortcut(.return, modifiers: .command)
         }
         .padding(AppSpacing.md)
@@ -349,38 +349,41 @@ struct QuickEntryView: View {
     }
     
     private func saveEntry() {
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedTitle.isEmpty else { return }
+
         switch entryType {
         case .task:
             let task = ProjectTask(
-                title: title,
+                title: trimmedTitle,
                 priority: priority,
                 estimatedMinutes: expectedMinutes,
                 dueDate: hasDueDate ? dueDate : nil
             )
             modelContext.insert(task)
             task.project = selectedProject
+            task.domain = selectedProject?.domain ?? selectedDomain
 
         case .habit:
             let habit = Habit(
-                name: title,
+                name: trimmedTitle,
                 icon: "checkmark.circle",
                 frequency: .daily,
                 targetCount: 1
             )
-            habit.isActive = true
             modelContext.insert(habit)
             habit.domain = selectedDomain
 
         case .project:
             let project = Project(
-                title: title,
+                title: trimmedTitle,
                 priority: priority
             )
             modelContext.insert(project)
             project.domain = selectedDomain
         }
-        
-        try? modelContext.save()
+
+        modelContext.saveOrLog(operation: "save")
         dismiss()
     }
 }

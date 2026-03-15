@@ -171,16 +171,38 @@ final class SyncManager: ObservableObject {
     }
     
     // MARK: - Trigger Manual Sync
-    
+
     func triggerSync() async {
+        guard Self.isCloudKitEnabled else {
+            syncStatus = .unavailable
+            return
+        }
+
         isSyncing = true
-        
-        // SwiftData handles sync automatically with CloudKit
-        // This is mainly for UI feedback
-        try? await Task.sleep(for: .seconds(1))
-        
-        lastSyncDate = Date()
-        isSyncing = false
+        defer { isSyncing = false }
+
+        do {
+            let status = try await CKContainer.default().accountStatus()
+            switch status {
+            case .available:
+                syncStatus = .available
+                lastSyncDate = Date() // Record sync time only when account is confirmed available
+                error = nil
+            case .noAccount:
+                syncStatus = .noAccount
+                error = .noAccount
+            case .restricted:
+                syncStatus = .restricted
+                error = nil
+            case .couldNotDetermine, .temporarilyUnavailable:
+                syncStatus = .unavailable
+            @unknown default:
+                syncStatus = .unknown
+            }
+        } catch {
+            syncStatus = .unavailable
+            self.error = .unknown(error)
+        }
     }
 }
 

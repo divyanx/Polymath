@@ -60,6 +60,8 @@ struct WatchFocusStateDTO: Codable {
     let sessionTypeRaw: String
     let taskTitle: String?
     let completedSessions: Int
+    /// Minutes focused so far in the current session (elapsed = total - remaining).
+    let focusedMinutesToday: Int
 
     var sessionType: WatchSessionType {
         WatchSessionType(rawValue: sessionTypeRaw) ?? .focus
@@ -74,7 +76,8 @@ struct WatchFocusStateDTO: Codable {
         isActive: false, isPaused: false,
         remainingSeconds: 0, totalSeconds: 0,
         sessionTypeRaw: "Focus", taskTitle: nil,
-        completedSessions: 0
+        completedSessions: 0,
+        focusedMinutesToday: 0
     )
 }
 
@@ -138,7 +141,7 @@ enum WatchDomainType: String, Codable, CaseIterable {
 // MARK: - Message Keys
 
 enum WatchMessageKey {
-    static let action = "action"
-    static let syncPayload = "syncPayload"
-    static let requestSync = "requestSync"
+    nonisolated static let action = "action"
+    nonisolated static let syncPayload = "syncPayload"
+    nonisolated static let requestSync = "requestSync"
 }

@@ -20,13 +20,13 @@ final class CreativeWork {
     var lessonsLearned: String = ""
     var createdAt: Date = Date()
     var updatedAt: Date = Date()
-    
+
     // Relationship
     var domain: Domain?
-    
+
     @Relationship(deleteRule: .cascade, inverse: \CreativeMilestone.work)
     var milestones: [CreativeMilestone]?
-    
+
     init(
         title: String,
         medium: CreativeMedium = .other,
@@ -45,17 +45,20 @@ final class CreativeWork {
         self.createdAt = Date()
         self.updatedAt = Date()
     }
-    
+
+    @Transient
     var medium: CreativeMedium {
-        get { CreativeMedium(rawValue: mediumRaw ?? "") ?? .other }
+        get { CreativeMedium(rawValue: mediumRaw ?? CreativeMedium.other.rawValue) ?? .other }
         set { mediumRaw = newValue.rawValue }
     }
     
+    @Transient
     var phase: CreativeWorkPhase {
-        get { CreativeWorkPhase(rawValue: phaseRaw ?? "") ?? .ideation }
+        get { CreativeWorkPhase(rawValue: phaseRaw ?? CreativeWorkPhase.ideation.rawValue) ?? .ideation }
         set { phaseRaw = newValue.rawValue }
     }
-    
+
+    @Transient
     var progress: Double {
         switch phase {
         case .ideation: return 0.1
@@ -68,10 +71,12 @@ final class CreativeWork {
         }
     }
     
+    @Transient
     var isCompleted: Bool {
         phase == .completed || phase == .published
     }
     
+    @Transient
     var daysInProgress: Int {
         Calendar.current.dateComponents([.day], from: startDate, to: Date()).day ?? 0
     }
@@ -193,10 +198,11 @@ final class CreativeMilestone {
     var isCompleted: Bool = false
     var completedDate: Date?
     var createdAt: Date = Date()
-    
+
+
     // Relationship
     var work: CreativeWork?
-    
+
     init(title: String, phase: CreativeWorkPhase = .creation) {
         self.id = UUID()
         self.title = title
@@ -206,8 +212,10 @@ final class CreativeMilestone {
         self.createdAt = Date()
     }
     
+    @Transient
     var phase: CreativeWorkPhase {
-        get { CreativeWorkPhase(rawValue: phaseRaw ?? "") ?? .creation }
+        get { CreativeWorkPhase(rawValue: phaseRaw ?? CreativeWorkPhase.creation.rawValue) ?? .creation }
         set { phaseRaw = newValue.rawValue }
     }
+
 }

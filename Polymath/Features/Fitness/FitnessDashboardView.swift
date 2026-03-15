@@ -6,8 +6,20 @@ struct FitnessDashboardView: View {
     
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
-    @Query(sort: \Workout.date, order: .reverse) private var allWorkouts: [Workout]
-    @Query(sort: \WeightEntry.date, order: .reverse) private var allWeightEntries: [WeightEntry]
+    @Query(FitnessDashboardView.workoutDescriptor) private var allWorkouts: [Workout]
+    @Query(FitnessDashboardView.weightDescriptor) private var allWeightEntries: [WeightEntry]
+
+    private static let workoutDescriptor: FetchDescriptor<Workout> = {
+        var d = FetchDescriptor<Workout>(sortBy: [SortDescriptor(\Workout.date, order: .reverse)])
+        d.fetchLimit = 200
+        return d
+    }()
+
+    private static let weightDescriptor: FetchDescriptor<WeightEntry> = {
+        var d = FetchDescriptor<WeightEntry>(sortBy: [SortDescriptor(\WeightEntry.date, order: .reverse)])
+        d.fetchLimit = 100
+        return d
+    }()
     
     @State private var showLogWorkout = false
     @State private var showLogWeight = false
@@ -23,16 +35,8 @@ struct FitnessDashboardView: View {
     
     private var thisWeekWorkouts: [Workout] {
         let calendar = Calendar.current
-        let weekStart = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: Date()))!
+        guard let weekStart = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: Date())) else { return [] }
         return workouts.filter { $0.date >= weekStart }
-    }
-    
-    private var cardBackground: Color {
-        colorScheme == .dark ? AppColors.surface.opacity(0.22) : Color.white
-    }
-    
-    private var cardBorder: Color {
-        colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.08)
     }
     
     var body: some View {
@@ -106,18 +110,9 @@ struct FitnessDashboardView: View {
                 statCard(value: currentStreak > 0 ? "\(currentStreak)d" : "0", label: "Streak", icon: "bolt.fill")
             }
         }
-        .padding(AppSpacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(cardBackground)
-                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .stroke(cardBorder, lineWidth: 1)
-        )
+        .dashboardCard()
     }
-    
+
     private func statCard(value: String, label: String, icon: String) -> some View {
         VStack(spacing: 6) {
             Image(systemName: icon)
@@ -151,7 +146,8 @@ struct FitnessDashboardView: View {
             // Week days grid
             HStack(spacing: AppSpacing.xs) {
                 ForEach(0..<7, id: \.self) { dayOffset in
-                    let date = Calendar.current.date(byAdding: .day, value: dayOffset - Calendar.current.component(.weekday, from: Date()) + 1, to: Date())!
+                    let offset = dayOffset - Calendar.current.component(.weekday, from: Date()) + 1
+                    if let date = Calendar.current.date(byAdding: .day, value: offset, to: Date()) {
                     let hasWorkout = workouts.contains { Calendar.current.isDate($0.date, inSameDayAs: date) }
                     let isToday = Calendar.current.isDateInToday(date)
                     
@@ -182,21 +178,13 @@ struct FitnessDashboardView: View {
                             .foregroundStyle(isToday ? AppColors.textPrimary : AppColors.textTertiary)
                     }
                     .frame(maxWidth: .infinity)
+                    } // if let date
                 }
             }
         }
-        .padding(AppSpacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(cardBackground)
-                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .stroke(cardBorder, lineWidth: 1)
-        )
+        .dashboardCard()
     }
-    
+
     private func dayLabel(for date: Date) -> String {
         let formatter = DateFormatter()
         formatter.dateFormat = "EEE"
@@ -285,16 +273,7 @@ struct FitnessDashboardView: View {
                 }
             }
         }
-        .padding(AppSpacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(cardBackground)
-                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .stroke(cardBorder, lineWidth: 1)
-        )
+        .dashboardCard()
     }
     
     private var weightMiniChart: some View {
@@ -380,16 +359,7 @@ struct FitnessDashboardView: View {
                 }
             }
         }
-        .padding(AppSpacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(cardBackground)
-                .shadow(color: colorScheme == .light ? Color.black.opacity(0.06) : Color.clear, radius: 8, x: 0, y: 2)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .stroke(cardBorder, lineWidth: 1)
-        )
+        .dashboardCard()
     }
     
     // MARK: - Calculations
@@ -406,19 +376,18 @@ struct FitnessDashboardView: View {
         let calendar = Calendar.current
         var streak = 0
         var currentDate = Date()
-        
+
         while true {
             let hasWorkout = workouts.contains { calendar.isDate($0.date, inSameDayAs: currentDate) }
             if hasWorkout {
                 streak += 1
-                currentDate = calendar.date(byAdding: .day, value: -1, to: currentDate)!
-            } else if calendar.isDateInToday(currentDate) {
-                currentDate = calendar.date(byAdding: .day, value: -1, to: currentDate)!
-            } else {
+            } else if !calendar.isDateInToday(currentDate) {
                 break
             }
+            guard let prev = calendar.date(byAdding: .day, value: -1, to: currentDate) else { break }
+            currentDate = prev
         }
-        
+
         return streak
     }
     
@@ -604,7 +573,7 @@ struct LogWorkoutSheet: View {
         workout.notes = notes
         modelContext.insert(workout)
         workout.domain = domain
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         dismiss()
     }
 }
@@ -666,7 +635,7 @@ struct LogWeightSheet: View {
         entry.notes = notes
         modelContext.insert(entry)
         entry.domain = domain
-        try? modelContext.save()
+        modelContext.saveOrLog(operation: "save")
         dismiss()
     }
 }

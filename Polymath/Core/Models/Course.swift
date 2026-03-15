@@ -5,9 +5,9 @@ import SwiftData
 final class Course {
     var id: UUID = UUID()
     var name: String = ""
-    var code: String = "" // e.g., "CS 6400"
+    var code: String = ""
     var credits: Int = 3
-    var semester: String = "" // e.g., "Fall 2025"
+    var semester: String = ""
     var gradeRaw: String? = LetterGrade.none.rawValue
     var currentScore: Double? // Percentage score if available
     var professorName: String?
@@ -15,13 +15,13 @@ final class Course {
     var isCompleted: Bool = false
     var createdAt: Date = Date()
     var updatedAt: Date = Date()
-    
+
     // Relationship
     var domain: Domain?
-    
+
     @Relationship(deleteRule: .cascade, inverse: \Assignment.course)
     var assignments: [Assignment]?
-    
+
     init(
         name: String,
         code: String = "",
@@ -42,24 +42,29 @@ final class Course {
         self.createdAt = Date()
         self.updatedAt = Date()
     }
-    
+
+    @Transient
     var grade: LetterGrade {
-        get { LetterGrade(rawValue: gradeRaw ?? "") ?? .none }
+        get { LetterGrade(rawValue: gradeRaw ?? LetterGrade.none.rawValue) ?? .none }
         set { gradeRaw = newValue.rawValue }
     }
-    
+
+    @Transient
     var gradePoints: Double {
         grade.points
     }
     
+    @Transient
     var qualityPoints: Double {
         gradePoints * Double(credits)
     }
     
+    @Transient
     var pendingAssignments: Int {
         (assignments ?? []).filter { !$0.isCompleted && !$0.isOverdue }.count
     }
     
+    @Transient
     var overdueAssignments: Int {
         (assignments ?? []).filter { $0.isOverdue }.count
     }
@@ -149,22 +154,26 @@ final class Assignment {
         self.updatedAt = Date()
     }
     
+    @Transient
     var type: AssignmentType {
-        get { AssignmentType(rawValue: typeRaw ?? "") ?? .homework }
+        get { AssignmentType(rawValue: typeRaw ?? AssignmentType.homework.rawValue) ?? .homework }
         set { typeRaw = newValue.rawValue }
     }
-    
+
+    @Transient
     var scorePercentage: Double? {
         guard let earned = earnedScore else { return nil }
         guard maxScore > 0 else { return nil }
         return (earned / maxScore) * 100
     }
     
+    @Transient
     var isOverdue: Bool {
         guard let due = dueDate, !isCompleted else { return false }
         return due < Date()
     }
     
+    @Transient
     var daysUntilDue: Int? {
         guard let due = dueDate else { return nil }
         return Calendar.current.dateComponents([.day], from: Date(), to: due).day

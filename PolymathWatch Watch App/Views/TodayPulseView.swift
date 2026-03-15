@@ -211,8 +211,7 @@ struct TodayPulseView: View {
     }
 
     private var currentStreak: Int {
-        // Placeholder - would need actual streak calculation
-        5
+        session.habits.map { $0.currentStreak }.max() ?? 0
     }
 
     private var habitsProgress: CGFloat {

@@ -11,6 +11,7 @@ struct WatchFocusTimerView: View {
     @State private var selectedMinutes: Int = 25
     @State private var selectedType: WatchSessionType = .focus
     @State private var crownValue: Double = 25
+    @FocusState private var crownFocused: Bool
 
     private var focusState: WatchFocusStateDTO {
         session.focusState
@@ -35,38 +36,79 @@ struct WatchFocusTimerView: View {
         }
     }
 
-    // MARK: - Setup View (Apple Timer style)
+    // MARK: - Setup View
 
     private var setupView: some View {
-        VStack(spacing: 0) {
-            Spacer()
+        VStack(spacing: 8) {
+
+            // MARK: - Session Type Selector (expanding pill)
+            HStack(spacing: 4) {
+                ForEach(WatchSessionType.allCases, id: \.self) { type in
+                    Button {
+                        guard selectedType != type else { return }
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
+                            selectedType = type
+                        }
+                        selectedMinutes = defaultMinutes(for: type)
+                        crownValue = Double(selectedMinutes)
+                        WatchHaptics.tap()
+                    } label: {
+                        HStack(spacing: selectedType == type ? 5 : 0) {
+                            Image(systemName: iconFor(type))
+                                .font(.system(size: selectedType == type ? 13 : 10, weight: .semibold))
+                            if selectedType == type {
+                                Text(typeLabel(for: type))
+                                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                                    .lineLimit(1)
+                                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
+                            }
+                        }
+                        .foregroundStyle(selectedType == type ? colorFor(type) : .white.opacity(0.25))
+                        .frame(minWidth: 26, maxWidth: selectedType == type ? .infinity : nil)
+                        .padding(.vertical, 6)
+                        .padding(.horizontal, selectedType == type ? 10 : 4)
+                        .background(
+                            Capsule(style: .continuous)
+                                .fill(selectedType == type ? colorFor(type).opacity(0.18) : .clear)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .animation(.spring(response: 0.35, dampingFraction: 0.75), value: selectedType)
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.top, 4)
 
             // MARK: - Duration Ring
             ZStack {
                 Circle()
-                    .stroke(.white.opacity(0.06), lineWidth: 8)
+                    .stroke(.white.opacity(0.06), lineWidth: 7)
 
                 Circle()
-                    .trim(from: 0, to: min(Double(selectedMinutes) / 90.0, 1.0))
+                    .trim(from: 0, to: min(Double(selectedMinutes) / 120.0, 1.0))
                     .stroke(
-                        setupColor.opacity(0.6),
-                        style: StrokeStyle(lineWidth: 8, lineCap: .round)
+                        setupColor.opacity(0.75),
+                        style: StrokeStyle(lineWidth: 7, lineCap: .round)
                     )
                     .rotationEffect(.degrees(-90))
                     .animation(.spring(response: 0.4, dampingFraction: 0.7), value: selectedMinutes)
+                    .animation(.easeInOut(duration: 0.3), value: setupColor)
 
                 VStack(spacing: -4) {
                     Text("\(selectedMinutes)")
-                        .font(.system(size: 56, weight: .ultraLight, design: .rounded))
+                        .font(.system(size: 48, weight: .ultraLight, design: .rounded))
                         .monospacedDigit()
-                        .tracking(-2)
+                        .tracking(-1)
+                        .contentTransition(.numericText())
+                        .animation(.spring(response: 0.3), value: selectedMinutes)
                     Text("min")
-                        .font(.system(size: 13, weight: .regular, design: .rounded))
+                        .font(.system(size: 12, weight: .regular, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
             }
-            .frame(width: 150, height: 150)
+            .frame(width: 110, height: 110)
             .focusable()
+            .focused($crownFocused)
             .digitalCrownRotation(
                 $crownValue,
                 from: 1, through: 120, by: 1,
@@ -77,49 +119,7 @@ struct WatchFocusTimerView: View {
             .onChange(of: crownValue) { _, newValue in
                 selectedMinutes = Int(newValue)
             }
-
-            Text("Rotate Crown to adjust")
-                .font(.system(size: 11, weight: .regular))
-                .foregroundStyle(.secondary)
-                .padding(.top, 8)
-
-            Spacer()
-
-            // MARK: - Inline Focus Type Selector
-            HStack(spacing: 6) {
-                ForEach(WatchSessionType.allCases, id: \.self) { type in
-                    Button {
-                        guard selectedType != type else { return }
-                        selectedType = type
-                        selectedMinutes = defaultMinutes(for: type)
-                        crownValue = Double(selectedMinutes)
-                        WatchHaptics.tap()
-                    } label: {
-                        VStack(spacing: 2) {
-                            Image(systemName: iconFor(type))
-                                .font(.system(size: 10, weight: .semibold))
-                            Text(typeLabel(for: type))
-                                .font(.system(size: 9, weight: .semibold, design: .rounded))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.85)
-                        }
-                        .foregroundStyle(selectedType == type ? colorFor(type) : .secondary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 5)
-                        .background(
-                            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .fill(selectedType == type ? colorFor(type).opacity(0.18) : .white.opacity(0.03))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .stroke(selectedType == type ? colorFor(type).opacity(0.35) : .white.opacity(0.08), lineWidth: 0.6)
-                        )
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 10)
+            .onAppear { crownFocused = true }
 
             // MARK: - Start Button
             Button {
@@ -130,21 +130,22 @@ struct WatchFocusTimerView: View {
                 ))
                 WatchHaptics.focusStart()
             } label: {
-                HStack(spacing: 8) {
+                HStack(spacing: 6) {
                     Image(systemName: "play.fill")
-                        .font(.system(size: 13, weight: .semibold))
-                    Text("Start \(selectedType.rawValue)")
-                        .font(.system(.body, design: .rounded, weight: .semibold))
+                        .font(.system(size: 11, weight: .semibold))
+                    Text("Start \(typeLabel(for: selectedType))")
+                        .font(.system(.footnote, design: .rounded, weight: .semibold))
                         .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        .minimumScaleFactor(0.85)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
+                .padding(.vertical, 9)
             }
             .buttonStyle(.borderedProminent)
             .tint(setupColor)
-            .padding(.horizontal, 12)
-            .padding(.bottom, 28)
+            .animation(.easeInOut(duration: 0.3), value: setupColor)
+            .padding(.horizontal, 8)
+            .padding(.bottom, 8)
         }
     }
 

@@ -1,30 +1,19 @@
 import SwiftUI
 import SwiftData
 import Combine
-import CoreData
 
 @MainActor
 final class HabitStreakManager: ObservableObject {
     private let modelContext: ModelContext
-    private var cancellables = Set<AnyCancellable>()
-    
+
     @Published var todaysHabits: [Habit] = []
     @Published var recentCompletions: [HabitCompletion] = []
     @Published var showingHabitLogger = false
-    
+
     init(modelContext: ModelContext) {
         self.modelContext = modelContext
         loadTodaysHabits()
         loadRecentCompletions()
-        observeContextSaves()
-    }
-    
-    private func observeContextSaves() {
-        NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave, object: modelContext)
-            .sink { [weak self] _ in
-                self?.refresh()
-            }
-            .store(in: &cancellables)
     }
     
     func refresh() {
@@ -33,27 +22,39 @@ final class HabitStreakManager: ObservableObject {
     }
     
     func loadTodaysHabits() {
-        let descriptor = FetchDescriptor<Habit>(
+        var descriptor = FetchDescriptor<Habit>(
             predicate: #Predicate { $0.isActive == true },
-            sortBy: [SortDescriptor(\._name)]
+            sortBy: [SortDescriptor(\.name)]
         )
-        todaysHabits = (try? modelContext.fetch(descriptor)) ?? []
+        descriptor.fetchLimit = 200
+        do {
+            todaysHabits = try modelContext.fetch(descriptor)
+        } catch {
+            DebugLog.log("❌ HabitStreakManager: failed to fetch habits: \(error)")
+            todaysHabits = []
+        }
     }
-    
+
     func loadRecentCompletions() {
         let startOfDay = Calendar.current.startOfDay(for: Date())
-        let descriptor = FetchDescriptor<HabitCompletion>(
+        var descriptor = FetchDescriptor<HabitCompletion>(
             predicate: #Predicate { $0.completedAt >= startOfDay },
             sortBy: [SortDescriptor(\.completedAt, order: .reverse)]
         )
-        recentCompletions = (try? modelContext.fetch(descriptor)) ?? []
+        descriptor.fetchLimit = 500
+        do {
+            recentCompletions = try modelContext.fetch(descriptor)
+        } catch {
+            DebugLog.log("❌ HabitStreakManager: failed to fetch completions: \(error)")
+            recentCompletions = []
+        }
     }
     
     func logHabitCompletion(_ habit: Habit) {
         // Check if already completed today
         let todayCompletions = recentCompletions.filter { completion in
             completion.habit?.id == habit.id &&
-            Calendar.current.isDate(completion.completedAt, inSameDayAs: Date())
+            Calendar.current.isDate(completion.completedAtValue, inSameDayAs: Date())
         }
         
         guard todayCompletions.count < habit.targetCount else { return }
@@ -72,10 +73,12 @@ final class HabitStreakManager: ObservableObject {
         // Update habit streak
         updateHabitStreak(habit)
         
-        try? modelContext.save()
+        do {
+            try modelContext.save()
+        } catch {
+            DebugLog.log("❌ HabitStreakManager: logHabitCompletion save failed: \(error)")
+        }
         WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
-        
-        // XP gamification removed
 
         // Update in-memory list to avoid a full refetch
         recentCompletions.insert(completion, at: 0)
@@ -85,8 +88,8 @@ final class HabitStreakManager: ObservableObject {
         // Find the most recent completion for this habit today
         let todayCompletions = recentCompletions.filter { completion in
             completion.habit?.id == habit.id &&
-            Calendar.current.isDate(completion.completedAt, inSameDayAs: Date())
-        }.sorted { $0.completedAt > $1.completedAt }
+            Calendar.current.isDate(completion.completedAtValue, inSameDayAs: Date())
+        }.sorted { $0.completedAtValue > $1.completedAtValue }
         
         guard let latestCompletion = todayCompletions.first else { return }
         
@@ -99,9 +102,13 @@ final class HabitStreakManager: ObservableObject {
         // Update habit streak
         updateHabitStreak(habit)
         
-        try? modelContext.save()
+        do {
+            try modelContext.save()
+        } catch {
+            DebugLog.log("❌ HabitStreakManager: undoHabitCompletion save failed: \(error)")
+        }
         WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
-        
+
         // Update in-memory list
         if let index = recentCompletions.firstIndex(where: { $0.id == latestCompletion.id }) {
             recentCompletions.remove(at: index)
@@ -109,38 +116,15 @@ final class HabitStreakManager: ObservableObject {
     }
     
     private func updateHabitStreak(_ habit: Habit) {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        
-        // Use the habit relationship to avoid fetching every completion in the store.
-        let habitCompletions = habit.completions ?? []
-        
-        // Group completions by day and count streak
-        var streak = 0
-        var currentDay = today
-        
-        let completionDays = Set(habitCompletions.map { completion in
-            calendar.startOfDay(for: completion.completedAt)
-        })
-        
-        // Count consecutive days backwards from today
-        while true {
-            if completionDays.contains(currentDay) {
-                streak += 1
-                currentDay = calendar.date(byAdding: .day, value: -1, to: currentDay) ?? currentDay
-            } else if currentDay == today {
-                // No completion today, but check yesterday for continuation
-                currentDay = calendar.date(byAdding: .day, value: -1, to: currentDay) ?? currentDay
-                if !completionDays.contains(currentDay) {
-                    break
-                }
-            } else {
-                break
-            }
-        }
-        
-        habit.currentStreak = streak
-        habit.bestStreak = max(habit.bestStreak, streak)
+        let allCompletions = habit.completions ?? []
+        let dates = allCompletions.map { $0.completedAtValue }
+        let result = HabitStreakCalculator.calculateStreak(
+            completions: dates,
+            frequency: habit.frequency,
+            previousBest: habit.bestStreak
+        )
+        habit.currentStreak = result.current
+        habit.bestStreak = result.best
     }
     
     func getCompletionCount(for habit: Habit, on date: Date = Date()) -> Int {
@@ -149,8 +133,8 @@ final class HabitStreakManager: ObservableObject {
         
         return recentCompletions.filter { completion in
             completion.habit?.id == habit.id &&
-            completion.completedAt >= startOfDay &&
-            completion.completedAt < endOfDay
+            completion.completedAtValue >= startOfDay &&
+            completion.completedAtValue < endOfDay
         }.count
     }
     

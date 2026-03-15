@@ -1,8 +1,10 @@
 import SwiftUI
 import SwiftData
+import CoreData
+import Combine
+import UserNotifications
 #if os(iOS)
 import UIKit
-import UserNotifications
 #elseif os(macOS)
 import AppKit
 #endif
@@ -15,9 +17,7 @@ struct PolymathApp: App {
     @StateObject private var tourManager = AppTourManager()
     let modelContainer: ModelContainer
     let containerInitWarning: String?
-    #if os(iOS)
     private let notificationDelegate = AppNotificationDelegate()
-    #endif
     
     // Set to true for development with sample data
     private static let useDevelopmentData = false
@@ -36,6 +36,13 @@ struct PolymathApp: App {
     // CloudKit on for release (iCloud-only sync). Keep debug off to avoid simulator lag:
     // Target → Signing & Capabilities → + iCloud → Check CloudKit → Add Container
     private static let enableCloudKitSync: Bool = {
+        // Disable CloudKit in all test environments.
+        if Bundle.allBundles.contains(where: { $0.bundleURL.pathExtension == "xctest" }) { return false }
+        let env = ProcessInfo.processInfo.environment
+        let isTest = env["XCTestConfigurationFilePath"] != nil
+            || env["XCTestBundlePath"] != nil
+            || env["XCTestSessionIdentifier"] != nil
+        if isTest { return false }
         #if targetEnvironment(simulator)
         return false
         #else
@@ -49,9 +56,7 @@ struct PolymathApp: App {
     
     @MainActor
     init() {
-        #if os(iOS)
         UNUserNotificationCenter.current().delegate = notificationDelegate
-        #endif
         let schema = Schema([
             Vision.self,
             Domain.self,
@@ -125,7 +130,9 @@ struct PolymathApp: App {
         
         // Check if data already exists
         let domainDescriptor = FetchDescriptor<Domain>()
-        let existingDomains = (try? context.fetch(domainDescriptor)) ?? []
+        let existingDomains: [Domain]
+        do { existingDomains = try context.fetch(domainDescriptor) }
+        catch { DebugLog.log("❌ PolymathApp: fetch domains failed: \(error)"); return }
         
         // Only populate if empty
         guard existingDomains.isEmpty else {
@@ -162,7 +169,9 @@ struct PolymathApp: App {
             }
         )
         
-        guard let tasks = try? context.fetch(descriptor) else { return }
+        let tasks: [ProjectTask]
+        do { tasks = try context.fetch(descriptor) }
+        catch { DebugLog.log("❌ PolymathApp: fetch stale tasks failed: \(error)"); return }
         
         var updatedCount = 0
         for task in tasks {
@@ -189,7 +198,7 @@ struct PolymathApp: App {
         }
         
         if updatedCount > 0 {
-            try? context.save()
+            context.saveOrLog(operation: "refresh stale tasks")
             DebugLog.log("📅 Updated \(updatedCount) stale tasks to today")
         }
     }
@@ -233,6 +242,18 @@ struct ThemedRootView: View {
             .onChange(of: appTheme) { _, _ in
                 applyAppearanceOverride()
             }
+            #if os(iOS)
+            .onReceive(
+                NotificationCenter.default.publisher(
+                    for: NSManagedObjectContext.didSaveObjectsNotification
+                )
+                .debounce(for: .seconds(1.5), scheduler: RunLoop.main)
+            ) { _ in
+                // Task{} yields to the current UI frame before executing,
+                // so the sync never blocks an in-flight layout/render pass.
+                Task { PhoneSessionManager.shared.syncToWatch() }
+            }
+            #endif
             .alert("Storage Recovery Mode", isPresented: $showContainerWarning) {
                 Button("OK", role: .cancel) { }
             } message: {
@@ -282,8 +303,11 @@ extension PolymathApp {
         
         func deleteAll<T: PersistentModel>(_ type: T.Type) {
             let descriptor = FetchDescriptor<T>()
-            if let items = try? context.fetch(descriptor) {
+            do {
+                let items = try context.fetch(descriptor)
                 items.forEach { context.delete($0) }
+            } catch {
+                DebugLog.log("❌ PolymathApp: deleteAll \(T.self) failed: \(error)")
             }
         }
         
@@ -304,7 +328,7 @@ extension PolymathApp {
         deleteAll(CreativeMilestone.self)
         deleteAll(DomainMetricEntry.self)
         
-        try? context.save()
+        context.saveOrLog(operation: "reset sample data")
         DebugLog.log("♻️ Reset local store for sample data")
     }
 }

@@ -44,31 +44,22 @@ struct HabitCheckRow: View {
                     .font(AppTypography.callout)
                     .fontWeight(.medium)
                     .foregroundStyle(AppColors.textPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .minimumScaleFactor(0.85)
                 
-                HStack(spacing: AppSpacing.sm) {
-                    if let domain = habit.domain {
-                        HStack(spacing: AppSpacing.xs) {
-                            Circle()
-                                .fill(domain.type.accentColor)
-                                .frame(width: 8, height: 8)
-                            
-                            Text(domain.name)
-                                .font(AppTypography.caption)
-                                .foregroundStyle(AppColors.textSecondary)
-                        }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AppSpacing.sm) {
+                        habitInfoLine1
+                        habitInfoLine2
                     }
-                    
-                    if let duration = habit.durationMinutes {
-                        Text("• \(duration)m")
-                            .font(AppTypography.caption)
-                            .foregroundStyle(AppColors.textTertiary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        habitInfoLine1
+                        habitInfoLine2
                     }
-                    
-                    Text("• \(habit.frequency.rawValue)")
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColors.textTertiary)
                 }
             }
+            .layoutPriority(1)
             
             Spacer()
             
@@ -127,15 +118,51 @@ struct HabitCheckRow: View {
     private var completionGradient: LinearGradient {
         habit.domain?.type.gradient ?? AppColors.healthGradient
     }
+
+    private var habitInfoLine1: some View {
+        HStack(spacing: AppSpacing.xs) {
+            if let domain = habit.domain {
+                HStack(spacing: AppSpacing.xs) {
+                    Circle()
+                        .fill(domain.type.accentColor)
+                        .frame(width: 8, height: 8)
+                    
+                    Text(domain.name)
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColors.textSecondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+            }
+        }
+    }
+
+    private var habitInfoLine2: some View {
+        HStack(spacing: AppSpacing.xs) {
+            if let duration = habit.durationMinutes {
+                Text("• \(duration)m")
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColors.textTertiary)
+            }
+            
+            Text("• \(habit.frequency.rawValue)")
+                .font(AppTypography.caption)
+                .foregroundStyle(AppColors.textTertiary)
+        }
+    }
     
     private func toggleCompletion() {
         let wasCompleted = habit.isCompletedToday
         withAnimation(.spring(response: 0.3)) {
             let repository = HabitRepository(modelContext: modelContext)
-            if wasCompleted {
-                try? repository.removeCompletion(for: habit)
-            } else {
-                try? repository.logCompletion(for: habit)
+            do {
+                if wasCompleted {
+                    try repository.removeCompletion(for: habit)
+                } else {
+                    try repository.logCompletion(for: habit)
+                }
+            } catch {
+                DebugLog.log("❌ HabitComponents: toggleCompletion failed: \(error)")
             }
         }
         
@@ -251,7 +278,7 @@ struct HabitWeekView: View {
             HStack(spacing: 4) {
                 ForEach(last7Days, id: \.self) { date in
                     let isCompleted = (habit.completions ?? []).contains { completion in
-                        Calendar.current.isDate(completion.completedAt, inSameDayAs: date)
+                        Calendar.current.isDate(completion.completedAtValue, inSameDayAs: date)
                     }
                     
                     let isToday = Calendar.current.isDateInToday(date)

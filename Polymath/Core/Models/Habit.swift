@@ -4,8 +4,8 @@ import SwiftData
 @Model
 final class Habit {
     var id: UUID = UUID()
-    @Attribute(originalName: "name") var _name: String? = ""
-    var icon: String? = "checkmark.circle"
+    var name: String = ""
+    var icon: String = "checkmark.circle"
     var frequencyRaw: String? = HabitFrequency.daily.rawValue
     var targetCount: Int = 1 // e.g., 3 times per week
     var durationMinutes: Int? // For time-based habits
@@ -19,20 +19,18 @@ final class Habit {
     var domain: Domain?
     var project: Project?
     
+    // .cascade: completions belong exclusively to this habit
     @Relationship(deleteRule: .cascade, inverse: \HabitCompletion.habit)
     var completions: [HabitCompletion]?
 
+    // .nullify: tasks can exist independently; deleting a habit clears the
+    // habit back-reference on each task but preserves the tasks themselves
     @Relationship(deleteRule: .nullify, inverse: \ProjectTask.habit)
     var tasks: [ProjectTask]?
     
-    // Safe non-optional accessor for name (backing store can be nil via CloudKit)
-    var name: String {
-        get { _name ?? "" }
-        set { _name = newValue }
-    }
-
+    @Transient
     var frequency: HabitFrequency {
-        get { HabitFrequency(rawValue: frequencyRaw ?? "") ?? .daily }
+        get { HabitFrequency(rawValue: frequencyRaw ?? HabitFrequency.daily.rawValue) ?? .daily }
         set { frequencyRaw = newValue.rawValue }
     }
     
@@ -44,7 +42,7 @@ final class Habit {
         durationMinutes: Int? = nil
     ) {
         self.id = UUID()
-        self._name = name
+        self.name = name
         self.icon = icon
         self.frequencyRaw = frequency.rawValue
         self.targetCount = targetCount
@@ -57,6 +55,7 @@ final class Habit {
     }
     
     // Completion rate for current period (week/month)
+    @Transient
     var completionRate: Double {
         let calendar = Calendar.current
         let now = Date()
@@ -69,17 +68,17 @@ final class Habit {
         case .daily:
             // Last 7 days
             let weekAgo = calendar.date(byAdding: .day, value: -7, to: now)!
-            recentCompletions = completions.filter { $0.completedAt >= weekAgo }
+            recentCompletions = completions.filter { $0.completedAtValue >= weekAgo }
             expectedCount = 7 * targetCount
         case .weekly:
             // Last 4 weeks
             let monthAgo = calendar.date(byAdding: .weekOfYear, value: -4, to: now)!
-            recentCompletions = completions.filter { $0.completedAt >= monthAgo }
+            recentCompletions = completions.filter { $0.completedAtValue >= monthAgo }
             expectedCount = 4 * targetCount
         case .custom:
             // Last 30 days
             let monthAgo = calendar.date(byAdding: .day, value: -30, to: now)!
-            recentCompletions = completions.filter { $0.completedAt >= monthAgo }
+            recentCompletions = completions.filter { $0.completedAtValue >= monthAgo }
             expectedCount = targetCount * 4 // Rough estimate
         }
         
@@ -87,14 +86,29 @@ final class Habit {
         return min(Double(recentCompletions.count) / Double(expectedCount), 1.0)
     }
     
-    // Check if completed today
+    // Check if completed in the current period (today for daily, this week for weekly)
+    @Transient
     var isCompletedToday: Bool {
         let calendar = Calendar.current
-        return (completions ?? []).contains { calendar.isDateInToday($0.completedAt) }
+        let now = Date()
+        let allCompletions = completions ?? []
+        switch frequency {
+        case .daily, .custom:
+            return allCompletions.contains { calendar.isDateInToday($0.completedAtValue) }
+        case .weekly:
+            let thisWeek = calendar.component(.weekOfYear, from: now)
+            let thisYear = calendar.component(.yearForWeekOfYear, from: now)
+            return allCompletions.contains {
+                let d = $0.completedAtValue
+                return calendar.component(.weekOfYear, from: d) == thisWeek
+                    && calendar.component(.yearForWeekOfYear, from: d) == thisYear
+            }
+        }
     }
     
+    @Transient
     var displayIcon: String {
-        (icon ?? "").isEmpty ? "checkmark.circle" : (icon ?? "")
+        icon.isEmpty ? "checkmark.circle" : icon
     }
 }
 
@@ -113,12 +127,18 @@ final class HabitCompletion {
     
     // Relationship
     var habit: Habit?
-    
+
     init(completedAt: Date = Date(), notes: String? = nil, durationMinutes: Int? = nil) {
         self.id = UUID()
         self.completedAt = completedAt
         self.notes = notes
         self.durationMinutes = durationMinutes
+    }
+
+    @Transient
+    var completedAtValue: Date {
+        get { completedAt }
+        set { completedAt = newValue }
     }
 }
 

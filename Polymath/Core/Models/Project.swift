@@ -21,28 +21,34 @@ final class Project {
     // Relationships
     var domain: Domain?
     
+    // .cascade: tasks belong to this project and should not outlive it
     @Relationship(deleteRule: .cascade, inverse: \ProjectTask.project)
     var tasks: [ProjectTask]?
-    
+
+    // .nullify: habits are domain-level constructs; deleting a project clears
+    // the project reference on each habit but keeps the habits alive
     @Relationship(deleteRule: .nullify, inverse: \Habit.project)
     var habits: [Habit]?
     
     // Enums stored as strings for SwiftData compatibility
+    @Transient
     var status: ProjectStatus {
-        get { ProjectStatus(rawValue: statusRaw ?? "") ?? .planning }
+        get { ProjectStatus(rawValue: statusRaw ?? ProjectStatus.planning.rawValue) ?? .planning }
         set { statusRaw = newValue.rawValue }
     }
     
+    @Transient
     var priority: Priority {
-        get { Priority(rawValue: priorityRaw ?? "") ?? .medium }
+        get { Priority(rawValue: priorityRaw ?? Priority.medium.rawValue) ?? .medium }
         set { priorityRaw = newValue.rawValue }
     }
-    
+
+    @Transient
     var phase: CreativePhase? {
         get { phaseRaw.flatMap { CreativePhase(rawValue: $0) } }
         set { phaseRaw = newValue?.rawValue }
     }
-    
+
     init(
         title: String,
         details: String = "",
@@ -62,6 +68,7 @@ final class Project {
     }
     
     // Progress based on completed tasks
+    @Transient
     var progress: Double {
         let taskList = tasks ?? []
         guard !taskList.isEmpty else { return 0 }
@@ -70,11 +77,13 @@ final class Project {
         return max(0, min(progress, 1.0)) // Clamp to 0...1
     }
     
+    @Transient
     var isOverdue: Bool {
         guard let deadline = deadline else { return false }
         return deadline < Date() && status != .completed
     }
     
+    @Transient
     var daysUntilDeadline: Int? {
         guard let deadline = deadline else { return nil }
         return Calendar.current.dateComponents([.day], from: Date(), to: deadline).day

@@ -13,11 +13,14 @@ final class FocusSessionManager: ObservableObject {
     @Published var sessionType: SessionType = .focus
     @Published var isCancellable: Bool = FocusDurationDefaults.cancellableDefault
     @Published var completedSessions: Int = 0
+    @Published var lastSaveError: Error?
     @Published var activeTaskID: UUID?
     @Published var activeTaskTitle: String?
     @Published var activeTaskExpectedMinutes: Int?
     @Published var activeTaskFocusedMinutes: Int = 0
-    
+    /// Non-nil when a prior session was found in storage and not yet dismissed.
+    @Published var pendingRecovery: SessionRecovery?
+
     private var timer: Timer?
     private var startDate: Date?
     private var sessionEndDate: Date?
@@ -27,6 +30,75 @@ final class FocusSessionManager: ObservableObject {
     private var activeTaskContext: ModelContext?
     private var lastLiveActivitySync: Date = .distantPast
     private var isReconcilingLiveActivity = false
+
+    // MARK: - Session Recovery
+
+    struct SessionRecovery: Codable {
+        let sessionTypeRaw: String
+        let remainingSeconds: Int
+        let sessionTotalSeconds: Int
+        let accumulatedFocusSeconds: Int
+        let backgroundedAt: Date
+        let activeTaskID: UUID?
+        let isCancellable: Bool
+    }
+
+    private static let recoveryKey = "focus.session.recovery"
+
+    func persistStateForBackground() {
+        guard isActive else {
+            clearPersistedState()
+            return
+        }
+        let recovery = SessionRecovery(
+            sessionTypeRaw: sessionType.rawValue,
+            remainingSeconds: remainingSeconds,
+            sessionTotalSeconds: sessionTotalSeconds,
+            accumulatedFocusSeconds: accumulatedFocusSeconds,
+            backgroundedAt: Date(),
+            activeTaskID: activeTaskID,
+            isCancellable: isCancellable
+        )
+        guard let data = try? JSONEncoder().encode(recovery) else { return }
+        UserDefaults.standard.set(data, forKey: Self.recoveryKey)
+    }
+
+    func clearPersistedState() {
+        UserDefaults.standard.removeObject(forKey: Self.recoveryKey)
+        pendingRecovery = nil
+    }
+
+    func checkForPendingRecovery() {
+        guard !isActive else { return }
+        guard let data = UserDefaults.standard.data(forKey: Self.recoveryKey),
+              let recovery = try? JSONDecoder().decode(SessionRecovery.self, from: data) else { return }
+        // Only offer recovery if the session would not have ended by now
+        let elapsed = Int(Date().timeIntervalSince(recovery.backgroundedAt))
+        let stillRemaining = recovery.remainingSeconds - elapsed
+        guard stillRemaining > 0 else {
+            clearPersistedState()
+            return
+        }
+        pendingRecovery = recovery
+    }
+
+    func resumeFromRecovery(modelContext: ModelContext? = nil) {
+        guard let recovery = pendingRecovery else { return }
+        clearPersistedState()
+        let elapsed = Int(Date().timeIntervalSince(recovery.backgroundedAt))
+        let remaining = max(0, recovery.remainingSeconds - elapsed)
+        let type = SessionType(rawValue: recovery.sessionTypeRaw) ?? .focus
+        startSession(
+            type: type,
+            modelContext: modelContext,
+            durationMinutes: max(1, remaining / 60),
+            cancellable: recovery.isCancellable
+        )
+    }
+
+    func discardRecovery() {
+        clearPersistedState()
+    }
     
     enum SessionType: String, CaseIterable {
         case focus = "Focus"
@@ -132,6 +204,7 @@ final class FocusSessionManager: ObservableObject {
         sessionTotalSeconds = sessionType.defaultDurationSeconds
         remainingSeconds = sessionTotalSeconds
         sessionEndDate = nil
+        clearPersistedState()
         NotificationService.shared.cancelFocusSessionNotifications()
         FocusLiveActivityManager.end()
         WidgetDataStore.saveFocusState(.empty)
@@ -173,7 +246,8 @@ final class FocusSessionManager: ObservableObject {
         timer = nil
         NotificationService.shared.cancelFocusSessionNotifications()
         sessionEndDate = nil
-        
+        clearPersistedState()
+
         if sessionType == .focus {
             commitFocusTime()
             completedSessions += 1
@@ -262,18 +336,25 @@ final class FocusSessionManager: ObservableObject {
     }
 
     private func ensureTaskInActiveStack(_ task: ProjectTask, modelContext: ModelContext) {
-        if task.isInActiveStack { return }
+        if task.isInActiveStack == true { return }
         let maxSlots = ActiveStackManager.maxSlotsDefault
-        let activeProjects = (try? modelContext.fetch(FetchDescriptor<Project>(
-            predicate: #Predicate { $0.isInActiveStack == true },
-            sortBy: [SortDescriptor(\.updatedAt, order: .forward)]
-        ))) ?? []
-        let activeTasks = (try? modelContext.fetch(FetchDescriptor<ProjectTask>(
-            predicate: #Predicate { task in
-                task.isInActiveStack == true && task.isCompleted == false
-            },
-            sortBy: [SortDescriptor(\.updatedAt, order: .forward)]
-        ))) ?? []
+        let activeProjects: [Project]
+        let activeTasks: [ProjectTask]
+        do {
+            activeProjects = try modelContext.fetch(FetchDescriptor<Project>(
+                predicate: #Predicate { $0.isInActiveStack == true },
+                sortBy: [SortDescriptor(\.updatedAt, order: .forward)]
+            ))
+            activeTasks = try modelContext.fetch(FetchDescriptor<ProjectTask>(
+                predicate: #Predicate { task in
+                    task.isInActiveStack == true && task.isCompleted == false
+                },
+                sortBy: [SortDescriptor(\.updatedAt, order: .forward)]
+            ))
+        } catch {
+            DebugLog.log("❌ FocusSessionManager: ensureTaskInActiveStack fetch failed: \(error)")
+            return
+        }
         
         let activeCount = activeProjects.count + activeTasks.count
         if activeCount >= maxSlots {
@@ -286,7 +367,11 @@ final class FocusSessionManager: ObservableObject {
         
         task.isInActiveStack = true
         task.updatedAt = Date()
-        try? modelContext.save()
+        do {
+            try modelContext.save()
+        } catch {
+            DebugLog.log("❌ ensureTaskInActiveStack save failed: \(error)")
+        }
     }
 
     private func recordFocusSegment() {
@@ -307,15 +392,25 @@ final class FocusSessionManager: ObservableObject {
         let current = task.actualMinutes ?? 0
         task.actualMinutes = current + minutes
         task.updatedAt = Date()
-        try? activeTaskContext?.save()
-        activeTaskFocusedMinutes = task.actualMinutes ?? 0
-        accumulatedFocusSeconds = 0
-        addDailyFocusMinutes(minutes)
+        do {
+            try activeTaskContext?.save()
+            activeTaskFocusedMinutes = task.actualMinutes ?? 0
+            accumulatedFocusSeconds = 0
+            lastSaveError = nil
+            addDailyFocusMinutes(minutes)
+        } catch {
+            // Roll back in-memory change so the next commit retries these minutes
+            task.actualMinutes = current
+            lastSaveError = error
+            DebugLog.log("❌ commitFocusTime save failed: \(error)")
+        }
         syncFocusWidgetState(isPaused: isPaused)
     }
 
     private func syncFocusWidgetState(isPaused: Bool) {
         let isFocusSession = isActive && sessionType == .focus
+        // Only surface endDate when actively running so Text(.timer) counts down correctly
+        let widgetEndDate: Date? = (isActive && !isPaused) ? sessionEndDate : nil
         let state = FocusWidgetState(
             taskTitle: isFocusSession ? activeTaskTitle : nil,
             expectedMinutes: isFocusSession ? activeTaskExpectedMinutes : nil,
@@ -324,6 +419,7 @@ final class FocusSessionManager: ObservableObject {
             isPaused: isPaused,
             remainingSeconds: remainingSeconds,
             totalSeconds: sessionTotalSeconds,
+            endDate: widgetEndDate,
             lastUpdated: Date()
         )
         WidgetDataStore.saveFocusState(state)
@@ -379,6 +475,10 @@ final class FocusSessionManager: ObservableObject {
         remainingSeconds = remaining
         if remaining == 0 {
             completeSession()
+        } else {
+            // The system may have pruned the pending notification while the app was
+            // backgrounded. Re-schedule it so the "session done" banner still fires.
+            scheduleSessionNotifications()
         }
     }
     

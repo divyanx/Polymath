@@ -58,7 +58,7 @@ struct CommandCenterView: View {
                     
                     ScrollViewReader { scrollProxy in
                         ScrollView(.vertical, showsIndicators: true) {
-                            VStack(spacing: isCompact ? 12 : 16) {
+                            VStack(alignment: .leading, spacing: isCompact ? 12 : 16) {
                                 // Compact header (removed redundant hero section)
                                 headerRow(isCompact: isCompact)
 
@@ -69,7 +69,8 @@ struct CommandCenterView: View {
                             }
                             .padding(.top, 8)
                             .padding(.bottom, 12)
-                            .frame(maxWidth: maxContentWidth)
+                            .padding(.horizontal, horizontalPadding)
+                            .frame(maxWidth: maxContentWidth + horizontalPadding * 2)
                             .frame(maxWidth: .infinity, alignment: .center)
                         }
                         .onAppear {
@@ -106,11 +107,34 @@ struct CommandCenterView: View {
                 streakManager?.refresh()
             }
         }
+        // Reload managers when @Query data changes (replaces broken CoreData observer)
+        .onChange(of: tasks) { _, _ in
+            stackManager?.loadActiveItems()
+        }
+        .onChange(of: habits) { _, _ in
+            streakManager?.refresh()
+        }
 #if os(iOS)
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
             stackManager?.reloadIfNeeded()
+            streakManager?.refresh()
         }
 #endif
+        // Session recovery alert (shown when a prior session was found on launch)
+        .alert("Resume Focus Session?", isPresented: Binding(
+            get: { focusManager.pendingRecovery != nil },
+            set: { if !$0 { focusManager.discardRecovery() } }
+        )) {
+            Button("Resume") { focusManager.resumeFromRecovery(modelContext: modelContext) }
+            Button("Discard", role: .destructive) { focusManager.discardRecovery() }
+        } message: {
+            if let recovery = focusManager.pendingRecovery {
+                let type = FocusSessionManager.SessionType(rawValue: recovery.sessionTypeRaw)?.rawValue ?? "Focus"
+                let elapsed = Int(Date().timeIntervalSince(recovery.backgroundedAt))
+                let remaining = max(0, recovery.remainingSeconds - elapsed)
+                Text("\(type) session was interrupted with \(remaining / 60)m \(remaining % 60)s remaining.")
+            }
+        }
         // Sheets
         .sheet(isPresented: $showFocusSession) {
             FocusSessionView(manager: focusManager)
@@ -145,13 +169,12 @@ struct CommandCenterView: View {
     }
     
     // MARK: - Background
-    
+
     @State private var animateBackground = false
-    
+
     private var backgroundView: some View {
         GeometryReader { geometry in
             ZStack {
-                // Adaptive gradient base
                 if colorScheme == .dark {
                     LinearGradient(
                         colors: [
@@ -162,15 +185,14 @@ struct CommandCenterView: View {
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
-                    
-                    // Ultra-subtle accent lighting (only in dark mode)
-                    // Using geometry size to position relative to screen, not expand it
+
+                    // Career orb — indigo, top-left
                     Circle()
                         .fill(
                             RadialGradient(
                                 colors: [
+                                    AppColors.careerAccent.opacity(0.06),
                                     AppColors.careerAccent.opacity(0.02),
-                                    AppColors.careerAccent.opacity(0.005),
                                     Color.clear
                                 ],
                                 center: .center,
@@ -179,15 +201,17 @@ struct CommandCenterView: View {
                             )
                         )
                         .frame(width: 600, height: 600)
+                        .scaleEffect(animateBackground ? 1.08 : 0.94)
                         .position(x: geometry.size.width * 0.2, y: geometry.size.height * 0.2)
-                        .blur(radius: 60)
-                    
+                        .blur(radius: 70)
+
+                    // Mastery orb — amber-purple, bottom-right
                     Circle()
                         .fill(
                             RadialGradient(
                                 colors: [
+                                    AppColors.masteryAccent.opacity(0.05),
                                     AppColors.masteryAccent.opacity(0.015),
-                                    AppColors.masteryAccent.opacity(0.003),
                                     Color.clear
                                 ],
                                 center: .center,
@@ -196,10 +220,28 @@ struct CommandCenterView: View {
                             )
                         )
                         .frame(width: 500, height: 500)
-                        .position(x: geometry.size.width * 0.8, y: geometry.size.height * 0.7)
+                        .scaleEffect(animateBackground ? 0.92 : 1.06)
+                        .position(x: geometry.size.width * 0.85, y: geometry.size.height * 0.7)
+                        .blur(radius: 60)
+
+                    // Creative orb — red/orange, center-right (subtle accent)
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    AppColors.creativeAccent.opacity(0.035),
+                                    Color.clear
+                                ],
+                                center: .center,
+                                startRadius: 20,
+                                endRadius: 180
+                            )
+                        )
+                        .frame(width: 360, height: 360)
+                        .scaleEffect(animateBackground ? 1.04 : 0.97)
+                        .position(x: geometry.size.width * 0.7, y: geometry.size.height * 0.3)
                         .blur(radius: 50)
                 } else {
-                    // Light mode: clean, subtle gradient
                     LinearGradient(
                         colors: [
                             Color(hex: "F5F7FA"),
@@ -213,44 +255,71 @@ struct CommandCenterView: View {
             }
         }
         .ignoresSafeArea()
+        .onAppear {
+            withAnimation(.easeInOut(duration: 7).repeatForever(autoreverses: true)) {
+                animateBackground = true
+            }
+        }
     }
     
     // MARK: - Hero Section
-    
+
+    @State private var headerVisible = false
+
     // Simplified header row - no redundant "Command Center" title
     private func headerRow(isCompact: Bool) -> some View {
         let summary = todayPulseData
         let status = todayPulseStatus(for: summary)
-        
-        return HStack(alignment: .center) {
-            // Just greeting - title is in navigation bar already
-            Text(getCurrentGreeting())
-                .font(isCompact ? AppTypography.subheadline : AppTypography.callout)
-                .fontWeight(.medium)
-                .foregroundStyle(AppColors.textSecondary)
-            
-            Spacer()
-            
-            // Compact status indicator (avoid duplicating Today Pulse metrics)
-            if summary.totalItems > 0 {
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text("Today")
-                        .font(AppTypography.caption2)
+
+        return HStack(alignment: .center, spacing: AppSpacing.md) {
+            // Greeting
+            VStack(alignment: .leading, spacing: 2) {
+                Text(getCurrentGreeting())
+                    .font(isCompact
+                        ? .system(size: 22, weight: .bold, design: .rounded)
+                        : .system(size: 20, weight: .bold, design: .rounded)
+                    )
+                    .foregroundStyle(AppColors.textPrimary)
+
+                if let nickname = UserDefaults.standard.string(forKey: AppSettingKeys.profileNickname),
+                   !nickname.isEmpty {
+                    Text(nickname)
+                        .font(isCompact ? AppTypography.footnote : AppTypography.caption)
                         .foregroundStyle(AppColors.textTertiary)
-                    
-                    HStack(spacing: 6) {
-                        Circle()
-                            .fill(status.color)
-                            .frame(width: 6, height: 6)
-                        Text(status.title)
-                            .font(AppTypography.captionBold)
-                            .foregroundStyle(AppColors.textPrimary)
-                    }
                 }
-            } else {
-                Text("Today")
-                    .font(AppTypography.caption2)
-                    .foregroundStyle(AppColors.textTertiary)
+            }
+
+            Spacer()
+
+            // Compact status badge
+            if summary.totalItems > 0 {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(status.color)
+                        .frame(width: 7, height: 7)
+                        .shadow(color: status.color.opacity(0.6), radius: 4)
+                    Text(status.title)
+                        .font(AppTypography.captionBold)
+                        .foregroundStyle(AppColors.textPrimary)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(
+                    Capsule()
+                        .fill(colorScheme == .dark
+                            ? status.color.opacity(0.15)
+                            : status.color.opacity(0.1)
+                        )
+                        .overlay(Capsule().stroke(status.color.opacity(0.25), lineWidth: 1))
+                )
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .opacity(headerVisible ? 1 : 0)
+        .offset(y: headerVisible ? 0 : -8)
+        .onAppear {
+            withAnimation(.easeOut(duration: 0.4).delay(0.1)) {
+                headerVisible = true
             }
         }
     }
@@ -261,11 +330,20 @@ struct CommandCenterView: View {
         if isCompact {
             return .single
         }
+        #if os(macOS)
+        // On macOS the content pane sits beside the sidebar (~280pt), so a
+        // 1100pt window leaves ~820pt for content. Use a lower threshold so
+        // the two-column layout kicks in at a normal Mac window size.
+        if width >= 800 {
+            return .double
+        }
+        #else
         // Use double column only for wider screens (12.9" iPad, Mac, etc.)
         // 11" iPad portrait (~834pt) stays in single column
         if width >= 1024 {
             return .double
         }
+        #endif
         return .single
     }
 
@@ -273,22 +351,30 @@ struct CommandCenterView: View {
         let insetWidth = max(0, contentWidth - (horizontalPadding * 2))
         switch layout {
         case .single:
+            #if os(macOS)
+            // On macOS single layout is only reached for narrow windows;
+            // let it fill the available pane width rather than cap at 680.
+            return insetWidth
+            #else
             return min(insetWidth, 680)
+            #endif
         case .double:
             return min(insetWidth, 1440)
         }
     }
 
     private func horizontalPadding(for layout: DashboardLayout, isCompact: Bool) -> CGFloat {
-        if isCompact {
-            return 12
-        }
+        if isCompact { return 12 }
+        #if os(macOS)
+        // macOS NavigationSplitView content area already has system-provided
+        // insets from the sidebar separator.
+        return 24
+        #else
         switch layout {
-        case .single:
-            return 16
-        case .double:
-            return 32
+        case .single: return 16
+        case .double: return 32
         }
+        #endif
     }
 
     @ViewBuilder
@@ -296,9 +382,9 @@ struct CommandCenterView: View {
         switch layout {
         case .single:
             // Mobile/Tablet: Vertical stack - chips expand to fill width
-            VStack(alignment: .center, spacing: isCompact ? 12 : 16) {
+            VStack(alignment: .leading, spacing: isCompact ? 12 : 16) {
                 todayPulseSection(isCompact: isCompact, expandChips: true)
-                quickActionsSection
+                quickActionsSection(isCompact: isCompact)
                 focusSessionSection
                 domainBarChartSection(isCompact: isCompact, availableWidth: .infinity)
                 activeStackSectionView()
@@ -306,38 +392,46 @@ struct CommandCenterView: View {
             }
             
         case .double:
-            // Wide Screen: Centralized Layout with proper spacing
+            // Wide Screen: equal-width two-column layout
             VStack(alignment: .leading, spacing: AppSpacing.xl) {
-                // Row 1: Today Pulse + Quick Actions (matched heights)
+                // Row 1: Today Pulse + Quick Actions — 50/50 equal split.
+                // Both cards get frame(maxWidth: .infinity) so each takes
+                // exactly half the available width regardless of window size.
+                // The HStack also gets frame(maxWidth: .infinity) so the VStack
+                // claims the full proposed width and all subsequent rows expand.
                 HStack(alignment: .top, spacing: AppSpacing.lg) {
-                    todayPulseSection(isCompact: isCompact, expandChips: false)
+                    todayPulseSection(isCompact: isCompact, expandChips: true)
                         .frame(maxWidth: .infinity)
-                    
+
                     quickActionsSectionMatched
-                        .frame(width: 280)
+                        .frame(maxWidth: .infinity)
                 }
-                
+                .frame(maxWidth: .infinity)
+
                 // Row 2: Focus Session (if active)
                 focusSessionSection
-                
+
                 // Row 3: Domains Bar Chart (Full Width)
                 domainBarChartSection(isCompact: isCompact, availableWidth: availableWidth)
-                
+
                 // Row 4: Active Stack (full width, responsive cards)
                 activeStackSectionView(availableWidth: availableWidth)
-                
+
                 // Row 5: Habits (Full Width, responsive cards)
                 habitStreakSectionView(availableWidth: availableWidth)
             }
+            .frame(maxWidth: .infinity)
         }
     }
 
     // MARK: - Today Pulse
-    
+
+    @State private var pulseVisible = false
+
     private func todayPulseSection(isCompact: Bool, expandChips: Bool) -> some View {
         let summary = todayPulseData
         let status = todayPulseStatus(for: summary)
-        
+
         return VStack(alignment: .leading, spacing: AppSpacing.sm) {
             // Header with ring and status
             HStack(spacing: AppSpacing.md) {
@@ -352,7 +446,7 @@ struct CommandCenterView: View {
                     ),
                     showPercentage: true
                 )
-                
+
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Today")
                         .font(AppTypography.caption)
@@ -362,10 +456,10 @@ struct CommandCenterView: View {
                         .fontWeight(.semibold)
                         .foregroundStyle(AppColors.textPrimary)
                 }
-                
+
                 Spacer()
             }
-            
+
             // Metric chips - responsive layout
             todayMetricChipsLayout(
                 tasksCompleted: summary.tasksCompleted,
@@ -375,10 +469,10 @@ struct CommandCenterView: View {
                 focusMinutes: summary.focusMinutes,
                 expandWidth: expandChips
             )
-            
+
             todayNextUpRow(summary: summary)
         }
-        .padding(isCompact ? AppSpacing.sm : AppSpacing.md)
+        .padding(isCompact ? AppSpacing.md : AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.lg)
                 .fill(colorScheme == .dark
@@ -397,6 +491,13 @@ struct CommandCenterView: View {
                 )
         )
         .frame(maxWidth: .infinity)
+        .opacity(pulseVisible ? 1 : 0)
+        .offset(y: pulseVisible ? 0 : 16)
+        .onAppear {
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.8).delay(0.15)) {
+                pulseVisible = true
+            }
+        }
         .tourAnchor(AppTourAnchors.commandOverview)
         .id(AppTourAnchors.commandOverview)
     }
@@ -490,68 +591,20 @@ struct CommandCenterView: View {
         focusMinutes: Int,
         expandWidth: Bool
     ) -> some View {
-        todayMetricChip(
-            icon: "checkmark.circle",
-            title: "Tasks",
-            value: "\(tasksCompleted)/\(tasksTotal)",
-            color: AppColors.careerAccent,
-            expandWidth: expandWidth
+        AnimatedMetricChip(
+            icon: "checkmark.circle", title: "Tasks",
+            completed: tasksCompleted, total: tasksTotal, isFocus: false,
+            color: AppColors.careerAccent, expandWidth: expandWidth, delay: 0.15
         )
-        todayMetricChip(
-            icon: "repeat.circle",
-            title: "Habits",
-            value: "\(habitsCompleted)/\(habitsTotal)",
-            color: AppColors.healthAccent,
-            expandWidth: expandWidth
+        AnimatedMetricChip(
+            icon: "repeat.circle", title: "Habits",
+            completed: habitsCompleted, total: habitsTotal, isFocus: false,
+            color: AppColors.healthAccent, expandWidth: expandWidth, delay: 0.25
         )
-        todayMetricChip(
-            icon: "brain.head.profile",
-            title: "Focus",
-            value: focusTimeLabel(minutes: focusMinutes),
-            color: AppColors.academicAccent,
-            expandWidth: expandWidth
-        )
-    }
-
-    private func todayMetricChip(icon: String, title: String, value: String, color: Color, expandWidth: Bool) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(AppTypography.callout)
-                .foregroundStyle(color)
-            
-            VStack(alignment: .leading, spacing: 2) {
-                Text(value)
-                    .font(AppTypography.footnote)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(AppColors.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .monospacedDigit()
-                
-                Text(title)
-                    .font(AppTypography.caption2)
-                    .foregroundStyle(AppColors.textTertiary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-            }
-            
-            if expandWidth {
-                Spacer(minLength: 0)
-            }
-        }
-        .padding(.vertical, 10)
-        .padding(.horizontal, 14)
-        .frame(minWidth: 110, maxWidth: expandWidth ? .infinity : nil)
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.md)
-                .fill(colorScheme == .dark
-                    ? color.opacity(0.25)
-                    : color.opacity(0.12)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: AppRadius.md)
-                        .stroke(colorScheme == .dark ? color.opacity(0.3) : Color.clear, lineWidth: 1)
-                )
+        AnimatedMetricChip(
+            icon: "brain.head.profile", title: "Focus",
+            completed: focusMinutes, total: 0, isFocus: true,
+            color: AppColors.academicAccent, expandWidth: expandWidth, delay: 0.35
         )
     }
     
@@ -675,22 +728,33 @@ struct CommandCenterView: View {
     }
     
     private func domainBarRowContent(domain: Domain, progress: Double, subtitle: String, isCompact: Bool) -> some View {
-        HStack(spacing: 12) {
-            domainIcon(for: domain)
-            domainProgressContent(domain: domain, progress: progress, subtitle: subtitle)
+        HStack(spacing: 0) {
+            // Colored left accent strip
+            RoundedRectangle(cornerRadius: 2)
+                .fill(domain.type.accentColor)
+                .frame(width: 3)
+                .padding(.vertical, 10)
+
+            HStack(spacing: 12) {
+                domainIcon(for: domain)
+                domainProgressContent(domain: domain, progress: progress, subtitle: subtitle)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, isCompact ? AppSpacing.sm : AppSpacing.md)
+            .padding(.vertical, isCompact ? 10 : 12)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, isCompact ? AppSpacing.sm : AppSpacing.md)
-        .padding(.vertical, isCompact ? 10 : 12)
         .background(
             RoundedRectangle(cornerRadius: AppRadius.md)
                 .fill(colorScheme == .dark
-                    ? domain.type.accentColor.opacity(0.18)
-                    : domain.type.accentColor.opacity(0.08)
+                    ? AppColors.surface.opacity(0.35)
+                    : Color.black.opacity(0.025)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: AppRadius.md)
-                        .stroke(colorScheme == .dark ? domain.type.accentColor.opacity(0.25) : Color.clear, lineWidth: 1)
+                        .stroke(colorScheme == .dark
+                            ? Color.white.opacity(0.06)
+                            : Color.black.opacity(0.05),
+                            lineWidth: 1)
                 )
         )
     }
@@ -710,15 +774,13 @@ struct CommandCenterView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(domain.name)
-                    .font(AppTypography.subheadline)
-                    .fontWeight(.semibold)
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(AppColors.textPrimary)
-                
+
                 Spacer()
-                
+
                 Text("\(Int(progress * 100))%")
-                    .font(AppTypography.subheadline)
-                    .fontWeight(.bold)
+                    .font(.system(size: 15, weight: .bold, design: .rounded))
                     .foregroundStyle(domain.type.accentColor)
                     .monospacedDigit()
             }
@@ -726,38 +788,14 @@ struct CommandCenterView: View {
             domainProgressBar(domain: domain, progress: progress)
             
             Text(subtitle)
-                .font(AppTypography.caption2)
+                .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(AppColors.textSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
     
     private func domainProgressBar(domain: Domain, progress: Double) -> some View {
-        ZStack(alignment: .leading) {
-            RoundedRectangle(cornerRadius: 4)
-                .fill(colorScheme == .dark
-                    ? AppColors.surface.opacity(0.5)
-                    : Color.black.opacity(0.06)
-                )
-                .frame(height: 6)
-            
-            GeometryReader { geometry in
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                domain.type.accentColor,
-                                domain.type.accentColor.opacity(0.8)
-                            ],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .frame(width: max(0, geometry.size.width * progress), height: 6)
-            }
-            .frame(height: 6)
-        }
-        .frame(height: 6)
+        AnimatedDomainProgressBar(domain: domain, progress: progress, colorScheme: colorScheme)
     }
     
     private func domainTodayData(for domain: Domain) -> (completed: Int, total: Int, completionRate: Double) {
@@ -844,6 +882,7 @@ struct CommandCenterView: View {
                         radius: 12, x: 0, y: 4
                     )
             )
+            .frame(maxWidth: .infinity)
             .onTapGesture {
                 showFocusSession = true
             }
@@ -1150,8 +1189,8 @@ struct CommandCenterView: View {
     
     // MARK: - Quick Actions
     
-    private var quickActionsSection: some View {
-        quickActionsSectionView(isCompact: false, matchHeight: false)
+    private func quickActionsSection(isCompact: Bool) -> some View {
+        quickActionsSectionView(isCompact: isCompact, matchHeight: false)
     }
     
     private var quickActionsSectionMatched: some View {
@@ -1164,27 +1203,32 @@ struct CommandCenterView: View {
                 .font(AppTypography.subheadline)
                 .fontWeight(.semibold)
                 .foregroundStyle(AppColors.textPrimary)
-            
+
+            // When stretching to match an adjacent card, center the buttons
+            // vertically so there is no awkward dead space at the bottom.
+            if matchHeight { Spacer(minLength: 0) }
+
             // Fixed 3-column grid - always shows all buttons
             HStack(spacing: isCompact ? 8 : 10) {
                 QuickActionButton(
                     title: "Focus",
                     icon: "brain.head.profile",
                     color: AppColors.careerAccent,
-                    shortcut: "⌘F"
+                    shortcut: "⌘F",
+                    isPrimary: true
                 ) {
                     showFocusSession = true
                 }
-                
+
                 QuickActionButton(
-                    title: "Add", 
+                    title: "Add",
                     icon: "plus.circle",
                     color: AppColors.healthAccent,
                     shortcut: "⌘N"
                 ) {
                     showQuickEntry = true
                 }
-                
+
                 QuickActionButton(
                     title: "Goals",
                     icon: "target",
@@ -1194,10 +1238,8 @@ struct CommandCenterView: View {
                     showGoalReview = true
                 }
             }
-            
-            if matchHeight {
-                Spacer(minLength: 0)
-            }
+
+            if matchHeight { Spacer(minLength: 0) }
         }
         .padding(isCompact ? AppSpacing.md : AppSpacing.lg)
         .background(
@@ -1286,11 +1328,13 @@ struct QuickActionButton: View {
     let icon: String
     let color: Color
     var shortcut: String? = nil
+    var isPrimary: Bool = false
     let action: () -> Void
-    
+
     @State private var isHovered = false
+    @State private var isPressed = false
     @Environment(\.colorScheme) private var colorScheme
-    
+
     private var shouldShowShortcut: Bool {
         #if os(iOS)
         return UIDevice.current.userInterfaceIdiom != .phone
@@ -1298,21 +1342,36 @@ struct QuickActionButton: View {
         return true
         #endif
     }
-    
+
     var body: some View {
         Button(action: action) {
             VStack(spacing: 8) {
-                // Icon container - more prominent
+                // Icon with gradient background
                 ZStack {
                     Circle()
-                        .fill(color.opacity(isHovered ? 0.35 : 0.2))
+                        .fill(
+                            LinearGradient(
+                                colors: [color.opacity(isHovered ? 0.45 : 0.28), color.opacity(isHovered ? 0.25 : 0.14)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
                         .frame(width: 48, height: 48)
-                    
+                        .shadow(
+                            color: isPrimary ? color.opacity(colorScheme == .dark ? 0.45 : 0.3) : .clear,
+                            radius: isHovered ? 12 : 8,
+                            x: 0, y: 3
+                        )
+
                     Image(systemName: icon)
                         .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(color)
+                        .foregroundStyle(
+                            isPrimary
+                                ? LinearGradient(colors: [color, color.opacity(0.7)], startPoint: .top, endPoint: .bottom)
+                                : LinearGradient(colors: [color], startPoint: .top, endPoint: .bottom)
+                        )
                 }
-                
+
                 Text(title)
                     .font(AppTypography.footnote)
                     .fontWeight(.medium)
@@ -1320,7 +1379,7 @@ struct QuickActionButton: View {
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                
+
                 if let shortcut = shortcut, shouldShowShortcut {
                     Text(shortcut)
                         .font(AppTypography.caption2)
@@ -1338,7 +1397,12 @@ struct QuickActionButton: View {
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: AppRadius.md)
-                            .stroke(colorScheme == .dark ? color.opacity(0.25) : Color.clear, lineWidth: 1)
+                            .stroke(
+                                colorScheme == .dark
+                                    ? color.opacity(isPrimary ? 0.4 : 0.2)
+                                    : color.opacity(isPrimary ? 0.25 : 0),
+                                lineWidth: isPrimary ? 1 : 1
+                            )
                     )
                     .shadow(
                         color: colorScheme == .dark
@@ -1349,18 +1413,141 @@ struct QuickActionButton: View {
             )
         }
         .buttonStyle(.plain)
-        .scaleEffect(isHovered ? 1.02 : 1.0)
+        .scaleEffect(isPressed ? 0.94 : (isHovered ? 1.02 : 1.0))
+        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: isPressed)
         .onHover { hovering in
             withAnimation(.easeOut(duration: 0.1)) {
                 isHovered = hovering
             }
         }
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in isPressed = true }
+                .onEnded { _ in isPressed = false }
+        )
         .help(helpText)
     }
 
     private var helpText: String {
         guard shouldShowShortcut, let shortcut else { return title }
         return "\(title) (\(shortcut))"
+    }
+}
+
+// MARK: - Animated Metric Chip
+
+private struct AnimatedMetricChip: View {
+    let icon: String
+    let title: String
+    let completed: Int
+    let total: Int
+    let isFocus: Bool
+    let color: Color
+    let expandWidth: Bool
+    let delay: Double
+
+    @State private var displayed: Int = 0
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var valueText: String {
+        if isFocus {
+            let h = displayed / 60
+            let m = displayed % 60
+            return h > 0 ? "\(h)h \(m)m" : "\(displayed)m"
+        }
+        return "\(displayed)/\(total)"
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(AppTypography.callout)
+                .foregroundStyle(color)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(valueText)
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .foregroundStyle(AppColors.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .monospacedDigit()
+                    .contentTransition(.numericText(countsDown: false))
+
+                Text(title)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(AppColors.textTertiary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+
+            if expandWidth { Spacer(minLength: 0) }
+        }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 14)
+        .frame(minWidth: expandWidth ? 0 : 110, maxWidth: expandWidth ? .infinity : nil)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.md)
+                .fill(colorScheme == .dark ? AppColors.surface.opacity(0.5) : color.opacity(0.07))
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppRadius.md)
+                        .stroke(colorScheme == .dark ? color.opacity(0.18) : color.opacity(0.12), lineWidth: 1)
+                )
+        )
+        .onAppear {
+            guard !reduceMotion else { displayed = completed; return }
+            withAnimation(.spring(response: 0.7, dampingFraction: 0.8).delay(delay)) {
+                displayed = completed
+            }
+        }
+        .onChange(of: completed) { _, newVal in
+            withAnimation(.spring(response: 0.4)) { displayed = newVal }
+        }
+    }
+}
+
+// MARK: - Animated Domain Progress Bar
+
+struct AnimatedDomainProgressBar: View {
+    let domain: Domain
+    let progress: Double
+    let colorScheme: ColorScheme
+
+    @State private var animatedProgress: Double = 0
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            RoundedRectangle(cornerRadius: 4)
+                .fill(colorScheme == .dark
+                    ? Color.white.opacity(0.07)
+                    : Color.black.opacity(0.06)
+                )
+                .frame(height: 6)
+
+            GeometryReader { geometry in
+                RoundedRectangle(cornerRadius: 4)
+                    .fill(
+                        LinearGradient(
+                            colors: [domain.type.accentColor, domain.type.accentColor.opacity(0.75)],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .frame(width: max(0, geometry.size.width * animatedProgress), height: 6)
+            }
+            .frame(height: 6)
+        }
+        .frame(height: 6)
+        .onAppear {
+            withAnimation(.spring(response: 0.8, dampingFraction: 0.75).delay(0.15)) {
+                animatedProgress = progress
+            }
+        }
+        .onChange(of: progress) { _, newValue in
+            withAnimation(.spring(response: 0.5)) {
+                animatedProgress = newValue
+            }
+        }
     }
 }
 

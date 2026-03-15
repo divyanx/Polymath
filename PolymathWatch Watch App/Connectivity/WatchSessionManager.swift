@@ -29,6 +29,7 @@ final class WatchSessionManager: NSObject, ObservableObject {
     // MARK: - Send Action to iPhone
 
     func send(action: WatchAction) {
+        guard session.activationState == .activated else { return }
         guard session.isReachable else {
             // Queue as user info transfer for background delivery
             if let data = try? JSONEncoder().encode(action) {
@@ -48,6 +49,7 @@ final class WatchSessionManager: NSObject, ObservableObject {
     }
 
     func requestSync() {
+        guard session.activationState == .activated else { return }
         if session.isReachable {
             session.sendMessage(
                 [WatchMessageKey.requestSync: true],
@@ -157,7 +159,8 @@ final class WatchSessionManager: NSObject, ObservableObject {
             totalSeconds: totalSeconds,
             sessionTypeRaw: sessionType.rawValue,
             taskTitle: focusState.taskTitle,
-            completedSessions: focusState.completedSessions
+            completedSessions: focusState.completedSessions,
+            focusedMinutesToday: 0
         )
         startLocalFocusTicker()
     }
@@ -171,7 +174,8 @@ final class WatchSessionManager: NSObject, ObservableObject {
             totalSeconds: focusState.totalSeconds,
             sessionTypeRaw: focusState.sessionTypeRaw,
             taskTitle: focusState.taskTitle,
-            completedSessions: focusState.completedSessions
+            completedSessions: focusState.completedSessions,
+            focusedMinutesToday: focusState.focusedMinutesToday
         )
     }
 
@@ -184,7 +188,8 @@ final class WatchSessionManager: NSObject, ObservableObject {
             totalSeconds: focusState.totalSeconds,
             sessionTypeRaw: focusState.sessionTypeRaw,
             taskTitle: focusState.taskTitle,
-            completedSessions: focusState.completedSessions
+            completedSessions: focusState.completedSessions,
+            focusedMinutesToday: focusState.focusedMinutesToday
         )
         startLocalFocusTicker()
     }
@@ -198,7 +203,7 @@ final class WatchSessionManager: NSObject, ObservableObject {
     private func startLocalFocusTicker() {
         localFocusTimer?.invalidate()
         localFocusTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 guard let self else { return }
                 guard self.focusState.isActive, !self.focusState.isPaused else { return }
 
@@ -211,6 +216,7 @@ final class WatchSessionManager: NSObject, ObservableObject {
                     return
                 }
 
+                let elapsed = max(0, self.focusState.totalSeconds - nextRemaining) / 60
                 self.focusState = WatchFocusStateDTO(
                     isActive: true,
                     isPaused: false,
@@ -218,7 +224,8 @@ final class WatchSessionManager: NSObject, ObservableObject {
                     totalSeconds: self.focusState.totalSeconds,
                     sessionTypeRaw: self.focusState.sessionTypeRaw,
                     taskTitle: self.focusState.taskTitle,
-                    completedSessions: self.focusState.completedSessions
+                    completedSessions: self.focusState.completedSessions,
+                    focusedMinutesToday: elapsed
                 )
             }
         }
@@ -255,10 +262,10 @@ extension WatchSessionManager: WCSessionDelegate {
         _ session: WCSession,
         didReceiveMessageData messageData: Data
     ) {
-        guard let payload = try? JSONDecoder().decode(WatchSyncPayload.self, from: messageData) else {
-            return
-        }
         Task { @MainActor in
+            guard let payload = try? JSONDecoder().decode(WatchSyncPayload.self, from: messageData) else {
+                return
+            }
             applyPayload(payload)
         }
     }
@@ -267,9 +274,9 @@ extension WatchSessionManager: WCSessionDelegate {
         _ session: WCSession,
         didReceiveMessage message: [String: Any]
     ) {
-        if let data = message[WatchMessageKey.syncPayload] as? Data,
-           let payload = try? JSONDecoder().decode(WatchSyncPayload.self, from: data) {
-            Task { @MainActor in
+        Task { @MainActor in
+            if let data = message[WatchMessageKey.syncPayload] as? Data,
+               let payload = try? JSONDecoder().decode(WatchSyncPayload.self, from: data) {
                 applyPayload(payload)
             }
         }
@@ -280,9 +287,9 @@ extension WatchSessionManager: WCSessionDelegate {
         _ session: WCSession,
         didReceiveUserInfo userInfo: [String: Any] = [:]
     ) {
-        if let data = userInfo[WatchMessageKey.syncPayload] as? Data,
-           let payload = try? JSONDecoder().decode(WatchSyncPayload.self, from: data) {
-            Task { @MainActor in
+        Task { @MainActor in
+            if let data = userInfo[WatchMessageKey.syncPayload] as? Data,
+               let payload = try? JSONDecoder().decode(WatchSyncPayload.self, from: data) {
                 applyPayload(payload)
             }
         }

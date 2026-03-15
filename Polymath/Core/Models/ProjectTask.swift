@@ -48,16 +48,19 @@ final class ProjectTask {
     var project: Project?
     var habit: Habit? // For habit-generated tasks
     
+    @Transient
     var priority: Priority {
-        get { Priority(rawValue: priorityRaw ?? "") ?? .medium }
+        get { Priority(rawValue: priorityRaw ?? Priority.medium.rawValue) ?? .medium }
         set { priorityRaw = newValue.rawValue }
     }
-    
+
+    @Transient
     var contextTag: ContextTag {
-        get { ContextTag(rawValue: contextTagRaw ?? "") ?? .shallow }
+        get { ContextTag(rawValue: contextTagRaw ?? ContextTag.shallow.rawValue) ?? .shallow }
         set { contextTagRaw = newValue.rawValue }
     }
-    
+
+    @Transient
     var recurrence: TaskRecurrence {
         get { TaskRecurrence(rawValue: recurrenceRaw ?? TaskRecurrence.none.rawValue) ?? .none }
         set { recurrenceRaw = newValue.rawValue }
@@ -95,22 +98,26 @@ final class ProjectTask {
         updatedAt = Date()
     }
     
+    @Transient
     var isOverdue: Bool {
         guard let dueDate = dueDate else { return false }
         return dueDate < Date() && !isCompleted
     }
     
+    @Transient
     var isScheduledToday: Bool {
         guard let scheduledDate = scheduledDate else { return false }
         return Calendar.current.isDateInToday(scheduledDate)
     }
     
     // Duration for timeline display
+    @Transient
     var scheduledDuration: TimeInterval? {
         guard let start = scheduledStartTime, let end = scheduledEndTime else { return nil }
         return end.timeIntervalSince(start)
     }
     
+    @Transient
     var trajectoryStatus: TaskTrajectoryStatus {
         guard let dueDate, let estimatedMinutes, estimatedMinutes > 0 else { return .unknown }
         let totalInterval = dueDate.timeIntervalSince(createdAt)

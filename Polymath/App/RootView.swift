@@ -8,13 +8,13 @@ import UIKit
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var tourManager: AppTourManager
-    @AppStorage("selectedTab") private var selectedTabRaw: String = AppTab.commandCenter.rawValue
+    @AppStorage(AppSettingKeys.selectedTab) private var selectedTabRaw: String = AppTab.commandCenter.rawValue
+    @AppStorage(AppSettingKeys.hasLaunchedBefore) private var hasLaunchedBefore = false
+    @AppStorage(AppSettingKeys.didRequestNotificationPermissions) private var didRequestNotificationPermissions = false
     @State private var selectedTabState: AppTab = .commandCenter
     @State private var showOnboarding = false
     @State private var sidebarSelection: SidebarSelection?
-#if os(iOS)
     @Environment(\.scenePhase) private var scenePhase
-#endif
 #if os(iOS)
     @State private var didSetMinWindowSize = false
 #endif
@@ -46,6 +46,12 @@ struct RootView: View {
             WidgetDataStore.scheduleUpdate(modelContext: modelContext, debounce: true)
 #endif
 #if os(iOS)
+            // Only request for returning users; new users get prompted after onboarding
+            if !showOnboarding {
+                requestNotificationPermissionsIfNeeded()
+            }
+#endif
+#if os(iOS)
             if SyncManager.isCloudKitEnabled {
                 RemoteNotificationRegistrar.registerIfNeeded()
             }
@@ -56,18 +62,35 @@ struct RootView: View {
 #if os(iOS)
             applyMinimumWindowSizeIfNeeded()
 #endif
+            FocusSessionManager.shared.checkForPendingRecovery()
         }
-#if os(iOS)
         .onChange(of: scenePhase) { _, newPhase in
-            if newPhase == .active {
+            switch newPhase {
+            case .background:
+                FocusSessionManager.shared.persistStateForBackground()
+            case .active:
+#if os(iOS)
                 FocusSessionManager.shared.processLiveActivityStateIfNeeded()
                 FocusSessionManager.shared.refreshTimerFromEndDate()
+#endif
+            default:
+                break
             }
         }
-#endif
         .onChange(of: showOnboarding) { _, isPresented in
             if isPresented == false {
                 tourManager.startIfNeeded()
+#if os(iOS)
+                // For new users: request notifications after onboarding completes
+                requestNotificationPermissionsIfNeeded()
+#endif
+            }
+        }
+        // When "Clear All Data" resets hasLaunchedBefore → false, immediately show onboarding
+        .onChange(of: hasLaunchedBefore) { _, newValue in
+            if !newValue {
+                showOnboarding = true
+                hasLaunchedBefore = true   // prevent re-triggering on next launch
             }
         }
         .onChange(of: tourManager.isActive) { _, isActive in
@@ -89,13 +112,26 @@ struct RootView: View {
                 selectedTabState = tab
             }
         }
-        .sheet(isPresented: $showOnboarding) {
-            OnboardingView(isPresented: $showOnboarding)
-        }
+        .onboardingPresenter(isPresented: $showOnboarding)
         .overlayPreferenceValue(TourAnchorKey.self) { anchors in
             TourOverlay(manager: tourManager, anchors: anchors)
         }
     }
+
+#if os(iOS)
+    @MainActor
+    private func requestNotificationPermissionsIfNeeded() {
+        guard didRequestNotificationPermissions == false else { return }
+        Task { @MainActor in
+            let status = await NotificationService.shared.authorizationStatus()
+            if status == .notDetermined {
+                _ = await NotificationService.shared.requestAuthorization()
+                NotificationCoordinator.shared.rescheduleAll(debounce: true)
+            }
+            didRequestNotificationPermissions = true
+        }
+    }
+#endif
     
     // MARK: - iPhone Layout (Tab Bar)
     private var iPhoneLayout: some View {
@@ -194,7 +230,12 @@ struct RootView: View {
             predicate: #Predicate { $0.id == id }
         )
         descriptor.fetchLimit = 1
-        return (try? modelContext.fetch(descriptor))?.first
+        do {
+            return try modelContext.fetch(descriptor).first
+        } catch {
+            DebugLog.log("❌ RootView: fetchDomain failed: \(error)")
+            return nil
+        }
     }
     
     private var selectedTabBinding: Binding<AppTab> {
@@ -212,10 +253,9 @@ struct RootView: View {
     }
     
     private func checkFirstLaunch() {
-        let hasLaunched = UserDefaults.standard.bool(forKey: "hasLaunchedBefore")
-        if !hasLaunched {
+        if !hasLaunchedBefore {
             showOnboarding = true
-            UserDefaults.standard.set(true, forKey: "hasLaunchedBefore")
+            hasLaunchedBefore = true
         }
     }
 
@@ -258,6 +298,27 @@ enum AppTab: String, CaseIterable {
         case .tools: return "hammer"
         case .settings: return "gearshape.fill"
         }
+    }
+}
+
+// MARK: - Platform-adaptive onboarding presenter
+
+private extension View {
+    /// Uses fullScreenCover on iOS (truly immersive) and falls back to sheet on macOS
+    /// where fullScreenCover is unavailable. Defined as a @ViewBuilder function so the
+    /// two branches can return different concrete types without breaking `some View`.
+    @ViewBuilder
+    func onboardingPresenter(isPresented: Binding<Bool>) -> some View {
+        #if os(iOS)
+        self.fullScreenCover(isPresented: isPresented) {
+            OnboardingView(isPresented: isPresented)
+        }
+        #else
+        self.sheet(isPresented: isPresented) {
+            OnboardingView(isPresented: isPresented)
+                .frame(minWidth: 680, minHeight: 760)
+        }
+        #endif
     }
 }
 

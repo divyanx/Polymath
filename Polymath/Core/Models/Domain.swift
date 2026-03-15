@@ -4,10 +4,10 @@ import SwiftData
 @Model
 final class Domain {
     var id: UUID = UUID()
-    @Attribute(originalName: "name") var _name: String? = ""
-    var icon: String? = "" // SF Symbol name
+    var name: String = ""
+    var icon: String? // SF Symbol name
     var typeRaw: String? = DomainType.custom.rawValue // Store DomainType as string
-    var successMetric: String? = "" // e.g., "GPA", "Body Fat %", "Hours Practiced"
+    var successMetric: String = "" // e.g., "GPA", "Body Fat %", "Hours Practiced"
     var targetValue: Double?
     var currentValue: Double?
     var goalDirectionRaw: String?
@@ -44,28 +44,27 @@ final class Domain {
     var weightEntries: [WeightEntry]?
     
     // Computed property for type
+    @Transient
     var type: DomainType {
-        get { DomainType(rawValue: typeRaw ?? "") ?? .custom }
+        get { DomainType(rawValue: typeRaw ?? DomainType.custom.rawValue) ?? .custom }
         set { typeRaw = newValue.rawValue }
     }
 
+    @Transient
     var goalDirection: GoalDirection {
         get { GoalDirection(rawValue: goalDirectionRaw ?? GoalDirection.auto.rawValue) ?? .auto }
         set { goalDirectionRaw = newValue.rawValue }
     }
-    
-    // Safe non-optional accessor for name (backing store can be nil via CloudKit)
-    var name: String {
-        get { _name ?? "" }
-        set { _name = newValue }
-    }
 
+    @Transient
     var displayIcon: String {
-        (icon ?? "").isEmpty ? "folder.fill" : (icon ?? "")
+        let resolved = (icon ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return resolved.isEmpty ? (type.icon) : resolved
     }
     
+    @Transient
     var displaySuccessMetric: String {
-        (successMetric ?? "").isEmpty ? "Progress" : (successMetric ?? "")
+        successMetric.isEmpty ? "Progress" : successMetric
     }
     
     init(
@@ -76,10 +75,10 @@ final class Domain {
         sortOrder: Int = 0
     ) {
         self.id = UUID()
-        self._name = name
+        self.name = name
         self.typeRaw = type.rawValue
         self.icon = icon ?? type.icon
-        self.successMetric = successMetric ?? ""
+        self.successMetric = successMetric
         self.sortOrder = sortOrder
         self.isActive = true
         self.createdAt = Date()
@@ -87,6 +86,7 @@ final class Domain {
     }
     
     // Calculate domain progress based on projects and habits
+    @Transient
     var progress: Double {
         let projectList = projects ?? []
         let habitList = habits ?? []
@@ -106,6 +106,7 @@ final class Domain {
         return max(0, min(result, 1.0)) // Clamp to 0...1
     }
 
+    @Transient
     var isHigherBetter: Bool {
         switch goalDirection {
         case .higher:
@@ -113,7 +114,7 @@ final class Domain {
         case .lower:
             return false
         case .auto:
-            let metric = (successMetric ?? "").lowercased()
+            let metric = successMetric.lowercased()
             if metric.contains("weight") || metric.contains("fat") || metric.contains("time") || metric.contains("pace") {
                 return false
             }

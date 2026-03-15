@@ -9,11 +9,11 @@ final class Vision {
     var timeframeYears: Int = 5 // 3-5 years typical
     var createdAt: Date = Date()
     var updatedAt: Date = Date()
-    
+
     // Relationships
     @Relationship(deleteRule: .cascade, inverse: \Domain.vision)
     var domains: [Domain]?
-    
+
     init(
         title: String,
         details: String = "",

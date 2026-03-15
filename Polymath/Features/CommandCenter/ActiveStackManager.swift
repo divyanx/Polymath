@@ -1,7 +1,6 @@
 import SwiftUI
 import SwiftData
 import Combine
-import CoreData
 
 enum ActiveStackItem: Identifiable, Equatable {
     case project(Project)
@@ -31,7 +30,6 @@ final class ActiveStackManager: ObservableObject {
     private let modelContext: ModelContext
     static let maxSlotsDefault = 6
     let maxSlots = ActiveStackManager.maxSlotsDefault
-    private var cancellables = Set<AnyCancellable>()
     
     @Published var activeProjects: [Project] = []
     @Published var activeTasks: [ProjectTask] = []
@@ -41,24 +39,35 @@ final class ActiveStackManager: ObservableObject {
     init(modelContext: ModelContext) {
         self.modelContext = modelContext
         loadActiveItems()
-        observeContextSaves()
     }
     
     func loadActiveItems() {
-        let descriptor = FetchDescriptor<Project>(
+        var descriptor = FetchDescriptor<Project>(
             predicate: #Predicate { $0.isInActiveStack == true },
             sortBy: [SortDescriptor(\.updatedAt, order: .reverse)]
         )
-        activeProjects = (try? modelContext.fetch(descriptor)) ?? []
-        
-        let taskDescriptor = FetchDescriptor<ProjectTask>(
+        descriptor.fetchLimit = maxSlots
+        do {
+            activeProjects = try modelContext.fetch(descriptor)
+        } catch {
+            DebugLog.log("❌ ActiveStackManager: failed to fetch active projects: \(error)")
+            activeProjects = []
+        }
+
+        var taskDescriptor = FetchDescriptor<ProjectTask>(
             predicate: #Predicate { task in
                 task.isInActiveStack == true && task.isCompleted == false
             },
             sortBy: [SortDescriptor(\.updatedAt, order: .reverse)]
         )
-        activeTasks = (try? modelContext.fetch(taskDescriptor)) ?? []
-        
+        taskDescriptor.fetchLimit = maxSlots
+        do {
+            activeTasks = try modelContext.fetch(taskDescriptor)
+        } catch {
+            DebugLog.log("❌ ActiveStackManager: failed to fetch active tasks: \(error)")
+            activeTasks = []
+        }
+
         activeItems = (activeProjects.map { .project($0) } + activeTasks.map { .task($0) })
             .sorted { $0.updatedAt > $1.updatedAt }
     }
@@ -72,15 +81,15 @@ final class ActiveStackManager: ObservableObject {
         project.isInActiveStack = true
         project.status = .inProgress
         project.updatedAt = Date()
-        try? modelContext.save()
-        
+        saveContext(operation: "add project to stack")
+
         loadActiveItems()
         return true
     }
-    
+
     func removeFromStack(_ project: Project) {
         project.isInActiveStack = false
-        try? modelContext.save()
+        saveContext(operation: "remove project from stack")
         loadActiveItems()
     }
 
@@ -89,24 +98,24 @@ final class ActiveStackManager: ObservableObject {
             showingFullWarning = true
             return false
         }
-        
+
         task.isInActiveStack = true
         task.updatedAt = Date()
-        try? modelContext.save()
-        
+        saveContext(operation: "add task to stack")
+
         loadActiveItems()
         return true
     }
-    
+
     func removeFromStack(_ task: ProjectTask) {
         task.isInActiveStack = false
-        try? modelContext.save()
+        saveContext(operation: "remove task from stack")
         loadActiveItems()
     }
-    
+
     func reorderStack(from source: IndexSet, to destination: Int) {
         activeItems.move(fromOffsets: source, toOffset: destination)
-        
+
         // Update timestamps to preserve order
         for (index, item) in activeItems.enumerated() {
             let updatedDate = Date().addingTimeInterval(TimeInterval(index))
@@ -117,8 +126,16 @@ final class ActiveStackManager: ObservableObject {
                 task.updatedAt = updatedDate
             }
         }
-        
-        try? modelContext.save()
+
+        saveContext(operation: "reorder stack")
+    }
+
+    private func saveContext(operation: String) {
+        do {
+            try modelContext.save()
+        } catch {
+            DebugLog.log("❌ ActiveStackManager: \(operation) save failed: \(error)")
+        }
     }
     
     var hasAvailableSlots: Bool {
@@ -131,13 +148,5 @@ final class ActiveStackManager: ObservableObject {
 
     func reloadIfNeeded() {
         loadActiveItems()
-    }
-    
-    private func observeContextSaves() {
-        NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave, object: nil)
-            .sink { [weak self] _ in
-                self?.loadActiveItems()
-            }
-            .store(in: &cancellables)
     }
 }

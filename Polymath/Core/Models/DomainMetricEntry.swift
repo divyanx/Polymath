@@ -8,10 +8,10 @@ final class DomainMetricEntry {
     var note: String = ""
     var date: Date = Date()
     var createdAt: Date = Date()
-    
+
     // Relationship
     var domain: Domain?
-    
+
     init(value: Double, note: String = "", date: Date = Date()) {
         self.id = UUID()
         self.value = value

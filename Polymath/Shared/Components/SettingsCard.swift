@@ -129,10 +129,13 @@ struct SettingsRow<Trailing: View>: View {
                 Text(title)
                     .font(AppTypography.body.weight(.semibold))
                     .foregroundStyle(AppColors.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.9)
                 if let caption {
                     Text(caption)
                         .font(AppTypography.footnote)
                         .foregroundStyle(AppColors.textSecondary)
+                        .lineLimit(2)
                 }
             }
             

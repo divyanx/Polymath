@@ -43,7 +43,10 @@ final class PhoneSessionManager: NSObject, ObservableObject {
 
         let payload = buildPayload(context: modelContext)
 
-        guard let data = try? JSONEncoder().encode(payload) else { return }
+        guard let data = try? JSONEncoder().encode(payload) else {
+            DebugLog.log("❌ PhoneSessionManager: failed to encode watch payload")
+            return
+        }
 
         if session.isReachable {
             session.sendMessage(
@@ -63,18 +66,18 @@ final class PhoneSessionManager: NSObject, ObservableObject {
 
     private func buildPayload(context: ModelContext) -> WatchSyncPayload {
         let calendar = Calendar.current
-        let todayStart = calendar.startOfDay(for: Date())
-        let todayEnd = calendar.date(byAdding: .day, value: 1, to: todayStart)!
 
         // Fetch today's tasks (scheduled today, overdue, or in active stack)
         let taskDescriptor = FetchDescriptor<ProjectTask>(
             predicate: #Predicate<ProjectTask> { task in
-                !task.isCompleted
+                task.isCompleted == false
             },
             sortBy: [SortDescriptor(\.scheduledDate)]
         )
 
-        let allTasks = (try? context.fetch(taskDescriptor)) ?? []
+        let allTasks: [ProjectTask]
+        do { allTasks = try context.fetch(taskDescriptor) }
+        catch { DebugLog.log("❌ PhoneSessionManager: fetch tasks failed: \(error)"); allTasks = [] }
         let todayTasks = allTasks.filter { task in
             task.isScheduledToday || task.isOverdue || task.isInActiveStack
         }
@@ -90,20 +93,22 @@ final class PhoneSessionManager: NSObject, ObservableObject {
                 scheduledStartTime: task.scheduledStartTime,
                 dueDate: task.dueDate,
                 estimatedMinutes: task.estimatedMinutes,
-                domainIcon: task.domain?.icon,
+                domainIcon: task.domain?.displayIcon,
                 domainColorHex: domainColorHex(for: task.domain)
             )
         }
 
         // Fetch active habits
         let habitDescriptor = FetchDescriptor<Habit>(
-            predicate: #Predicate<Habit> { $0.isActive }
+            predicate: #Predicate<Habit> { $0.isActive == true }
         )
-        let allHabits = (try? context.fetch(habitDescriptor)) ?? []
+        let allHabits: [Habit]
+        do { allHabits = try context.fetch(habitDescriptor) }
+        catch { DebugLog.log("❌ PhoneSessionManager: fetch habits failed: \(error)"); allHabits = [] }
 
         let habitDTOs = allHabits.map { habit in
             let todayCompletions = (habit.completions ?? []).filter {
-                calendar.isDateInToday($0.completedAt)
+                calendar.isDateInToday($0.completedAtValue)
             }
             return WatchHabitDTO(
                 id: habit.id,
@@ -118,6 +123,9 @@ final class PhoneSessionManager: NSObject, ObservableObject {
 
         // Focus state
         let focusManager = FocusSessionManager.shared
+        let elapsedMinutes = focusManager.isActive
+            ? max(0, (focusManager.sessionTotalSeconds - focusManager.remainingSeconds) / 60)
+            : 0
         let focusDTO = WatchFocusStateDTO(
             isActive: focusManager.isActive,
             isPaused: focusManager.isPaused,
@@ -125,7 +133,8 @@ final class PhoneSessionManager: NSObject, ObservableObject {
             totalSeconds: focusManager.sessionTotalSeconds,
             sessionTypeRaw: focusManager.sessionType.rawValue,
             taskTitle: focusManager.activeTaskTitle,
-            completedSessions: focusManager.completedSessions
+            completedSessions: focusManager.completedSessions,
+            focusedMinutesToday: elapsedMinutes
         )
 
         return WatchSyncPayload(
@@ -138,7 +147,7 @@ final class PhoneSessionManager: NSObject, ObservableObject {
 
     private func domainColorHex(for domain: Domain?) -> String? {
         guard let domain else { return nil }
-        let type = DomainType(rawValue: domain.typeRaw ?? "") ?? .custom
+        let type = DomainType(rawValue: domain.typeRaw ?? DomainType.custom.rawValue) ?? .custom
         switch type {
         case .career: return "5B5FE3"
         case .academic: return "2563EB"
@@ -159,38 +168,44 @@ final class PhoneSessionManager: NSObject, ObservableObject {
             let descriptor = FetchDescriptor<ProjectTask>(
                 predicate: #Predicate<ProjectTask> { $0.id == id }
             )
-            if let task = try? modelContext.fetch(descriptor).first {
-                task.complete()
-                try? modelContext.save()
-                syncToWatch()
-            }
+            do {
+                if let task = try modelContext.fetch(descriptor).first {
+                    task.complete()
+                    modelContext.saveOrLog(operation: "complete task from watch")
+                    syncToWatch()
+                }
+            } catch { DebugLog.log("❌ PhoneSessionManager: completeTask fetch failed: \(error)") }
 
         case .completeHabit(let id):
             let descriptor = FetchDescriptor<Habit>(
                 predicate: #Predicate<Habit> { $0.id == id }
             )
-            if let habit = try? modelContext.fetch(descriptor).first {
-                let completion = HabitCompletion(completedAt: Date())
-                modelContext.insert(completion)
-                completion.habit = habit
-                try? modelContext.save()
-                syncToWatch()
-            }
+            do {
+                if let habit = try modelContext.fetch(descriptor).first {
+                    let completion = HabitCompletion(completedAt: Date())
+                    modelContext.insert(completion)
+                    completion.habit = habit
+                    modelContext.saveOrLog(operation: "complete habit from watch")
+                    syncToWatch()
+                }
+            } catch { DebugLog.log("❌ PhoneSessionManager: completeHabit fetch failed: \(error)") }
 
         case .undoHabit(let id):
             let descriptor = FetchDescriptor<Habit>(
                 predicate: #Predicate<Habit> { $0.id == id }
             )
-            if let habit = try? modelContext.fetch(descriptor).first {
-                let calendar = Calendar.current
-                if let todayCompletion = (habit.completions ?? []).first(where: {
-                    calendar.isDateInToday($0.completedAt)
-                }) {
-                    modelContext.delete(todayCompletion)
-                    try? modelContext.save()
-                    syncToWatch()
+            do {
+                if let habit = try modelContext.fetch(descriptor).first {
+                    let calendar = Calendar.current
+                    if let todayCompletion = (habit.completions ?? []).first(where: {
+                        calendar.isDateInToday($0.completedAtValue)
+                    }) {
+                        modelContext.delete(todayCompletion)
+                        modelContext.saveOrLog(operation: "undo habit from watch")
+                        syncToWatch()
+                    }
                 }
-            }
+            } catch { DebugLog.log("❌ PhoneSessionManager: undoHabit fetch failed: \(error)") }
 
         case .startFocus(let minutes, let sessionType):
             let type = FocusSessionManager.SessionType(rawValue: sessionType) ?? .focus
@@ -254,10 +269,12 @@ extension PhoneSessionManager: WCSessionDelegate {
             return
         }
 
-        if let data = message[WatchMessageKey.action] as? Data,
-           let action = try? JSONDecoder().decode(WatchAction.self, from: data) {
+        if let data = message[WatchMessageKey.action] as? Data {
             Task { @MainActor in
-                handleAction(action)
+                do {
+                    let action = try JSONDecoder().decode(WatchAction.self, from: data)
+                    handleAction(action)
+                } catch { DebugLog.log("❌ PhoneSessionManager: decode action failed: \(error)") }
             }
         }
     }
@@ -267,10 +284,12 @@ extension PhoneSessionManager: WCSessionDelegate {
         _ session: WCSession,
         didReceiveUserInfo userInfo: [String: Any] = [:]
     ) {
-        if let data = userInfo[WatchMessageKey.action] as? Data,
-           let action = try? JSONDecoder().decode(WatchAction.self, from: data) {
+        if let data = userInfo[WatchMessageKey.action] as? Data {
             Task { @MainActor in
-                handleAction(action)
+                do {
+                    let action = try JSONDecoder().decode(WatchAction.self, from: data)
+                    handleAction(action)
+                } catch { DebugLog.log("❌ PhoneSessionManager: decode action (background) failed: \(error)") }
             }
         }
     }
