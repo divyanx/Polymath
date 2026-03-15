@@ -138,6 +138,7 @@ final class DataManager: ObservableObject {
         }
         try deleteAll(HabitCompletion.self)
         try deleteAll(Habit.self)
+        try deleteAll(DomainMetricEntry.self)
         try deleteAll(ProjectTask.self)
         try deleteAll(Project.self)
         try deleteAll(Domain.self)

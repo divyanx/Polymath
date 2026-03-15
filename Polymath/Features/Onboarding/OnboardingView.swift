@@ -18,6 +18,7 @@ struct OnboardingView: View {
     @State private var domainNames: [DomainType: String] = [:]
     @State private var domainGoals: [DomainType: String] = [:]
     @State private var domainMetrics: [DomainType: String] = [:]
+    @State private var domainTargetValues: [DomainType: String] = [:]
     @State private var selectedSuggestedHabits: Set<SuggestedHabit> = []
 
     // Animation state
@@ -532,6 +533,38 @@ struct OnboardingView: View {
                                             )
                                         }
                                     }
+                                }
+
+                                // Target value — shown when a metric is selected
+                                let hasMetric = !(domainMetrics[domainType] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                if hasMetric {
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        Text("Target")
+                                            .font(.system(size: 11, weight: .medium))
+                                            .foregroundStyle(Color.white.opacity(0.3))
+
+                                        TextField(
+                                            "e.g. 100",
+                                            text: Binding(
+                                                get: { domainTargetValues[domainType] ?? "" },
+                                                set: { domainTargetValues[domainType] = $0.isEmpty ? nil : $0 }
+                                            )
+                                        )
+                                        .font(.system(size: 15, weight: .medium))
+                                        .foregroundStyle(Color.white)
+                                        .tint(domainType.accentColor)
+                                        .textFieldStyle(.plain)
+                                        #if os(iOS)
+                                        .keyboardType(.decimalPad)
+                                        #endif
+                                        .padding(.bottom, 6)
+                                        .overlay(alignment: .bottom) {
+                                            Rectangle()
+                                                .fill(domainType.accentColor.opacity(0.25))
+                                                .frame(height: 1)
+                                        }
+                                    }
+                                    .transition(.opacity.combined(with: .move(edge: .top)))
                                 }
                             }
                         }
@@ -1082,6 +1115,11 @@ struct OnboardingView: View {
                 sortOrder: index
             )
             modelContext.insert(domain)
+            if !metric.isEmpty,
+               let targetStr = domainTargetValues[domainType],
+               let targetDouble = Double(targetStr.trimmingCharacters(in: .whitespacesAndNewlines)) {
+                domain.targetValue = targetDouble
+            }
             domainMap[domainType] = domain
         }
 
