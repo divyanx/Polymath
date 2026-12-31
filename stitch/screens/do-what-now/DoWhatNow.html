@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Do What Now Sheet</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", "Inter", sans-serif; background: #F5F6FA; color: #0D1117; width: 393px; height: 884px; overflow: hidden; position: relative; display: flex; flex-direction: column; justify-content: flex-end; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .title { font-weight: 600; letter-spacing: -0.03em; }
+  </style>
+</head>
+<body>
+  <!-- Softly blurred real Do screen behind sheet -->
+  <div class="absolute inset-0 flex flex-col pointer-events-none" style="filter:blur(3px); transform:scale(1.02);">
+    <div class="relative h-[220px] overflow-hidden shrink-0">
+      <img src="../../images/alpine_dawn_canopy.jpg" alt="" class="w-full h-full object-cover" />
+      <div class="absolute inset-0" style="background:linear-gradient(180deg, rgba(245,246,250,0) 40%, #F5F6FA 98%);"></div>
+      <div class="absolute inset-x-5 bottom-6"><div class="title text-[38px] leading-none">Monday</div><div class="text-[12.5px] mt-1" style="color:#334155;">28 December</div></div>
+    </div>
+    <div class="flex-1 px-5 pt-4 space-y-3 bg-[#F5F6FA]">
+      <div class="grid grid-cols-3 gap-2.5"><div class="h-24 rounded-[20px] bg-white"></div><div class="h-24 rounded-[20px] bg-white"></div><div class="h-24 rounded-[20px] bg-white"></div></div>
+      <div class="h-14 rounded-[18px] bg-white"></div>
+      <div class="h-14 rounded-[18px] bg-white"></div>
+    </div>
+  </div>
+  <!-- Frosted scrim -->
+  <div class="absolute inset-0 pointer-events-none" style="background:rgba(15,23,42,0.36); backdrop-filter:blur(4px);"></div>
+  <!-- Real iOS Status Bar -->
+  <div class="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-6 pt-3.5 text-[14px] font-semibold" style="color:#FFFFFF;">
+    <span class="tabular">9:41</span>
+    <span class="w-[110px] h-[30px] rounded-full bg-black"></span>
+    <span class="inline-flex items-center gap-[5px]">
+      <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="2.6" height="4" rx="0.7"/><rect x="4.2" y="5" width="2.6" height="6" rx="0.7"/><rect x="8.4" y="2.5" width="2.6" height="8.5" rx="0.7"/><rect x="12.6" y="0" width="2.6" height="11" rx="0.7"/></svg>
+      <svg width="14" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.8 9.8 0 0 1 13 0"/><path d="M4.2 7a6 6 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+      <svg width="23" height="11" viewBox="0 0 25 12" fill="none"><rect x="0.8" y="1" width="20.4" height="10" rx="2.8" stroke="currentColor" stroke-opacity="0.42" stroke-width="1.2"/><rect x="2.6" y="2.8" width="16.8" height="6.4" rx="1.5" fill="currentColor"/><rect x="22.4" y="4" width="1.8" height="4" rx="0.8" fill="currentColor" fill-opacity="0.48"/></svg>
+    </span>
+  </div>
+
+  <!-- Sheet -->
+  <div class="relative z-10 rounded-t-[30px] px-5 pt-3 pb-7 space-y-4 bg-white" style="box-shadow:0 -18px 46px rgba(15,23,42,0.22);">
+    <div class="flex justify-center"><span class="w-10 h-1 rounded-full bg-slate-200"></span></div>
+    <div class="flex items-center justify-between"><h1 class="title text-[30px] leading-none">What now?</h1><div class="w-8 h-8 rounded-full flex items-center justify-center text-[18px]" style="background:#F1F5F9;">&times;</div></div>
+    <div class="space-y-2">
+      <div class="text-center title text-[30px] tabular leading-none">45 min</div>
+      <div class="rounded-[18px] px-4 py-4 flex items-end justify-between" style="background:#F5F6FA;">
+        <span class="w-[1.5px] h-3 rounded bg-slate-300"></span><span class="w-[1.5px] h-2 rounded bg-slate-300"></span><span class="w-[1.5px] h-4 rounded bg-slate-400"></span><span class="w-[1.5px] h-2 rounded bg-slate-300"></span><span class="w-[2.5px] h-6 rounded bg-[#2563EB]"></span><span class="w-[1.5px] h-2 rounded bg-slate-300"></span><span class="w-[1.5px] h-4 rounded bg-slate-400"></span><span class="w-[1.5px] h-2 rounded bg-slate-300"></span><span class="w-[1.5px] h-4 rounded bg-slate-400"></span>
+      </div>
+    </div>
+    <div class="grid grid-cols-2 gap-2 text-[13px] font-semibold">
+      <div class="h-11 rounded-[15px] flex items-center justify-center text-white" style="background:#0D1117;">Hardest first</div>
+      <div class="h-11 rounded-[15px] flex items-center justify-center" style="background:#F5F6FA; color:#334155;">Quick win</div>
+      <div class="h-11 rounded-[15px] flex items-center justify-center" style="background:#F5F6FA; color:#334155;">Goal impact</div>
+      <div class="h-11 rounded-[15px] flex items-center justify-center" style="background:#F5F6FA; color:#334155;">Low energy</div>
+    </div>
+    <div class="rounded-[20px] p-4 space-y-1" style="background:linear-gradient(145deg, rgba(37,99,235,0.10) 0%, rgba(37,99,235,0.04) 100%);">
+      <div class="flex justify-between text-[11.5px] font-semibold tabular" style="color:#1D4ED8;"><span>Best fit for 35 min</span><span>Fits 9:41 to 10:26</span></div>
+      <div class="text-[17px] font-bold">Refactor auth unit tests</div>
+      <p class="text-[12px]" style="color:#334155;">Clear this before your morning sync</p>
+    </div>
+    <div class="rounded-[16px] px-3.5 py-3 flex items-center justify-between text-[12px]" style="background:rgba(13,148,136,0.08);">
+      <span class="font-semibold" style="color:#0F766E;">Block 6 distracting apps during focus</span>
+      <span class="w-9 h-5 rounded-full p-0.5 flex justify-end" style="background:#0D9488;"><span class="w-4 h-4 rounded-full bg-white"></span></span>
+    </div>
+    <div class="flex gap-2">
+      <div class="flex-1 h-12 rounded-[18px] flex items-center justify-center text-[15px] font-semibold text-white" style="background:#2563EB; box-shadow:0 10px 22px -10px rgba(37,99,235,0.7);">Start 45m + Zen</div>
+      <div class="px-5 h-12 rounded-[18px] flex items-center justify-center text-[14px] font-semibold" style="background:#F5F6FA;">Other</div>
+    </div>
+    <div class="flex justify-center pt-1"><span class="w-[132px] h-[4.5px] rounded-full" style="background:rgba(13,17,23,0.16);"></span></div>
+  </div>
+</body>
+</html>

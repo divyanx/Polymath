@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plan Week Rhythm</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", "Inter", sans-serif; background: #F5F6FA; color: #0D1117; width: 393px; height: 884px; overflow: hidden; display: flex; flex-direction: column; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .title { font-weight: 600; letter-spacing: -0.03em; }
+    .silk { background: #FFFFFF; box-shadow: 0 1px 2px rgba(15,23,42,0.03), 0 8px 24px -12px rgba(15,23,42,0.085); }
+    .seg { background: rgba(15,23,42,0.055); border-radius: 9999px; padding: 3px; }
+    .nav-glass { background: rgba(255,255,255,0.88); backdrop-filter: blur(20px); box-shadow: 0 10px 28px -12px rgba(15,23,42,0.18), inset 0 1px 0 rgba(255,255,255,0.9); }
+  </style>
+</head>
+<body>
+  <div class="flex items-center justify-between px-6 pt-3.5 text-[14px] font-semibold">
+    <span class="tabular">9:41</span>
+    <span class="w-[110px] h-[30px] rounded-full bg-black"></span>
+    <span class="inline-flex items-center gap-[5px]" style="color:#0D1117;"><svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="2.6" height="4" rx="0.7"/><rect x="4.2" y="5" width="2.6" height="6" rx="0.7"/><rect x="8.4" y="2.5" width="2.6" height="8.5" rx="0.7"/><rect x="12.6" y="0" width="2.6" height="11" rx="0.7"/></svg><svg width="14" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.8 9.8 0 0 1 13 0"/><path d="M4.2 7a6 6 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg><svg width="23" height="11" viewBox="0 0 25 12" fill="none"><rect x="0.8" y="1" width="20.4" height="10" rx="2.8" stroke="currentColor" stroke-opacity="0.42" stroke-width="1.2"/><rect x="2.6" y="2.8" width="16.8" height="6.4" rx="1.5" fill="currentColor"/><rect x="22.4" y="4" width="1.8" height="4" rx="0.8" fill="currentColor" fill-opacity="0.48"/></svg></span>
+  </div>
+  <div class="px-5 pt-5 pb-3 space-y-3 shrink-0">
+    <div class="flex items-center justify-between">
+      <h1 class="title text-[34px] leading-none">This Week</h1>
+      <span class="text-[12px] font-medium" style="color:#B45309;">Dec 28 to Jan 3</span>
+    </div>
+    <div class="seg grid grid-cols-3 gap-0.5 text-[12.5px]">
+      <div class="py-1.5 rounded-full text-center font-medium" style="color:#64748B;">Day</div>
+      <div class="py-1.5 rounded-full text-center font-semibold bg-white" style="color:#0D1117; box-shadow:0 2px 8px -2px rgba(15,23,42,0.12);">Week</div>
+      <div class="py-1.5 rounded-full text-center font-medium" style="color:#64748B;">Goals</div>
+    </div>
+  </div>
+  <div class="flex-1 px-5 pt-1 pb-2 space-y-4 overflow-hidden">
+    <div class="silk rounded-[24px] p-4 space-y-3">
+      <div class="flex items-center justify-between text-[12px]">
+        <span class="font-semibold">Week rhythm</span>
+        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold" style="background:rgba(217,119,6,0.12); color:#B45309;">Heavy on Thu</span>
+      </div>
+      <svg viewBox="0 0 320 92" class="w-full h-[86px] block">
+        <defs><linearGradient id="wkG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#D97706" stop-opacity="0.28"/><stop offset="100%" stop-color="#D97706" stop-opacity="0.02"/></linearGradient></defs>
+        <path d="M22 44 C45 44, 45 50, 68 50 C91 50, 91 40, 114 40 C137 40, 137 22, 160 22 C183 22, 183 54, 206 54 C229 54, 229 60, 252 60 C275 60, 275 64, 298 64 L298 86 L22 86 Z" fill="url(#wkG)"/>
+        <path d="M22 44 C45 44, 45 50, 68 50 C91 50, 91 40, 114 40 C137 40, 137 22, 160 22 C183 22, 183 54, 206 54 C229 54, 229 60, 252 60 C275 60, 275 64, 298 64" fill="none" stroke="#D97706" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="160" cy="22" r="10" fill="rgba(217,119,6,0.24)"/>
+        <circle cx="22" cy="44" r="3.6" fill="#10B981" stroke="#FFF" stroke-width="2"/>
+        <circle cx="68" cy="50" r="3.6" fill="#10B981" stroke="#FFF" stroke-width="2"/>
+        <circle cx="114" cy="40" r="3.6" fill="#10B981" stroke="#FFF" stroke-width="2"/>
+        <circle cx="160" cy="22" r="5.2" fill="#D97706" stroke="#FFF" stroke-width="2"/>
+        <circle cx="206" cy="54" r="3.6" fill="#10B981" stroke="#FFF" stroke-width="2"/>
+        <circle cx="252" cy="60" r="3.6" fill="#10B981" stroke="#FFF" stroke-width="2"/>
+        <circle cx="298" cy="64" r="3.6" fill="#10B981" stroke="#FFF" stroke-width="2"/>
+      </svg>
+      <div class="grid grid-cols-7 gap-1 text-[11px] text-center">
+        <span class="py-1.5" style="color:#64748B;">Mon</span>
+        <span class="py-1.5" style="color:#64748B;">Tue</span>
+        <span class="py-1.5" style="color:#64748B;">Wed</span>
+        <span class="py-1.5 rounded-full font-semibold text-white" style="background:#0D1117;">Thu</span>
+        <span class="py-1.5" style="color:#64748B;">Fri</span>
+        <span class="py-1.5" style="color:#64748B;">Sat</span>
+        <span class="py-1.5" style="color:#64748B;">Sun</span>
+      </div>
+    </div>
+
+    <div class="rounded-[18px] px-4 py-3 flex items-center justify-between gap-2" style="background:linear-gradient(135deg, rgba(245,158,11,0.14) 0%, rgba(245,158,11,0.06) 100%);">
+      <div><div class="text-[13px] font-semibold" style="color:#92400E;">Thursday feels packed</div><div class="text-[11.5px]" style="color:#B45309;">Shift one flexible task to Friday</div></div>
+      <div class="px-3 py-1 rounded-full text-[11.5px] font-semibold" style="background:#FFFFFF; color:#B45309; box-shadow:0 2px 8px -2px rgba(217,119,6,0.2);">Move to Fri</div>
+    </div>
+
+    <div class="space-y-2.5 pt-1">
+      <div class="flex items-center justify-between px-0.5">
+        <span class="text-[11px] font-semibold uppercase tracking-[0.06em]" style="color:#64748B;">Thu anchors</span>
+        <span class="text-[11.5px] font-medium" style="color:#B45309;">Heavy day</span>
+      </div>
+      <div class="space-y-2">
+        <div class="silk rounded-[18px] px-3.5 py-3 flex items-center gap-3">
+          <span class="text-[12px] font-medium tabular w-10" style="color:#64748B;">10:00</span>
+          <span class="w-1.5 h-1.5 rounded-full bg-[#D97706]"></span>
+          <div><div class="text-[13.5px] font-semibold">Design doc deep dive</div><div class="text-[11.5px]" style="color:#64748B;">90 min focus block</div></div>
+        </div>
+        <div class="silk rounded-[18px] px-3.5 py-3 flex items-center gap-3">
+          <span class="text-[12px] font-medium tabular w-10" style="color:#64748B;">13:00</span>
+          <span class="w-1.5 h-1.5 rounded-full bg-[#64748B]"></span>
+          <div><div class="text-[13.5px] font-semibold">Cluster cost review</div><div class="text-[11.5px]" style="color:#64748B;">45 min meeting</div></div>
+        </div>
+        <div class="silk rounded-[18px] px-3.5 py-3 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3">
+            <span class="text-[12px] font-medium tabular w-10" style="color:#64748B;">16:00</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+            <div><div class="text-[13.5px] font-semibold">Archive old design notes</div><div class="text-[11.5px]" style="color:#64748B;">Flexible task</div></div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background:rgba(217,119,6,0.14); color:#B45309;">Move</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="px-4 pb-3 pt-2 flex items-center gap-2.5 shrink-0">
+    <div class="nav-glass flex-1 p-1 rounded-full flex items-center">
+      <div class="flex-1 h-[42px] rounded-full flex items-center justify-center gap-1.5 text-[13px] font-semibold" style="color:#526071;"><svg width="16" height="16" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5" stroke="currentColor" stroke-width="1.7" fill="none"/><path d="M6.2 9.1l1.9 1.9 3.7-3.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span>Do</span></div>
+      <div class="flex-1 h-[42px] rounded-full flex items-center justify-center gap-1.5 text-[13px] font-semibold text-white" style="background:#D97706;"><svg width="16" height="16" viewBox="0 0 18 18"><rect x="3" y="3.5" width="12" height="11" rx="2.6" stroke="currentColor" stroke-width="1.7" fill="none"/><line x1="3" y1="7" x2="15" y2="7" stroke="currentColor" stroke-width="1.7"/></svg><span>Plan</span></div>
+      <div class="flex-1 h-[42px] rounded-full flex items-center justify-center gap-1.5 text-[13px] font-semibold" style="color:#526071;"><svg width="16" height="16" viewBox="0 0 18 18"><rect x="2.4" y="5.8" width="2.8" height="6.4" rx="1" fill="currentColor"/><rect x="12.8" y="5.8" width="2.8" height="6.4" rx="1" fill="currentColor"/><line x1="5.2" y1="9" x2="12.8" y2="9" stroke="currentColor" stroke-width="2.1"/></svg><span>Fit</span></div>
+    </div>
+    <div class="w-[50px] h-[50px] rounded-full flex items-center justify-center text-white text-[22px] font-light" style="background:#0D1117; box-shadow:0 12px 24px -10px rgba(13,17,23,0.42);">+</div>
+  </div>
+  <div class="flex justify-center pb-2.5"><span class="w-[132px] h-[4.5px] rounded-full" style="background:rgba(13,17,23,0.18);"></span></div>
+</body>
+</html>

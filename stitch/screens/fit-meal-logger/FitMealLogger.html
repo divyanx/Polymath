@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fit Meal Logger</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", "Inter", sans-serif; background: #090B10; color: #F4F6FA; width: 393px; height: 884px; overflow: hidden; position: relative; display: flex; flex-direction: column; justify-content: flex-end; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .title { font-weight: 600; letter-spacing: -0.03em; }
+    .glass { background: linear-gradient(180deg, rgba(255,255,255,0.072) 0%, rgba(255,255,255,0.030) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.095); }
+    .seg { background: rgba(255,255,255,0.058); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); border-radius: 9999px; padding: 3px; }
+  </style>
+</head>
+<body>
+  <!-- Softly blurred parent Fuel screen behind sheet -->
+  <div class="absolute inset-0 pointer-events-none" style="filter:blur(6px); opacity:0.55;">
+    <div class="absolute inset-x-0 top-0 h-[240px]" style="background:radial-gradient(ellipse 92% 62% at 50% -6%, rgba(16,185,129,0.28) 0%, transparent 76%);"></div>
+    <div class="px-5 pt-16 space-y-4">
+      <div class="flex justify-between items-baseline"><span class="title text-[32px]">Fuel</span><span class="text-[12px] text-[#8E99AD]">1,290 / 1,850</span></div>
+      <div class="flex justify-center pt-2"><div class="w-40 h-24 rounded-t-full" style="border:10px solid rgba(16,185,129,0.55); border-bottom:0;"></div></div>
+    </div>
+  </div>
+  <!-- Real iOS Status Bar -->
+  <div class="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-6 pt-3.5 text-[14px] font-semibold">
+    <span class="tabular">9:41</span>
+    <span class="w-[110px] h-[30px] rounded-full bg-black"></span>
+    <span class="inline-flex items-center gap-[5px]" style="color:#F4F6FA;">
+      <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="2.6" height="4" rx="0.7"/><rect x="4.2" y="5" width="2.6" height="6" rx="0.7"/><rect x="8.4" y="2.5" width="2.6" height="8.5" rx="0.7"/><rect x="12.6" y="0" width="2.6" height="11" rx="0.7"/></svg>
+      <svg width="14" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.8 9.8 0 0 1 13 0"/><path d="M4.2 7a6 6 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+      <svg width="23" height="11" viewBox="0 0 25 12" fill="none"><rect x="0.8" y="1" width="20.4" height="10" rx="2.8" stroke="currentColor" stroke-opacity="0.42" stroke-width="1.2"/><rect x="2.6" y="2.8" width="16.8" height="6.4" rx="1.5" fill="currentColor"/><rect x="22.4" y="4" width="1.8" height="4" rx="0.8" fill="currentColor" fill-opacity="0.48"/></svg>
+    </span>
+  </div>
+
+  <!-- Sheet -->
+  <div class="relative z-10 rounded-t-[30px] px-5 pt-3 pb-7 space-y-4" style="background:#10141D; box-shadow:inset 0 1px 0 rgba(255,255,255,0.10), 0 -18px 46px rgba(0,0,0,0.55);">
+    <div class="flex justify-center"><span class="w-10 h-1 rounded-full bg-white/20"></span></div>
+    <div class="flex items-center justify-between">
+      <div><h1 class="title text-[28px] leading-none">Log meal</h1><p class="text-[12px] mt-1" style="color:#8B95A7;">Recalculates macros and nutrients live</p></div>
+      <div class="w-8 h-8 rounded-full flex items-center justify-center text-[18px]" style="background:rgba(255,255,255,0.08); color:#CBD5E1;">&times;</div>
+    </div>
+    <div class="seg grid grid-cols-4 gap-0.5 text-[12px] font-semibold">
+      <div class="py-1.5 rounded-full text-center" style="color:#8B95A7;">Breakfast</div>
+      <div class="py-1.5 rounded-full text-center" style="color:#8B95A7;">Lunch</div>
+      <div class="py-1.5 rounded-full text-center text-[#090B10]" style="background:#10B981;">Dinner</div>
+      <div class="py-1.5 rounded-full text-center" style="color:#8B95A7;">Snack</div>
+    </div>
+    <div class="flex gap-2">
+      <div class="flex-1 rounded-[16px] px-3.5 py-3 text-[13px]" style="background:#090B10; color:#F4F6FA;">2 roti, palak dal, curd</div>
+      <div class="px-4 py-3 rounded-[16px] text-[12.5px] font-semibold text-[#090B10]" style="background:#10B981;">Parse</div>
+    </div>
+    <div class="seg grid grid-cols-3 gap-0.5 text-[12px] font-semibold">
+      <div class="py-1.5 rounded-full text-center bg-[#F4F6FA] text-[#090B10]">Search</div>
+      <div class="py-1.5 rounded-full text-center" style="color:#94A3B8;">Camera plate</div>
+      <div class="py-1.5 rounded-full text-center" style="color:#94A3B8;">Barcode</div>
+    </div>
+    <div class="space-y-2.5">
+      <div class="glass rounded-[16px] px-3.5 py-3 flex items-center justify-between"><div><div class="text-[14px] font-medium">Palak dal</div><div class="text-[11.5px]" style="color:#8B95A7;">1 katori, 9g fiber, 3.4mg iron</div></div><div class="flex items-center gap-2.5"><span class="text-[13.5px] font-semibold tabular">180</span><span class="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center">+</span></div></div>
+      <div class="glass rounded-[16px] px-3.5 py-3 flex items-center justify-between"><div><div class="text-[14px] font-medium">Whole wheat roti (2)</div><div class="text-[11.5px]" style="color:#8B95A7;">2 medium, 36g carbs, 7g protein</div></div><div class="flex items-center gap-2.5"><span class="text-[13.5px] font-semibold tabular">210</span><span class="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center">+</span></div></div>
+      <div class="glass rounded-[16px] px-3.5 py-3 flex items-center justify-between"><div><div class="text-[14px] font-medium">Paneer bhurji</div><div class="text-[11.5px]" style="color:#8B95A7;">120g, 21g protein, B12 boost</div></div><div class="flex items-center gap-2.5"><span class="text-[13.5px] font-semibold tabular">290</span><span class="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center">+</span></div></div>
+      <div class="glass rounded-[16px] px-3.5 py-3 flex items-center justify-between"><div><div class="text-[14px] font-medium">Plain homemade curd</div><div class="text-[11.5px]" style="color:#8B95A7;">150g bowl, calcium and B12</div></div><div class="flex items-center gap-2.5"><span class="text-[13.5px] font-semibold tabular">95</span><span class="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center">+</span></div></div>
+      <div class="glass rounded-[16px] px-3.5 py-3 flex items-center justify-between"><div><div class="text-[14px] font-medium">Walnuts and flaxseed</div><div class="text-[11.5px]" style="color:#8B95A7;">20g mix, omega-3 boost</div></div><div class="flex items-center gap-2.5"><span class="text-[13.5px] font-semibold tabular">125</span><span class="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center">+</span></div></div>
+    </div>
+    <div class="flex justify-center pt-1"><span class="w-[132px] h-[4.5px] rounded-full" style="background:rgba(255,255,255,0.22);"></span></div>
+  </div>
+</body>
+</html>

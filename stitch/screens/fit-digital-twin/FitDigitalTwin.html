@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fit Digital Twin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", "Inter", sans-serif; background: #090B10; color: #F4F6FA; width: 393px; height: 884px; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .title { font-weight: 600; letter-spacing: -0.03em; }
+    .glass-strong { background: linear-gradient(180deg, rgba(255,255,255,0.125) 0%, rgba(255,255,255,0.06) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.15); }
+    .seg { background: rgba(255,255,255,0.058); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); border-radius: 9999px; padding: 3px; }
+    .nav-dark { background: rgba(255,255,255,0.06); box-shadow: inset 0 1px 0 rgba(255,255,255,0.09), 0 12px 28px -12px rgba(0,0,0,0.65); backdrop-filter: blur(22px); }
+  </style>
+</head>
+<body>
+  <div class="absolute inset-x-0 top-0 h-[210px] pointer-events-none" style="background:radial-gradient(ellipse 90% 55% at 50% -6%, rgba(255,90,54,0.14) 0%, rgba(9,11,16,0) 76%);"></div>
+  <div class="relative z-10 flex items-center justify-between px-6 pt-3.5 text-[14px] font-semibold">
+    <span class="tabular">9:41</span>
+    <span class="w-[110px] h-[30px] rounded-full bg-black"></span>
+    <span class="inline-flex items-center gap-[5px]" style="color:#F4F6FA;"><svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="2.6" height="4" rx="0.7"/><rect x="4.2" y="5" width="2.6" height="6" rx="0.7"/><rect x="8.4" y="2.5" width="2.6" height="8.5" rx="0.7"/><rect x="12.6" y="0" width="2.6" height="11" rx="0.7"/></svg><svg width="14" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.8 9.8 0 0 1 13 0"/><path d="M4.2 7a6 6 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg><svg width="23" height="11" viewBox="0 0 25 12" fill="none"><rect x="0.8" y="1" width="20.4" height="10" rx="2.8" stroke="currentColor" stroke-opacity="0.42" stroke-width="1.2"/><rect x="2.6" y="2.8" width="16.8" height="6.4" rx="1.5" fill="currentColor"/><rect x="22.4" y="4" width="1.8" height="4" rx="0.8" fill="currentColor" fill-opacity="0.48"/></svg></span>
+  </div>
+  <div class="relative z-10 px-5 pt-4 pb-2 space-y-3 shrink-0">
+    <div class="flex items-center justify-between">
+      <h1 class="title text-[32px] leading-none">Your Body</h1>
+      <span class="glass-strong inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-medium"><span class="w-1.5 h-1.5 rounded-full bg-[#FF5A36]"></span>Gym</span>
+    </div>
+    <div class="seg grid grid-cols-4 gap-0.5 text-[12px]">
+      <div class="py-1.5 rounded-full text-center font-semibold flex items-center justify-center gap-1.5" style="background:linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.07) 100%); box-shadow:inset 0 1px 0 rgba(255,255,255,0.16); color:#F4F6FA;"><span class="w-1 h-1 rounded-full bg-[#FF5A36]"></span>Body</div>
+      <div class="py-1.5 rounded-full text-center font-medium" style="color:#8B95A7;">Fuel</div>
+      <div class="py-1.5 rounded-full text-center font-medium" style="color:#8B95A7;">Care</div>
+      <div class="py-1.5 rounded-full text-center font-medium" style="color:#8B95A7;">Check-in</div>
+    </div>
+  </div>
+  <div class="relative z-10 flex items-center justify-between px-5 pt-2 text-[12px]">
+    <span class="inline-flex items-center gap-1.5 font-medium"><span class="w-1.5 h-1.5 rounded-full bg-[#FF5A36]"></span>Chest &amp; Shoulders today</span>
+    <span class="flex items-center gap-3"><span class="font-semibold" style="color:#5EEAD4;">Progress</span><span style="color:#94A3B8;">Sculpt</span></span>
+  </div>
+  <div class="relative flex-1 flex items-center justify-center overflow-hidden">
+    <div class="absolute w-[250px] h-[310px] rounded-full pointer-events-none" style="background:radial-gradient(ellipse, rgba(255,90,54,0.18) 0%, transparent 74%);"></div>
+    <div class="relative h-[360px] w-[270px] overflow-hidden rounded-full">
+      <img src="../../images/fit_body_twin_natural.jpg" alt="Body twin" class="w-full h-full object-cover" style="-webkit-mask-image:radial-gradient(ellipse 54% 78% at 50% 47%, #000 44%, transparent 92%); mask-image:radial-gradient(ellipse 54% 78% at 50% 47%, #000 44%, transparent 92%);" />
+      <span class="absolute w-6 h-6 rounded-full" style="left:41%; top:27.5%; transform:translate(-50%,-50%); background:rgba(255,90,54,0.34); border:1.5px solid #FF5A36;"></span>
+      <span class="absolute w-7 h-7 rounded-full" style="left:50%; top:30.5%; transform:translate(-50%,-50%); background:rgba(255,90,54,0.34); border:1.5px solid #FF5A36;"></span>
+      <span class="absolute w-6 h-6 rounded-full" style="left:61.5%; top:36%; transform:translate(-50%,-50%); background:rgba(245,158,11,0.24); border:1.5px solid #F59E0B;"></span>
+      <span class="absolute w-7 h-7 rounded-full" style="left:45.5%; top:60%; transform:translate(-50%,-50%); background:rgba(16,185,129,0.22); border:1.5px solid rgba(16,185,129,0.72);"></span>
+    </div>
+  </div>
+  <div class="relative z-10 px-5 pb-2 space-y-2.5">
+    <div class="flex items-center justify-between text-[11.5px]">
+      <span style="color:#94A3B8;">Chest &amp; Shoulders ready today</span>
+      <span class="font-semibold" style="color:#94A3B8;">Miss 1 day?</span>
+    </div>
+    <div class="relative h-5 flex items-center">
+      <div class="w-full h-[3px] rounded-full" style="background:rgba(255,255,255,0.12);"></div>
+      <div class="absolute left-0 h-[3px] rounded-full" style="width:25%; background:#FF5A36;"></div>
+      <span class="absolute w-3.5 h-3.5 rounded-full" style="left:calc(25% - 7px); background:#FF5A36; box-shadow:0 0 0 4px rgba(255,90,54,0.28);"></span>
+    </div>
+    <div class="flex justify-between text-[11px] tabular" style="color:#6E788B;">
+      <span>Day 1</span><span class="font-semibold text-white">Today</span><span>+3 mo</span><span>+6 mo</span><span>Goal</span>
+    </div>
+    <div class="w-full h-12 rounded-full flex items-center justify-center gap-2 text-[14.5px] font-semibold text-white" style="background:#FF5A36; box-shadow:0 12px 26px -10px rgba(255,90,54,0.58);">
+      <span>Start Chest &amp; Shoulders</span><span class="font-normal opacity-85 tabular">32 min</span>
+    </div>
+  </div>
+  <div class="px-4 pb-3 pt-2 flex items-center gap-2.5 shrink-0">
+    <div class="nav-dark flex-1 p-1 rounded-full flex items-center">
+      <div class="flex-1 h-[42px] rounded-full flex items-center justify-center gap-1.5 text-[13px] font-semibold" style="color:#9CA3AF;"><svg width="16" height="16" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5" stroke="currentColor" stroke-width="1.7" fill="none"/><path d="M6.2 9.1l1.9 1.9 3.7-3.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span>Do</span></div>
+      <div class="flex-1 h-[42px] rounded-full flex items-center justify-center gap-1.5 text-[13px] font-semibold" style="color:#9CA3AF;"><svg width="16" height="16" viewBox="0 0 18 18"><rect x="3" y="3.5" width="12" height="11" rx="2.6" stroke="currentColor" stroke-width="1.7" fill="none"/><line x1="3" y1="7" x2="15" y2="7" stroke="currentColor" stroke-width="1.7"/></svg><span>Plan</span></div>
+      <div class="flex-1 h-[42px] rounded-full flex items-center justify-center gap-1.5 text-[13px] font-semibold text-white" style="background:#FF5A36;"><svg width="16" height="16" viewBox="0 0 18 18"><rect x="2.4" y="5.8" width="2.8" height="6.4" rx="1" fill="currentColor"/><rect x="12.8" y="5.8" width="2.8" height="6.4" rx="1" fill="currentColor"/><line x1="5.2" y1="9" x2="12.8" y2="9" stroke="currentColor" stroke-width="2.1"/></svg><span>Fit</span></div>
+    </div>
+    <div class="w-[50px] h-[50px] rounded-full flex items-center justify-center text-white text-[22px] font-light" style="background:#1C212C; box-shadow:inset 0 1px 0 rgba(255,255,255,0.16);">+</div>
+  </div>
+  <div class="flex justify-center pb-2.5"><span class="w-[132px] h-[4.5px] rounded-full" style="background:rgba(255,255,255,0.24);"></span></div>
+</body>
+</html>

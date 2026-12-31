@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Polymath Plan Horizons</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", "Inter", sans-serif; background: #F5F6FA; color: #0D1117; width: 393px; height: 884px; overflow: hidden; display: flex; flex-direction: column; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .title { font-weight: 600; letter-spacing: -0.03em; }
+    .silk { background: #FFFFFF; box-shadow: 0 1px 2px rgba(15,23,42,0.03), 0 8px 24px -12px rgba(15,23,42,0.085); }
+    .seg { background: rgba(15,23,42,0.055); border-radius: 9999px; padding: 3px; }
+    .nav-glass { background: rgba(255,255,255,0.88); backdrop-filter: blur(20px); box-shadow: 0 10px 28px -12px rgba(15,23,42,0.18), inset 0 1px 0 rgba(255,255,255,0.9); }
+  </style>
+</head>
+<body>
+  <div class="flex items-center justify-between px-6 pt-3.5 text-[14px] font-semibold">
+    <span class="tabular">9:41</span>
+    <span class="w-[110px] h-[30px] rounded-full bg-black"></span>
+    <span class="inline-flex items-center gap-[5px]" style="color:#0D1117;">
+      <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="2.6" height="4" rx="0.7"/><rect x="4.2" y="5" width="2.6" height="6" rx="0.7"/><rect x="8.4" y="2.5" width="2.6" height="8.5" rx="0.7"/><rect x="12.6" y="0" width="2.6" height="11" rx="0.7"/></svg>
+      <svg width="14" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.8 9.8 0 0 1 13 0"/><path d="M4.2 7a6 6 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+      <svg width="23" height="11" viewBox="0 0 25 12" fill="none"><rect x="0.8" y="1" width="20.4" height="10" rx="2.8" stroke="currentColor" stroke-opacity="0.42" stroke-width="1.2"/><rect x="2.6" y="2.8" width="16.8" height="6.4" rx="1.5" fill="currentColor"/><rect x="22.4" y="4" width="1.8" height="4" rx="0.8" fill="currentColor" fill-opacity="0.48"/></svg>
+    </span>
+  </div>
+
+  <div class="px-5 pt-5 pb-3 space-y-3 shrink-0">
+    <div class="flex items-center justify-between">
+      <h1 class="title text-[34px] leading-none">Horizons</h1>
+      <span class="px-3 py-1.5 rounded-full text-[12px] font-semibold" style="background:rgba(15,23,42,0.058); color:#0D1117;">+ Goal</span>
+    </div>
+    <div class="seg grid grid-cols-3 gap-0.5 text-[12.5px]">
+      <div class="py-1.5 rounded-full text-center font-medium" style="color:#64748B;">Day</div>
+      <div class="py-1.5 rounded-full text-center font-medium" style="color:#64748B;">Week</div>
+      <div class="py-1.5 rounded-full text-center font-semibold bg-white" style="color:#0D1117; box-shadow:0 2px 8px -2px rgba(15,23,42,0.12);">Goals</div>
+    </div>
+  </div>
+
+  <div class="flex-1 px-5 pt-1 pb-2 space-y-4 overflow-hidden">
+    <div class="silk relative overflow-hidden rounded-[26px] p-5 space-y-5">
+      <div class="absolute inset-0 pointer-events-none" style="background:radial-gradient(circle at 96% 0%, rgba(37,99,235,0.09) 0%, transparent 56%);"></div>
+      <div class="relative z-10 flex items-start justify-between gap-3">
+        <div class="space-y-1">
+          <h2 class="text-[17px] font-semibold tracking-tight leading-snug">Ship indie game vertical slice</h2>
+          <div class="text-[12px] tabular" style="color:#64748B;">Target June 2027</div>
+        </div>
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0" style="background:rgba(16,185,129,0.11); color:#047857;">On pace</span>
+      </div>
+
+      <div class="relative z-10 grid grid-cols-4 gap-1.5">
+        <div class="flex flex-col gap-2"><span class="block h-[6px] rounded-full bg-[#2563EB]"></span><span class="text-[11px] font-medium" style="color:#64748B;">Prototype</span></div>
+        <div class="flex flex-col gap-2"><span class="block h-[6px] rounded-full bg-[#2563EB]"></span><span class="text-[11px] font-medium" style="color:#64748B;">Movement</span></div>
+        <div class="flex flex-col gap-2"><span class="relative block h-[6px] rounded-full overflow-hidden" style="background:rgba(37,99,235,0.18);"><span class="absolute inset-y-0 left-0 rounded-full bg-[#2563EB]" style="width:58%;"></span></span><span class="text-[11px] font-semibold" style="color:#0D1117;">Combat AI</span></div>
+        <div class="flex flex-col gap-2"><span class="block h-[6px] rounded-full" style="background:rgba(15,23,42,0.075);"></span><span class="text-[11px] font-medium" style="color:#64748B;">Slice</span></div>
+      </div>
+
+      <div class="relative z-10 flex items-center justify-between gap-3 pt-0.5">
+        <div class="space-y-0.5">
+          <div class="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em]" style="color:#64748B;"><span class="w-1.5 h-1.5 rounded-full bg-[#2563EB]"></span><span>Next step</span></div>
+          <div class="text-[14.5px] font-semibold">Sketch enemy pathfinding</div>
+          <div class="text-[11.5px] tabular" style="color:#64748B;">45 min</div>
+        </div>
+        <span class="px-3.5 py-2 rounded-full text-[12px] font-semibold whitespace-nowrap shrink-0" style="background:rgba(37,99,235,0.11); color:#1D4ED8;">Slot 11:00</span>
+      </div>
+
+      <div class="relative z-10 flex items-center justify-between text-[11.5px] pt-0.5">
+        <span style="color:#64748B;">45m morning build</span>
+        <span class="font-semibold text-[12px]" style="color:#2563EB;">Shape next week</span>
+      </div>
+    </div>
+
+    <div class="silk relative overflow-hidden rounded-[26px] p-5 space-y-5">
+      <div class="absolute inset-0 pointer-events-none" style="background:radial-gradient(circle at 96% 0%, rgba(217,119,6,0.10) 0%, transparent 56%);"></div>
+      <div class="relative z-10 flex items-start justify-between gap-3">
+        <div class="space-y-1">
+          <h2 class="text-[17px] font-semibold tracking-tight leading-snug">Staff AI engineer promotion</h2>
+          <div class="text-[12px] tabular" style="color:#64748B;">Target Sept 2027</div>
+        </div>
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0" style="background:rgba(217,119,6,0.12); color:#B45309;">Needs a slot</span>
+      </div>
+
+      <div class="relative z-10 grid grid-cols-4 gap-1.5">
+        <div class="flex flex-col gap-2"><span class="block h-[6px] rounded-full bg-[#D97706]"></span><span class="text-[11px] font-medium" style="color:#64748B;">Scope</span></div>
+        <div class="flex flex-col gap-2"><span class="relative block h-[6px] rounded-full overflow-hidden" style="background:rgba(217,119,6,0.18);"><span class="absolute inset-y-0 left-0 rounded-full bg-[#D97706]" style="width:58%;"></span></span><span class="text-[11px] font-semibold" style="color:#0D1117;">Metrics</span></div>
+        <div class="flex flex-col gap-2"><span class="block h-[6px] rounded-full" style="background:rgba(15,23,42,0.075);"></span><span class="text-[11px] font-medium" style="color:#64748B;">Design Doc</span></div>
+        <div class="flex flex-col gap-2"><span class="block h-[6px] rounded-full" style="background:rgba(15,23,42,0.075);"></span><span class="text-[11px] font-medium" style="color:#64748B;">Review</span></div>
+      </div>
+
+      <div class="relative z-10 flex items-center justify-between gap-3 pt-0.5">
+        <div class="space-y-0.5">
+          <div class="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em]" style="color:#64748B;"><span class="w-1.5 h-1.5 rounded-full bg-[#D97706]"></span><span>Next step</span></div>
+          <div class="text-[14.5px] font-semibold">Document latency wins</div>
+          <div class="text-[11.5px] tabular" style="color:#64748B;">30 min</div>
+        </div>
+        <span class="px-3.5 py-2 rounded-full text-[12px] font-semibold whitespace-nowrap shrink-0" style="background:rgba(217,119,6,0.13); color:#B45309;">Slot 15:15</span>
+      </div>
+
+      <div class="relative z-10 flex items-center justify-between text-[11.5px] pt-0.5">
+        <span style="color:#64748B;">Weekly impact log</span>
+        <span class="font-semibold text-[12px]" style="color:#D97706;">Shape next week</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="px-4 pb-3 pt-2 flex items-center gap-2.5 shrink-0">
+    <div class="nav-glass flex-1 p-1 rounded-full flex items-center">
+      <div class="flex-1 h-[42px] rounded-full flex items-center justify-center gap-1.5 text-[13px] font-semibold" style="color:#526071;"><svg width="16" height="16" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5" stroke="currentColor" stroke-width="1.7" fill="none"/><path d="M6.2 9.1l1.9 1.9 3.7-3.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span>Do</span></div>
+      <div class="flex-1 h-[42px] rounded-full flex items-center justify-center gap-1.5 text-[13px] font-semibold text-white" style="background:#D97706;"><svg width="16" height="16" viewBox="0 0 18 18"><rect x="3" y="3.5" width="12" height="11" rx="2.6" stroke="currentColor" stroke-width="1.7" fill="none"/><line x1="3" y1="7" x2="15" y2="7" stroke="currentColor" stroke-width="1.7"/></svg><span>Plan</span></div>
+      <div class="flex-1 h-[42px] rounded-full flex items-center justify-center gap-1.5 text-[13px] font-semibold" style="color:#526071;"><svg width="16" height="16" viewBox="0 0 18 18"><rect x="2.4" y="5.8" width="2.8" height="6.4" rx="1" fill="currentColor"/><rect x="12.8" y="5.8" width="2.8" height="6.4" rx="1" fill="currentColor"/><line x1="5.2" y1="9" x2="12.8" y2="9" stroke="currentColor" stroke-width="2.1"/></svg><span>Fit</span></div>
+    </div>
+    <div class="w-[50px] h-[50px] rounded-full flex items-center justify-center text-white text-[22px] font-light" style="background:#0D1117; box-shadow:0 12px 24px -10px rgba(13,17,23,0.42);">+</div>
+  </div>
+  <div class="flex justify-center pb-2.5"><span class="w-[132px] h-[4.5px] rounded-full" style="background:rgba(13,17,23,0.18);"></span></div>
+</body>
+</html>

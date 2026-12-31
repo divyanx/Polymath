@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Polymath All 9 Plans</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif; background: #F5F7FA; color: #0D1117; line-height: 1.58; }
+  .jumpbar { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid #E2E8F0; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .jump { text-decoration: none; font-size: 12px; font-weight: 600; color: #334155; background: #F1F5F9; padding: 5px 10px; border-radius: 999px; white-space: nowrap; }
+  .jump:hover { background: #0D1117; color: #FFF; }
+  .wrap { max-width: 960px; margin: 24px auto; padding: 0 18px 60px; display: flex; flex-direction: column; gap: 24px; }
+  .doc-card { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 20px; padding: 26px 30px; box-shadow: 0 6px 24px -16px rgba(13,17,23,0.12); scroll-margin-top: 64px; }
+  .doc-kicker { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #2563EB; margin-bottom: 6px; }
+  h1 { font-size: 24px; margin: 0 0 12px; letter-spacing: -0.02em; }
+  h2 { font-size: 18px; margin: 22px 0 8px; letter-spacing: -0.01em; }
+  h3 { font-size: 15px; margin: 16px 0 6px; }
+  p { margin: 8px 0; color: #334155; font-size: 14.5px; }
+  ul, ol { margin: 8px 0 12px 20px; padding: 0; color: #334155; font-size: 14.5px; }
+  li { margin: 4px 0; }
+  code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px; background: #F1F5F9; padding: 1px 5px; border-radius: 5px; color: #0F172A; }
+  pre { background: #0F172A; color: #E2E8F0; padding: 14px 16px; border-radius: 12px; overflow-x: auto; font-size: 11.8px; line-height: 1.45; }
+  pre code { background: transparent; color: inherit; padding: 0; }
+  hr { border: 0; border-top: 1px solid #E2E8F0; margin: 18px 0; }
+  .tbl-wrap { overflow-x: auto; margin: 12px 0; border: 1px solid #E2E8F0; border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #E2E8F0; vertical-align: top; }
+  th { background: #F8FAFC; font-weight: 600; color: #0F172A; }
+  tr:last-child td { border-bottom: 0; }
+</style></head><body><nav class="jumpbar"><a href="#sensory" class="jump">1. Art, Sound &amp; Haptics</a><a href="#zen" class="jump">2. Priority &amp; Zen Mode</a><a href="#platforms" class="jump">3. 6-Platform Plan</a><a href="#fit-mind" class="jump">4. Fit, 3D Human, Care &amp; Diet</a><a href="#factory-twin" class="jump">5. Build Factory &amp; Twin</a><a href="#single-app-opt" class="jump">6. Single-App Speed</a><a href="#direct-ux" class="jump">7. Direct UX &amp; Ambient Motion</a><a href="#tech-hld-lld" class="jump">8. Tech Stack, HLD/LLD &amp; SDKs</a><a href="#master-map" class="jump">9. Master Feature &amp; UX Map</a></nav><main class="wrap"><section id="sensory" class="doc-card"><div class="doc-kicker">1. Art, Sound &amp; Haptics</div><h1>Polymath v2 Visual, Motion, Sound, and Haptics Specification</h1>
+<p>This document locks the <strong>"Sculptural Daylight &amp; Prism"</strong> art direction, all 10 bespoke studio renders, and the full sensory system for Polymath across iPhone, Android, iPad, Mac, Watch, and Web.</p>
+<hr/>
+<h2>1. What Was Removed (and Why)</h2>
+<p>Earlier drafts looked dated and artificial because of four choices. All four are permanently retired:</p>
+<ul>
+<li><strong>Warm beige and putty backgrounds</strong> (<code>#F7F6F2</code>, <code>#EFECE6</code>, pale peach <code>#F8CEA0</code>) replaced with crisp pure white (<code>#FFFFFF</code>) and cool alabaster mist (<code>#F5F7FA</code>).</li>
+<li><strong>Crude 2D inline SVG drawings</strong> (flat sun circle, stick-figure bench press, bathroom-sign muscle silhouettes) replaced with 10 bespoke studio renders.</li>
+<li><strong>Neon green</strong> (<code>#2EE585</code>) inside <code>Fit</code> replaced with <strong>Athletic Coral-Ember</strong> (<code>#FF5A36</code>) over deep obsidian (<code>#0B0D12</code>).</li>
+<li><strong>Silent flat checkboxes</strong> replaced with micro-varied sound clips, spring physics, and platform-native haptics.</li>
+</ul>
+<hr/>
+<h2>2. Finalized Studio Art Kit (10 of 10 Verified)</h2>
+<h3>Brand Mark and Self-Explanatory Suite App Icons (Updated)</h3>
+<p>All three icons share one sculpted open-ring family with a distinct, immediately clear symbol inside each ring:</p>
+<ul>
+<li><code>Polymath Do</code> (Cobalt Glass <code>#2563EB</code>): sculpted <strong>checkmark</strong> (also the default unified single-app icon).</li>
+<li><code>Polymath Plan</code> (Midnight Slate &amp; Amber <code>#D97706</code>): staggered <strong>schedule bars</strong> over a horizon line (module + alternate app icon).</li>
+<li><code>Polymath Fit</code> (Obsidian &amp; Coral-Ember <code>#FF5A36</code>): angled <strong>machined dumbbell</strong> (module + alternate app icon).</li>
+</ul>
+<h3>Four Living Momentum Canopies</h3>
+<h3><code>Polymath Fit</code> Dark Studio 3D Ceramic Set</h3>
+<h3><code>Zen Mode</code> and Organic Breathing Visual (Updated: Non-Sci-Fi)</h3>
+<p>Replaced the earlier concentric glowing teal ring because it looked too sci-fi. The new visual uses a soft matte mineral pebble and gentle sage-teal mist on calm dusk slate (<code>#0E131B</code>), matching <em>Apple Mindfulness</em> and <em>How We Feel</em>. See <code>polymath_fit_nutrition_mind_spec.md</code> (Plan 5) for the full <strong>3D Human Workout Engine</strong>, <strong>Gemini motion pipeline</strong>, <strong>Cyclic Sighing breathing protocols</strong>, and <strong>Adaptive Diet Engine</strong>.</p>
+<hr/>
+<h2>3. Core Palette Tokens</h2>
+<div class="tbl-wrap"><table><thead><tr><th>Surface / Module</th><th>Primary Token</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><strong>Light App Sheet (<code>Do</code>, <code>Plan</code>)</strong></td><td><code>#FFFFFF</code> / <code>#F5F7FA</code></td><td>Clean paper-like clarity with <code>#0D1117</code> primary ink.</td></tr>
+<tr><td><strong>Dark Studio (<code>Fit</code>, <code>Watch</code>, <code>Zen</code>)</strong></td><td><code>#0B0D12</code> / <code>#141821</code></td><td>Calm low-glare gym and deep focus surface (<code>#F4F6FA</code> ink).</td></tr>
+<tr><td><strong><code>Polymath Do</code></strong></td><td>Cobalt Glass <code>#2563EB</code></td><td>Daily anchors, focus actions, and duration ruler accent.</td></tr>
+<tr><td><strong><code>Polymath Plan</code></strong></td><td>Horizon Amber <code>#D97706</code></td><td>Energy curves, schedule blocks, and calendar sync.</td></tr>
+<tr><td><strong><code>Polymath Fit</code></strong></td><td>Coral-Ember <code>#FF5A36</code></td><td>Active set logging, muscle heat, heart rate, and rest timers.</td></tr>
+<tr><td><strong><code>Zen</code> Focus &amp; Recovery</strong></td><td>Emerald-Teal <code>#10B981</code> / <code>#0D9488</code></td><td>Healthy momentum flow, calm breath waves, and mindful shielding.</td></tr>
+</tbody></table></div>
+<hr/>
+<h2>4. Motion, Sound, and Haptics Stack</h2>
+<h3>Animation &amp; Shader Engine</h3>
+<ul>
+<li><strong>Canopy option A (Studio Art + Shimmer):</strong> The 4 bespoke frosted-glass alpine/waterscape renders with gentle parallax breathing and subtle GPU light drift.</li>
+<li><strong>Canopy option B (Live Shader):</strong> Native GPU shader (SwiftUI <code>MeshGradient</code> + Metal on Apple, Compose <code>RuntimeShader</code> AGSL on Android 13+, WebGL2 GLSL on Web) with fine film grain and expanding momentum waves on habit checks.</li>
+<li><strong>Rive (<code>.riv</code>) state machines:</strong> One shared binary format across <code>rive-ios</code>, <code>rive-android</code>, and <code>rive-react</code> (3x to 5x smaller than Lottie JSON) for habit check morphs, organic Zen breathing swells, and rest-end ripples.</li>
+<li><strong>Proper 3D Human Model (<code>Fit</code>, Offline-to-Mobile-Light):</strong> One master <strong>CC0 <code>MPFB2</code> (MakeHuman 2)</strong> rigged human body with modular props rendered offline in headless Blender into tiny hardware-decoded <code>HEVC</code>/<code>AV1</code> micro-loops (<code>150-350 KB</code>), paired with a <code>&lt; 150 KB</code> <strong>2.5D Rive (<code>.riv</code>) Digital Twin</strong> heatmap on the home screen. Optional lazy-loaded <code>RealityKit</code> (<code>.usdz</code>) / <code>Google Filament</code> (<code>.glb</code>) / <code>Three.js</code> (<code>.glb</code>) viewer opens only on explicit tap. See Plans 5 and 6.</li>
+<li><strong>Shared springs:</strong> Tap <code>0.28s / 0.78</code> damping; Sheet snap <code>0.42s / 0.72</code> damping (aligned with SwiftUI <code>.spring</code> and Android <code>MotionScheme.expressive()</code>). Reduced Motion falls back to <code>180ms</code> opacity fades.</li>
+<li><strong>Cross-pillar switching transitions:</strong> Elastic nav capsule morph, <code>320ms</code> daylight-to-obsidian radial eclipse (<code>Do</code> / <code>Plan</code> to <code>Fit</code>), <code>480ms</code> Zen pebble bloom, shared-element hero continuity, and subtle switch cues are locked in <code>polymath_direct_manipulation_ux_spec.md</code> (<strong>Plan 8, Section 5</strong>).</li>
+</ul>
+<h3>Micro-Varied Sound Bank (Under <code>1.2 MB</code> Total)</h3>
+<p>Inspired by <em>(Not Boring) Software</em> and <em>Things 3</em>, every repeated action ships <strong>8 subtle pitch/filter variations</strong> (<code>.caf</code> on Apple, <code>.ogg</code> on Android, <code>.webm</code> on Web). Respects Silent switches and Focus modes, with one toggle (<code>Off / Subtle / Expressive</code>).</p>
+<div class="tbl-wrap"><table><thead><tr><th>Action</th><th>Sound Character</th><th>Details</th></tr></thead><tbody>
+<tr><td><strong>Errand check</strong></td><td>Dry graphite / paper snap</td><td>Crisp <code>45ms</code> tap with <code>+/- 3%</code> pitch shift.</td></tr>
+<tr><td><strong>Habit check</strong></td><td>Warm marimba / glass bell</td><td>Ascending pentatonic sequence (<code>C5 -&gt; E5 -&gt; G5</code>).</td></tr>
+<tr><td><strong>All habits complete</strong></td><td>Radiant <code>Peak Flow</code> chord</td><td>Soft <code>C Maj9</code> shimmer unlocking Flow canopy.</td></tr>
+<tr><td><strong>Duration ruler / Lens tick</strong></td><td>Watch-crown detent</td><td>Mechanical tick on every 5-minute notch.</td></tr>
+<tr><td><strong><code>Fit</code> set logged</strong></td><td>Bumper-plate thump + bell</td><td>Low punch (<code>135Hz -&gt; 52Hz</code>) plus clean confirm tone.</td></tr>
+<tr><td><strong>Rest timer finished</strong></td><td>Triple ceramic chime</td><td>Gentle ascending ping audible over gym music.</td></tr>
+<tr><td><strong>Goal milestone reached</strong></td><td>Confident twin chord</td><td>Clean two-note confirmation (<code>D5 -&gt; A5</code>).</td></tr>
+<tr><td><strong>Zen Mindful Shield</strong></td><td>Calm breath tone</td><td>Slow rising <code>220Hz -&gt; 262Hz</code> tone + optional rain soundscape.</td></tr>
+</tbody></table></div>
+<h3>Haptic Choreography Matrix</h3>
+<div class="tbl-wrap"><table><thead><tr><th>Action</th><th>Apple <code>CoreHaptics</code> (<code>.ahap</code> / Taptic)</th><th>Android <code>VibrationEffect.Composition</code></th><th>Mac Trackpad</th></tr></thead><tbody>
+<tr><td><strong>Errand check</strong></td><td>Light impact (<code>0.35</code>, sharpness <code>0.6</code>)</td><td><code>PRIMITIVE_TICK</code> (<code>0.4</code>)</td><td>Subtle click</td></tr>
+<tr><td><strong>Habit check</strong></td><td>Crisp double-tap (<code>0.7</code> -&gt; <code>0.45</code>)</td><td><code>PRIMITIVE_CLICK</code> (<code>0.8</code>)</td><td>Firm detent</td></tr>
+<tr><td><strong>Peak Flow unlocked</strong></td><td>Soft swell + harmonic tap</td><td><code>PRIMITIVE_THUD</code> + <code>PRIMITIVE_TICK</code></td><td>Dual pulse</td></tr>
+<tr><td><strong>Ruler tick (5m)</strong></td><td>Rigid detent (<code>0.45</code>, sharpness <code>0.9</code>)</td><td><code>PRIMITIVE_LOW_TICK</code> (<code>0.5</code>)</td><td>Alignment detent</td></tr>
+<tr><td><strong><code>Fit</code> set logged</strong></td><td>Heavy bumper thump (<code>0.95</code>)</td><td><code>PRIMITIVE_THUD</code> (<code>0.95</code>)</td><td>N/A</td></tr>
+<tr><td><strong>Watch rest end</strong></td><td>3 silent crisp wrist taps (<code>0.85</code>)</td><td>Wear OS triple wrist pulse</td><td>N/A</td></tr>
+<tr><td><strong>Zen breathing ring</strong></td><td>Soft rising wave (eyes-closed pace)</td><td><code>PRIMITIVE_SLOW_RISE</code></td><td>N/A</td></tr>
+</tbody></table></div>
+<hr/>
+<h2>5. Psychology-to-Sensory Loop</h2>
+<div class="tbl-wrap"><table><thead><tr><th>Principle</th><th>Plain-English Meaning</th><th>Visual, Sound, Motion &amp; Haptic Wiring</th></tr></thead><tbody>
+<tr><td><strong>UbiFit Garden</strong> (Consolvo, CHI 2008)</td><td>Ambient reflection beats nagging charts.</td><td>Canopy art transitions from Dawn to Rhythm to Flow as anchors finish.</td></tr>
+<tr><td><strong>Never Miss Twice</strong> (Lally, 2009)</td><td>Missing 1 day does not break a habit; shame triggers quitting.</td><td>Stillness switches to calm twilight waterscape with zero angry red streaks.</td></tr>
+<tr><td><strong>Choice Overload</strong> (Iyengar &amp; Lepper, 2000)</td><td>Too many options freeze action.</td><td>Focus 3 cap + folded low-priority row + tactile <code>"What now?"</code> ruler.</td></tr>
+<tr><td><strong>Implementation Intentions</strong> (Gollwitzer, 1999)</td><td><code>If-Then</code> trigger cues double follow-through.</td><td>Quiet 1-line cue under Focus tasks (<code>After 10:15 sync</code>).</td></tr>
+<tr><td><strong>Progress Principle</strong> (Amabile, 2011)</td><td>Small visible wins drive daily motivation.</td><td>Ascending marimba chime + spring burst ring + canopy bloom.</td></tr>
+<tr><td><strong>Peak-End Rule</strong> (Kahneman, 1993)</td><td>People judge a day by its peak and ending.</td><td><code>C Maj9</code> Peak Flow chord + calm Curated Digest when Zen finishes.</td></tr>
+<tr><td><strong>Mindful Friction</strong> (Heidelberg / Max Planck, <em>PNAS</em>)</td><td>A short pause cuts distracting opens by 57%.</td><td>5-second organic matte breath swell + calm breath tone on Shield.</td></tr>
+</tbody></table></div></section><section id="zen" class="doc-card"><div class="doc-kicker">2. Priority &amp; Zen Mode</div><h1>Polymath Smart Priority and Zen Mode Specification</h1>
+<p>This document explains how Polymath helps you decide what to do first, hides low-priority clutter, and blocks distracting apps and notifications while staying simple to use.</p>
+<hr/>
+<h2>1. Zero-Form Metrics-Based Prioritization</h2>
+<p>Most task apps ask you to fill out urgency sliders, impact tags, and effort dropdowns for every task. People stop doing that after three days.</p>
+<p>Polymath computes a quiet <code>0 to 100</code> Priority Score automatically from signals the task already has:</p>
+<div class="tbl-wrap"><table><thead><tr><th>Signal</th><th>Weight</th><th>Where it comes from (zero extra typing)</th></tr></thead><tbody>
+<tr><td><strong>Goal Impact</strong></td><td><code>35%</code></td><td>Linked to a yearly goal in <code>Polymath Plan</code>, or boosted with 1 tap.</td></tr>
+<tr><td><strong>Deadline Urgency</strong></td><td><code>30%</code></td><td>Rises smoothly as the due date gets closer. Based on <strong>Temporal Motivation Theory</strong> (a psychology model showing that nearby deadlines drive more action than distant ones).</td></tr>
+<tr><td><strong>Energy and Window Fit</strong></td><td><code>20%</code></td><td>Matches your current circadian energy state (<code>Peak</code> or <code>Low</code>) and next open calendar gap.</td></tr>
+<tr><td><strong>Ease / Quick-Win Bonus</strong></td><td><code>15%</code></td><td>Increases automatically when you only have 15 to 20 free minutes.</td></tr>
+</tbody></table></div>
+<h3>One-Tap Priority Lens Switcher</h3>
+<p>One quiet pill beside the <code>FOCUS</code> label lets you view your tasks through five proven methods without changing the calm layout:</p>
+<ol>
+<li><strong>Smart Score (Default):</strong> Sorts by the weighted <code>0 to 100</code> score above.</li>
+<li><strong>Eisenhower Matrix:</strong> Groups tasks into 4 clear buckets:</li>
+</ol>
+<ul>
+<li><code>Q1 Do Now</code> (urgent and important)</li>
+<li><code>Q2 Schedule</code> (important, not urgent)</li>
+<li><code>Q3 Quick win</code> (short low-friction task ready to batch or clear)</li>
+<li><code>Q4 Fold / Drop</code> (automatically hidden below the curtain)</li>
+</ul>
+<ol>
+<li><strong>Impact / Effort (<code>ICE</code>):</strong> Ranks tasks by <strong>ICE scoring</strong> (a simple product scoring ratio of Impact, Confidence, and Ease).</li>
+<li><strong>Eat the Frog:</strong> Puts the hardest cognitive task first during your morning peak energy window.</li>
+<li><strong>Quick Wins:</strong> Surfaces tasks under 15 minutes to build fast early momentum.</li>
+</ol>
+<h3>Transparent Reason on Tap (No Clutter by Default)</h3>
+<p>Each Focus row shows at most one tiny metric chip (for example: <code>94</code>, <code>Q1</code>, or <code>ICE 9.2</code>).</p>
+<p>Tapping that chip reveals one plain-English line and two actions:</p>
+<ul>
+<li>Example: <code>Score 94 · Linked to Game Goal · Due Fri · Matches peak</code></li>
+<li>Actions: <code>Boost</code> (locks near the top today) or <code>Snooze</code> (moves below the curtain).</li>
+</ul>
+<hr/>
+<h2>2. Automatic Low-Priority Folding (Keeping Today Clean)</h2>
+<p>Cluttered lists trigger <strong>Choice Overload</strong> (a well-studied drop in action when people face too many choices at once).</p>
+<p>Polymath hides low-priority work by default without deleting it:</p>
+<ul>
+<li><strong>Focus 3 Curtain:</strong> <code>Polymath Do</code> shows your <code>Habits</code> and only your top <code>3</code> Focus tasks.</li>
+<li><strong>One Quiet Folded Line:</strong> Every errand, <code>Q4</code> task, or lower-score backlog item folds automatically into a single line: <code>5 lower-priority hidden · Show</code>. Tapping unfolds or folds it instantly.</li>
+<li><strong>Gentle Stale Review (<code>7+</code> days):</strong> Tasks left untouched for 7 or more days never turn angry red. They group into one calm review card (<code>Still worth doing?</code>) with three buttons: <code>Keep</code>, <code>Reschedule</code>, or <code>Drop</code>.</li>
+<li><strong>Full Zen Hide:</strong> When Zen Mode starts, Polymath hides habits, low-priority tasks, and tab bars. Only the 1 active focus task stays on screen.</li>
+</ul>
+<hr/>
+<h2>3. Cross-Platform Zen Mode (App Shielding and Curated Notifications)</h2>
+<h3>Why Mindful Friction Beats Hard Locks</h3>
+<p>Punitive hard locks often make users disable the blocker when they feel stressed.</p>
+<p>In a 6-week field study published in <em>PNAS</em>, researchers from Heidelberg University and the Max Planck Institute studied the app <em>One Sec</em>.</p>
+<p>Adding a short breathing pause and a clear dismiss button cut distracting app opens by <strong>57%</strong> overall.</p>
+<p>Users skipped opening the distracting app about 36% of the time right at the prompt, and initial urge attempts dropped 37% over time.</p>
+<p>This pattern is called <strong>Mindful Friction</strong> (a short deliberate pause that shifts the brain from automatic impulse to conscious choice).</p>
+<h3>Two Simple Shield Modes</h3>
+<ol>
+<li><strong>Mindful Shield (Default):</strong> Opening a blocked app shows a calm frosted Polymath screen with your active task, remaining timer, and a 5-second breathing ring. The large main button is <code>Return to Focus</code>. A tiny secondary option (<code>2m peek</code>) unlocks only after the 5-second pause ends.</li>
+<li><strong>Deep Lock:</strong> Blocks chosen apps and websites completely until the timer ends, with zero peek button. Useful for exams, deep coding sprints, or bedtime wind-down.</li>
+</ol>
+<hr/>
+<h2>4. Exact Native OS Architecture (Store-Compliant)</h2>
+<h3>iPhone, iPad, and Mac (Apple Frameworks)</h3>
+<div class="tbl-wrap"><table><thead><tr><th>Capability</th><th>Apple API</th><th>Important Notes</th></tr></thead><tbody>
+<tr><td><strong>App selection &amp; privacy</strong></td><td><code>FamilyControls</code> (<code>FamilyActivityPicker</code>)</td><td>Returns opaque encrypted tokens. Polymath never reads the names of your private installed apps.</td></tr>
+<tr><td><strong>Blocking apps &amp; web domains</strong></td><td><code>ManagedSettings</code> (<code>ManagedSettingsStore</code>)</td><td>Shields selected apps, categories, and websites immediately during Zen Mode.</td></tr>
+<tr><td><strong>Custom Polymath Shield UI</strong></td><td><code>ShieldConfigurationDataSource</code> extension</td><td>Replaces Apple's default gray screen with the frosted Polymath Mindful Shield.</td></tr>
+<tr><td><strong>Automatic Zen schedules</strong></td><td><code>DeviceActivity</code> (<code>DeviceActivityMonitor</code>)</td><td>Runs morning focus or bedtime blocks in the background even if Polymath is closed.</td></tr>
+<tr><td><strong>Curated notifications</strong></td><td><code>SetFocusFilterIntent</code> (Apple Focus Filters)</td><td>Ties Zen Mode to System Focus. VIP contacts and alarms pass through; noisy apps wait in Apple Scheduled Summary.</td></tr>
+<tr><td><strong>App Store approval gate</strong></td><td><code>com.apple.developer.family-controls</code></td><td>Must request the distribution entitlement from Apple early and map it onto every extension bundle ID to avoid Guideline 2.5.1 rejection.</td></tr>
+</tbody></table></div>
+<h3>Android (Google Play Store Compliant)</h3>
+<p>&gt; <strong>Critical Play Store Policy Rule:</strong> Polymath does <strong>not</strong> use <code>AccessibilityService</code> to block apps. Google Play restricts <code>isAccessibilityTool = true</code> strictly to disability assistance tools and rejects or suspends app blockers that use it.</p>
+<div class="tbl-wrap"><table><thead><tr><th>Capability</th><th>Android API</th><th>Important Notes</th></tr></thead><tbody>
+<tr><td><strong>Foreground app detection</strong></td><td><code>UsageStatsManager</code> (<code>PACKAGE_USAGE_STATS</code>)</td><td>Permitted for digital wellbeing apps. Polls foreground launches (~500ms to 800ms) after a clear in-app disclosure screen before opening system settings.</td></tr>
+<tr><td><strong>Zen background service</strong></td><td>Foreground service (<code>specialUse</code>)</td><td>Displays a persistent notification that also serves as the <strong>Android 16 Live Update</strong> Zen countdown pill.</td></tr>
+<tr><td><strong>Mindful Shield overlay</strong></td><td><code>SYSTEM_ALERT_WINDOW</code></td><td>Draws the frosted Polymath breathing pause or Deep Lock screen over the blocked app.</td></tr>
+<tr><td><strong>Curated notifications</strong></td><td><code>NotificationListenerService</code> + <code>NotificationManager.setInterruptionFilter()</code></td><td>Runs 100% on device with zero cloud upload. Allows VIP contacts, phone calls, alarms, and calendar reminders. Holds distracting apps locally for the post-Zen Digest.</td></tr>
+</tbody></table></div>
+<h3>Mac and Web Sync Broadcast</h3>
+<p>When you start Zen Mode on iPhone or Android, Supabase and PowerSync broadcast one small session state (<code>zen_until</code>, <code>shield_mode</code>, <code>active_task_title</code>) to your other signed-in devices:</p>
+<ul>
+<li><strong>macOS:</strong> Engages the linked macOS Focus Filter and optional local domain shield.</li>
+<li><strong>Web companion:</strong> Optional lightweight browser extension uses <code>declarativeNetRequest</code> (Chrome/Safari standard rule blocking) to shield distracting sites on desktop tabs too.</li>
+</ul>
+<hr/>
+<h2>5. Extra Quiet Focus Helpers (Zero Clutter)</h2>
+<ul>
+<li><strong>Curated Notification Digest:</strong> When Zen ends, one clean summary card appears: <code>4 held while you focused: 2 Slack, 1 Instagram, 1 News</code>. Buttons: <code>Clear all</code> or <code>Review</code>.</li>
+<li><strong>Optional Ambient Soundscape:</strong> Toggle soft rain or brown noise directly inside the active Zen screen. Off by default. Respects the hardware Silent switch.</li>
+<li><strong>One-Tap VIP Passlist:</strong> Choose once who can always break through (Family, Calls, and Calendar reminders).</li>
+<li><strong>Zen Auto-Link with <code>What now?</code>:</strong> Inside <code>"What now?"</code>, one small switch (<code>Enable Zen Shield</code>) starts the timer and shields distracting apps together in a single tap.</li>
+</ul></section><section id="platforms" class="doc-card"><div class="doc-kicker">3. 6-Platform Plan</div><h1>Polymath Cross-Platform Native Plan (6 Surfaces, One Identity)</h1>
+<p>This document defines how Polymath keeps one unmistakable visual identity, sound set, and data model while feeling 100% native on every device:</p>
+<ul>
+<li>iPhone (iOS 26)</li>
+<li>iPad (iPadOS)</li>
+<li>Mac (macOS)</li>
+<li>Apple Watch (watchOS)</li>
+<li>Android phone, tablet, and Wear OS</li>
+<li>Web companion (desktop and mobile browser)</li>
+</ul>
+<p>We do <strong>not</strong> wrap a website inside a phone shell.</p>
+<p>Instead, we share design tokens, art, motion files, sound clips, and offline-first sync, and we build thin native UI shells for each platform.</p>
+<hr/>
+<h2>1. Shared Core + Native Shell Architecture</h2>
+<pre><code>+-------------------------------------------------------------------------+
+|  SHARED ASSETS &amp; SPEC (Single Source of Truth)                          |
+|  tokens/polymath.tokens.json  (colors, type, spacing, radii, springs)   |
+|  art/                         (studio canopy + Fit 3D renders)          |
+|  motion/*.riv                 (Rive state machines, 3x-5x smaller)      |
+|  audio/                       (8 micro-varied clips per gesture)        |
+|  domain/test_vectors.json     (streak math, Never Miss Twice, What Now) |
++-----------------------------------+-------------------------------------+
+                                    |
+        +---------------------------+---------------------------+
+        v                           v                           v
++---------------+          +----------------+          +----------------+
+|  APPLE SHELL  |          | ANDROID SHELL  |          |   WEB SHELL    |
+|  SwiftUI 6    |          | Jetpack Compose|          | Next.js/React  |
+|  iPhone/iPad/ |          | M3 Expressive  |          | Tailwind + PWA |
+|  Mac/Watch    |          | Phone/Wear OS  |          | Framer Motion  |
++-------+-------+          +--------+-------+          +--------+-------+
+        |                           |                           |
+        v                           v                           v
++---------------+          +----------------+          +----------------+
+| Local SQLite  |          |  Local SQLite  |          | SQLite (WASM)  |
+|  (PowerSync)  |          |   (PowerSync)  |          | + OPFS cache   |
++-------+-------+          +--------+-------+          +--------+-------+
+        |                           |                           |
+        +---------------------------+---------------------------+
+                                    |
+                                    v
++-------------------------------------------------------------------------+
+|  SHARED BACKEND (Replaces iOS-only CloudKit)                            |
+|  Supabase PostgreSQL + Row Level Security + Unified Auth                |
+|  PowerSync bidirectional sync (Postgres logical replication -&gt; SQLite)  |
+|  Edge Functions: Calendar sync, Weather proxy, Account &amp; subscription    |
++-------------------------------------------------------------------------+</code></pre>
+<h3>Why We Replaced CloudKit</h3>
+<p>Apple CloudKit works well across iPhone, iPad, Mac, and Watch, but it does <strong>not</strong> give Android or Web reliable offline-first sync.</p>
+<p>Using <strong>Supabase</strong> (managed PostgreSQL database with built-in sign-in and per-user security rules) plus <strong>PowerSync</strong> (a sync layer that streams Postgres updates into a local SQLite database on each device) solves all 6 surfaces with one backend:</p>
+<ul>
+<li><strong>0ms instant taps:</strong> Every read and write hits local SQLite first. Logging a gym set in a basement or checking a task on a flight always succeeds immediately.</li>
+<li><strong>Reliable background sync:</strong> PowerSync queues local writes while offline and syncs cleanly when the network returns using <strong>Last-Write-Wins</strong> (the newest timestamp wins for simple field edits) plus ordered mutation queues for workout logs.</li>
+<li><strong>One account everywhere:</strong> Apple Sign-In, Google Sign-In, Passkeys, and Email all link to one Polymath user ID.</li>
+<li><strong>Native health and calendar stay local:</strong> HealthKit and EventKit stay on Apple. Health Connect and Google Calendar stay on Android. Only lightweight completion states (for example, <code>workout_done = true</code>) sync to Polymath.</li>
+</ul>
+<h3>Shared Token Pipeline (<code>tokens/polymath.tokens.json</code>)</h3>
+<p>One JSON file written in the <strong>W3C DTCG format</strong> (the standard open format for design tokens) exports native constants during build:</p>
+<ul>
+<li><strong>Apple:</strong> <code>PolymathTokens.swift</code> (<code>Color</code>, <code>Font</code>, <code>Animation.spring</code>, <code>CHHapticEvent</code> specs).</li>
+<li><strong>Android:</strong> <code>PolymathTheme.kt</code> (<code>MaterialExpressiveTheme</code>, <code>MotionScheme.expressive()</code>, <code>VibrationEffect.Composition</code> specs).</li>
+<li><strong>Web:</strong> <code>tokens.css</code> (CSS custom properties and Tailwind theme extension).</li>
+</ul>
+<h3>Shared Logic Parity (<code>domain/test_vectors.json</code>)</h3>
+<p>Streak counting, <strong>Never Miss Twice</strong> forgiveness (missing 1 day pauses instead of destroying a streak), <code>"What now?"</code> scoring, and Adaptive TDEE / Skin Cycling rules share one canonical JSON test suite.</p>
+<p>Swift, Kotlin, and TypeScript implementations must pass every test vector before release so every platform shows the exact same numbers.</p>
+<hr/>
+<h2>2. Native Adaptation Matrix (6 Surfaces)</h2>
+<p>Every platform keeps the same <strong>Sculptural Daylight &amp; Prism</strong> identity (pure crisp white <code>#FFFFFF</code> for <code>Do</code>/<code>Plan</code>, studio obsidian <code>#0B0D12</code> for <code>Fit</code>, Cobalt <code>#2563EB</code>, Amber <code>#D97706</code>, Coral-Ember <code>#FF5A36</code>, Emerald-Teal <code>#10B981</code>, and the shared open-ring logo mark).</p>
+<p>Only the OS controls, gestures, and system hooks adapt so each device feels handcrafted by that platform's best team.</p>
+<div class="tbl-wrap"><table><thead><tr><th>Platform</th><th>Primary UI &amp; Navigation</th><th>Native OS Integrations</th><th>Haptics &amp; Sound</th><th>Unique Surface Strength</th></tr></thead><tbody>
+<tr><td><strong>iPhone</strong> (iOS 26, SwiftUI)</td><td>Floating Liquid Glass 3-pill tab capsule (<code>Do</code>, <code>Plan</code>, <code>Fit</code>) + round <code>+</code> quick-add button. Overlapping rounded task sheet below the living canopy art.</td><td>Dynamic Island &amp; Lock Screen Live Activities (focus timer, rest countdown). Interactive WidgetKit home widgets. Action Button / Control Center capture. Siri &amp; AppIntents. HealthKit + EventKit.</td><td><code>CoreHaptics</code> <code>.ahap</code> custom waveforms. Low-latency AVAudioEngine with 8 pitch-varied clips per action. Respects Silent switch.</td><td>Fastest one-hand daily habit check, <code>"What now?"</code> picker, and gym rest timer.</td></tr>
+<tr><td><strong>iPad</strong> (iPadOS, SwiftUI)</td><td>Multi-column <code>NavigationSplitView</code> (<code>Do</code> list on left, clean paper canvas or <code>Plan</code> timeline on right). Stage Manager window resizing.</td><td><strong>Apple Pencil (<code>PencilKit</code>)</strong> handwriting canvas with on-device OCR converting handwritten lines directly into habits or tasks. Pencil Pro squeeze tool palette. Full keyboard shortcuts (<code>Cmd+N</code>, <code>Cmd+K</code>).</td><td>Pencil hover visuals + subtle iPad haptic/audio confirmation when handwriting turns into a task row.</td><td>Clean paper feel: write naturally with a stylus and let lines snap into structured tasks.</td></tr>
+<tr><td><strong>Mac</strong> (macOS, SwiftUI)</td><td>Translucent native sidebar (<code>Do</code>, <code>Plan</code>, <code>Fit</code>). 2-pane Focus + Schedule workspace. Calm <code>Today in Fit</code> studio preview card.</td><td><strong>Menu Bar quick capture + live timer (<code>Cmd+Shift+P</code>)</strong>. Global command bar (<code>Cmd+K</code>). Native interactive macOS notifications (<code>Done / Snooze</code>). Trackpad alignment detents.</td><td>Force Touch trackpad subtle click detents when dragging blocks onto the time ruler. Soft macOS audio cues (respects system alert volume).</td><td>Deep desk work: time-blocking, goal planning, and fast capture without leaving your flow.</td></tr>
+<tr><td><strong>Apple Watch</strong> (watchOS, SwiftUI)</td><td>High-contrast dark gym logger and crisp habit ring glance. Edge-aligned large touch targets for sweaty fingers.</td><td><strong>Digital Crown</strong> weight and rep dial. Double Tap gesture to complete current set. Smart Stack Live Activity &amp; complications for active rest timer and next habit.</td><td>Taptic Engine silent wrist pulses on rest end and set confirmation (no phone needed in the gym).</td><td>Phone-free lifting: adjust weight with the crown and tap once to start rest.</td></tr>
+<tr><td><strong>Android</strong> (Kotlin, Jetpack Compose, M3 Expressive)</td><td>True native <strong>Material 3 Expressive</strong> 3-tab floating pill navigation bar (<code>Do</code>, <code>Plan</code>, <code>Fit</code>) + rounded-squircle spring FAB + predictive back gesture. Tonal surface cards (never faking iOS Liquid Glass).</td><td><strong>Android 16 Live Updates</strong> (status bar pill &amp; lock screen progress for focus timer, gym rest, and Zen status). <strong>Glance</strong> interactive home widgets. <strong>Health Connect</strong> auto-sync. Google Calendar sync. Stylus ink on Android tablets.</td><td><code>VibrationEffect.Composition</code> (<code>PRIMITIVE_TICK</code>, <code>PRIMITIVE_CLICK</code>, <code>PRIMITIVE_THUD</code>). Synchronized with <code>MotionScheme.expressive()</code> springs. SoundPool low-latency audio bank.</td><td>Full parity with iPhone while honoring Material 3 Expressive motion, back gestures, and Dynamic Color accents.</td></tr>
+<tr><td><strong>Wear OS</strong> (Wear Compose Material 3)</td><td>Circular <code>TransformingLazyColumn</code> + edge-hugging bottom confirm button. High-contrast <code>#0B0D12</code> obsidian face with <code>#FF5A36</code> coral rings.</td><td>Wear OS Tile for today's habits and active workout start. Complication slot for remaining focus anchors. Local Health Services heart rate.</td><td>Crisp wrist vibration pattern on rest end so users never check their phone between sets.</td><td>Glanceable standalone lifting and habit check on Android watches.</td></tr>
+<tr><td><strong>Web</strong> (Next.js / React, Tailwind, Rive WASM)</td><td>Clean desktop workspace (<strong>Polymath Web Workspace</strong>) with habits, today's focus list, daylight energy peak, and Fit snapshot. Responsive single-column mobile web layout.</td><td>Progressive Web App (<strong>PWA</strong>, installable from the browser with offline <strong>SQLite WASM + OPFS</strong> storage). Global <code>Cmd+K</code> command bar. Drag-and-drop weekly time-blocking. Browser focus timer alerts.</td><td>Web Audio API procedural sound voices (auto-unlocked on first gesture, toggleable). Subtle spring CSS / Framer Motion transforms.</td><td>Best surface for weekly planning, reviewing training logs, and managing habits on any browser.</td></tr>
+</tbody></table></div>
+<hr/>
+<h2>3. Shared Animation &amp; Media Delivery Across Platforms</h2>
+<ul>
+<li><strong>Rive (<code>.riv</code>) interactive state machines:</strong> One binary file per micro-interaction (habit check morph, prism momentum ring, focus dial, rest completion ripple) loads natively in <code>rive-ios</code>, <code>rive-android</code>, and <code>rive-react</code> (WASM).</li>
+<li><strong>Atmospheric canopy art + live shaders:</strong> High-craft studio canopy artwork pairs with native GPU light layers: SwiftUI <code>MeshGradient</code> + Metal shader on Apple, Compose <code>RuntimeShader</code> (AGSL) on Android 13+, and GPU-composited CSS transforms on Web.</li>
+<li><strong>Audio packaging:</strong> Export each clip in three tiny platform-native formats from one master WAV source: <code>.caf</code> (Apple), <code>.ogg</code> (Android), and <code>.webm</code> (Web). Total audio bank budget stays under <code>1.2 MB</code> per app.</li>
+<li><strong>Motion safety:</strong> Every platform checks the OS Reduced Motion setting (<code>accessibilityReduceMotion</code>, <code>TRANSITION_ANIMATION_SCALE</code>, <code>prefers-reduced-motion</code>). When enabled, spring bounces and floating parallax stop and switch to crisp <code>180ms</code> opacity fades.</li>
+</ul>
+<hr/>
+<h2>4. Three-Phase Build Roadmap</h2>
+<p>Keep <code>/Users/divyansh/Personal/polymath</code> empty until design and scope are approved. Once approved, build in three focused phases:</p>
+<ol>
+<li><strong>Phase 1: Foundation + iPhone &amp; Apple Watch</strong></li>
+</ol>
+<ul>
+<li>Set up Supabase Postgres schema, Row Level Security, and PowerSync rules.</li>
+<li>Generate <code>tokens/polymath.tokens.json</code> exporter and finalize Rive <code>.riv</code> + master sound bank.</li>
+<li>Build native iPhone app (<code>Do</code>, <code>Plan</code>, <code>Fit</code>, <code>Zen</code>, Dynamic Island, Widgets, HealthKit, EventKit) and Apple Watch gym logger.</li>
+<li>Ship core free tier plus optional Pro sync &amp; <code>Fit</code> AI coaching tier.</li>
+</ul>
+<ol>
+<li><strong>Phase 2: iPad, Mac, and Web Companion</strong></li>
+</ol>
+<ul>
+<li>Ship iPadOS Split View + <code>PencilKit</code> handwriting-to-task canvas.</li>
+<li>Ship macOS native sidebar app + Menu Bar quick capture (<code>Cmd+Shift+P</code>).</li>
+<li>Ship <strong>Polymath Web Workspace</strong> PWA (<code>Cmd+K</code>, drag-and-drop <code>Plan</code>, habits, Fit progress).</li>
+</ul>
+<ol>
+<li><strong>Phase 3: Android and Wear OS</strong></li>
+</ol>
+<ul>
+<li>Ship Kotlin + Jetpack Compose <strong>Material 3 Expressive</strong> Android app (Android 16 Live Updates, Glance widgets, Health Connect, tablet stylus) and Wear OS companion.</li>
+<li>Expand workout library, adaptive meal catalogs, and regional calendar/health refinements.</li>
+</ul></section><section id="fit-mind" class="doc-card"><div class="doc-kicker">4. Fit, 3D Human, Care &amp; Diet</div><h1>Polymath Fit, 3D Human Engine, Guided Breathing, and Adaptive Diet Specification</h1>
+<p>This document covers the full <code>Polymath Fit</code> and <code>Zen</code> engine upgrade: a proper rigged 3D human model for workouts, Gemini's role in motion and UI animation, per-day location and equipment adaptation, real-time on-device posture coaching, an offline voice buddy, daily photo streaks, non-sci-fi guided breathing and meditation, and a research-backed adaptive diet planner.</p>
+<hr/>
+<h2>1. Proper Rigged 3D Human Model Engine (Primary Workout Engine)</h2>
+<p>Earlier we compared static video files against 3D models. For 500+ exercises that adapt to any body, tempo, and location, a <strong>proper rigged 3D human model</strong> is the best primary workout engine.</p>
+<h3>Why a 3D Human Model Wins Over Static Videos</h3>
+<ul>
+<li><strong>Tiny offline size:</strong> Render offline from one master <code>MPFB2</code> CC0 3D body into <code>150 to 350 KB</code> hardware-decoded loops (<code>HEVC</code> / <code>AV1</code>) across 2 angles (<code>45-degree</code> + <code>Side</code>). Even 100 core lifts fit in roughly <code>25 MB</code> and run at under <code>2%</code> CPU offline. Optional lazy-loaded <code>.glb</code> / <code>.usdz</code> clips stay small (~40 to 120 KB per motion clip) when spinning in 360 degrees.</li>
+<li><strong>Full 360-degree view:</strong> Users can spin and zoom around the moving body to inspect knee tracking, grip width, or lower-back angle.</li>
+<li><strong>Live tempo lock:</strong> Playback speed matches the user's exact tempo (<code>3-1-1</code>: 3 seconds down, 1 second pause, 1 second up) and stays synced with the Voice Buddy count.</li>
+<li><strong>Live muscle highlight shader:</strong> Primary working muscles glow softly in Coral-Ember (<code>#FF5A36</code>) and helper muscles warm in Amber (<code>#D97706</code>) right on the moving mesh as each rep peaks.</li>
+<li><strong>One skeleton for demos and posture AI:</strong> The exact same 3D joint positions define the target angles used by the live camera Posture Coach. You build form rules once, not twice.</li>
+<li><strong>Optional AR living-room trainer:</strong> Because Apple uses <code>.usdz</code>, iPhone and iPad users can place the 3D trainer on their own floor in one tap to check depth and spacing.</li>
+</ul>
+<h3>Base Body &amp; Native Mobile Rendering (No Unity Bloat)</h3>
+<ul>
+<li><strong>Master body rig (commercial-safe CC0):</strong> Built on <strong>MPFB2 (MakeHuman 2 extension for Blender)</strong>, which is <strong>CC0 1.0 Public Domain</strong> (100% free for commercial apps with full ownership of meshes and morph targets; avoids <strong>SMPL-X</strong>, which requires a paid commercial license). Dressed with clean matte studio skin and sportswear shaders plus modular 3D props (dumbbells, barbell, bench, pull-up bar, resistance bands, cable handle, floor mat).</li>
+<li><strong>Phone-first ultra-light delivery (see Plan 6):</strong> Instead of forcing heavy real-time 3D on every workout screen (which drains battery and heats budget phones), we render offline once in Blender (<code>12</code> parallel headless workers on Mac) and ship tiny hardware-decoded looping micro-videos (<code>150 to 350 KB</code> <code>HEVC</code> on Apple, <code>AV1</code> on Android &amp; Web) in 2 angles (<code>45-degree Hero</code> + <code>Side Form</code>) with baked muscle glow. Home Digital Twin &amp; Muscle Heatmap runs as a <code>&lt; 150 KB</code> <strong>2.5D Rive (<code>.riv</code>)</strong> vector mesh at 120 FPS.</li>
+<li><strong>On-demand 360-degree view &amp; AR:</strong> Optional 16-frame WebP turntable sprite or lazy-loaded Apple <strong>RealityKit</strong> (<code>.usdz</code>) / Android <strong>Google Filament</strong> (<code>.glb</code>) / Web <strong>Three.js</strong> (<code>.glb</code>) viewer opens only when explicitly tapped, then frees GPU memory on close.</li>
+</ul>
+<h3>Code vs 3D Human Rig vs Video Gen (Clear Role Split)</h3>
+<div class="tbl-wrap"><table><thead><tr><th>Task</th><th>Best Engine</th><th>Why</th></tr></thead><tbody>
+<tr><td><strong>500+ exercises, muscle maps, tempo, AR</strong></td><td><strong>Rigged 3D Human Model</strong> (<code>.glb</code> + <code>.usdz</code>)</td><td>Spin 360 degrees, 35 MB offline bundle, locks to tempo, shares skeleton with Posture AI.</td></tr>
+<tr><td><strong>Zen breathing, meditation, Do/Plan UI motion</strong></td><td><strong>Gemini-written Code Shaders + Rive <code>.riv</code></strong></td><td>Calm, organic 60 to 120 FPS motion reacting live to breath, heart rate, and touch. Zero server cost.</td></tr>
+<tr><td><strong>Creating new 3D exercise motions offline</strong></td><td><strong>Video-to-Mocap</strong> (<code>Plask</code> / <code>KinemIQ</code> / MediaPipe 3D) + optional <strong>Veo 3.1</strong> reference clips</td><td>Converts clean trainer clips (or rare-angle Veo 3.1 reference renders) into skeletal joint curves, cleaned in Blender by Gemini Python scripts.</td></tr>
+<tr><td><strong>Rare user-invented custom movements</strong></td><td><strong>Gemini Image Gen</strong> (3-frame form strip)</td><td>Fast offline-cached fallback until a 3D motion clip is added to the catalog.</td></tr>
+</tbody></table></div>
+<h3>How Gemini Powers the Animation Pipeline</h3>
+<ol>
+<li><strong>Exercise authoring (offline, one-time):</strong> Pair <code>free-exercise-db</code> (800+ public-domain exercise definitions with muscles, equipment, and step text) with motion-capture clips converted from clean trainer footage (or Google Veo 3.1 reference clips at ~$0.05 to $0.15/sec on Lite/Fast during prototyping). Gemini writes Blender Python cleanup scripts and biomechanical form-rule JSON, then exports <code>.glb</code> and <code>.usdz</code>.</li>
+<li><strong>Code-driven organic animations (app runtime):</strong> Gemini writes deterministic Metal (Apple), AGSL (Android 13+), and WebGL2 (Web) shaders plus Rive <code>.riv</code> state machines for organic breathing swells, meditation pacing, habit springs, and canopy light shifts.</li>
+<li><strong>Zero live video-gen lag or cost:</strong> Users never wait for an AI server to generate a workout video mid-set.</li>
+</ol>
+<hr/>
+<h2>2. Per-Day Location &amp; Equipment Adaptation Engine</h2>
+<p>People do not train in the same room every day. Monday might be at home, Tuesday at a full gym, and Wednesday in a hotel room with zero equipment.</p>
+<h3>How It Works</h3>
+<ul>
+<li><strong>Saved Equipment Profiles:</strong> Users save each place once:</li>
+<li><code>Home</code>: Exact tools checked (for example: dumbbells up to 24 kg, pull-up bar, resistance bands, adjustable bench).</li>
+<li><code>Gym</code>: Full commercial machines, barbells, cables, and racks.</li>
+<li><code>Travel / Hotel</code>: Bodyweight only, plus a <code>Quiet / No jumping</code> toggle for hotel rooms.</li>
+<li><code>Custom</code>: Add <code>Park</code>, <code>Office Gym</code>, or <code>Friend's Garage</code>.</li>
+<li><strong>Weekly Default Map:</strong> Set defaults per day once (for example: <code>Mon: Home</code>, <code>Tue: Gym</code>, <code>Wed: Travel</code>).</li>
+<li><strong>One-Tap Daily Override:</strong> A small location pill at the top of <code>Fit</code> (<code>Gym · Home · Travel</code>) lets users switch today's room in one tap, or say it aloud / type it (<code>"I am traveling today, no equipment"</code>).</li>
+</ul>
+<h3>Movement Equivalence Graph (Smart Instant Swap)</h3>
+<p>Workouts do <strong>not</strong> hardcode machines. Each day stores abstract <strong>movement slots</strong> (for example: <em>Upper Chest Push, 4 hard sets, RPE 8</em>). When the location changes:</p>
+<ul>
+<li><code>Tue (Gym)</code> -&gt; <code>Incline Dumbbell Press</code> (3D bench + dumbbell props)</li>
+<li><code>Mon (Home)</code> -&gt; <code>Floor Dumbbell / Band Press</code> (3D mat + bands props)</li>
+<li><code>Wed (Travel)</code> -&gt; <code>Feet-Elevated Slow-Tempo Push-Up</code> (3D bodyweight + chair/edge prop, <code>3-1-1</code> tempo)</li>
+</ul>
+<p>The engine preserves weekly muscle <strong>Volume Landmarks</strong> (minimum to optimal hard sets per muscle group per week) and automatically updates reps, tempo, and the 3D human model's props.</p>
+<hr/>
+<h2>3. On-Device Real-Time Posture &amp; Form Coaching</h2>
+<p>No cloud video uploads. Everything runs locally on the phone at 30 FPS in full privacy:</p>
+<ul>
+<li><strong>Apple (iOS / iPadOS / macOS):</strong> Native <code>Vision</code> framework (<code>VNDetectHumanBodyPose3DRequest</code>), using the Neural Engine and LiDAR when available to read 3D joints in meters.</li>
+<li><strong>Android &amp; Web:</strong> Google <strong>MediaPipe Pose Landmarker</strong>, tracking 33 3D keypoints on GPU.</li>
+<li><strong>Anti-jitter 5-step pipeline:</strong></li>
+</ul>
+<ol>
+<li>Capture 30 FPS camera stream locally.</li>
+<li>Smooth raw joint jitter with a <strong>One-Euro Filter</strong> (a math filter that stays steady when still and responds fast when moving).</li>
+<li>Compute 3D joint angles (hip-knee-ankle depth, elbow flare, spine lean) and compare them straight against the active 3D human exercise rig.</li>
+<li>Track rep phases (<code>standing -&gt; lowering -&gt; bottom -&gt; rising</code>) with a simple state machine so form checks only trigger at the exact right moment.</li>
+<li>Speak one short correction aloud (<code>"Chest up"</code>, <code>"Drop 2 inches deeper"</code>, <code>"Slow the lowering"</code>).</li>
+</ol>
+<hr/>
+<h2>4. Voice-Guided Workout Buddy ("Turn It On and Just Do It")</h2>
+<p>Users should not stare at a screen while holding heavy weights:</p>
+<ul>
+<li><strong>Offline human-like voice:</strong> Run <strong>Kokoro-82M</strong> (quantized <code>int8</code> model, roughly 25 to 30 MB) directly on the device using <strong>Sherpa-ONNX</strong> on iOS and Android. Works in basement gyms with zero signal and costs $0 per spoken cue. Common countdown numbers (<code>"3, 2, 1, rest"</code>) are pre-cached in memory for instant timing.</li>
+<li><strong>Smart music ducking:</strong> Configure Apple <code>AVAudioSession</code> (<code>.playback</code>, <code>.duckOthers</code>) and Android <code>AudioFocusRequest</code> (<code>AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK</code>). Spotify or Apple Music drops softly while the buddy speaks and returns right after.</li>
+<li><strong>Adaptive coach brain:</strong></li>
+<li>Guides sets, <code>3-1-1</code> tempo, and rest countdowns with matched haptic taps.</li>
+<li>Uses <strong>double progression</strong> (bumps weight automatically once you hit the top of your rep range with clean form).</li>
+<li>Checks daily recovery (sleep, resting heart rate, and HRV, which stands for heart rate variability, a measure of nervous system readiness) and offers a lighter day or mobility flow when tired (<em>Gentler Streak</em> pattern).</li>
+<li>Supports quick voice/tap swaps (<code>"Shoulder feels tight, give me a safer chest move"</code>).</li>
+<li>One simple audio switch: <code>Full Voice</code>, <code>Timers Only</code>, or <code>Muted</code>.</li>
+</ul>
+<hr/>
+<h2>5. Daily Photo Streak (Visual Body Check-In)</h2>
+<p>Daily scale weight bounces up and down from water and salt. Consistent visual check-ins show real change:</p>
+<ul>
+<li><strong>Ghost Overlay camera:</strong> Draws a faint translucent outline of the user's baseline photo inside the viewfinder, with shoulder and foot guides so distance and angle match every day.</li>
+<li><strong>Private vault:</strong> Locked behind Face ID or Android Biometric, stored on-device first with optional end-to-end encrypted sync.</li>
+<li><strong>Visual streak &amp; timelapse:</strong> Ties straight into the <code>Fit</code> habit streak, adds a smooth Day 1 vs Day N drag slider, and exports a 30-day or 90-day timelapse video in one tap.</li>
+</ul>
+<hr/>
+<h2>6. Research-Backed Training Plans for Every Body &amp; Goal</h2>
+<ul>
+<li><strong>Honest science on body types:</strong> Classic labels (<em>ectomorph, mesomorph, endomorph</em>) are helpful casual terms, not fixed biology. Real programming uses <strong>current body composition</strong> (lean body mass, estimated body fat %, height, age), training experience, weekly schedule, injury limits, and recovery signals. Onboarding stays short and friendly while the math uses real metrics.</li>
+<li><strong>Volume Landmarks:</strong> Programs scale sets per muscle group between <strong>MEV</strong> (Minimum Effective Volume, the fewest sets that spark growth) and <strong>MAV</strong> (Maximum Adaptive Volume, the sweet spot, usually 10 to 20 hard sets per muscle per week), pulling back before <strong>MRV</strong> (Maximum Recoverable Volume) to prevent burnout.</li>
+<li><strong>800+ movements ready:</strong> Seeded from <code>free-exercise-db</code> (public domain Unlicense) and mapped to equipment profiles so every goal (fat loss, muscle gain, strength, runner support, desk posture) works at home, gym, or while traveling.</li>
+</ul>
+<hr/>
+<h2>7. Non-Sci-Fi Guided Breathing, Meditation &amp; NSDR</h2>
+<p>The previous glowing concentric teal ring looked too sci-fi, like a radar screen. We replaced it with <strong>calm, organic, tactile visuals</strong> inspired by <em>Apple Mindfulness</em>, <em>How We Feel</em>, and quiet ink-water stillness.</p>
+<h3>Visual Direction (Zero Sci-Fi HUDs)</h3>
+<ul>
+<li>Deep calm dusk-slate backdrop (<code>#0E131B</code>) with generous quiet space.</li>
+<li>Soft matte frosted mineral pebble / organic water-swell shape in muted sage-teal (<code>#1B3B3A</code>, <code>#7FB3A8</code>) and soft pearl light (<code>#E6F4F1</code>).</li>
+<li>Smooth GPU-driven easing that physically mirrors breathing volume (no laser circles, no glowing grid lines, no neon cyan).</li>
+</ul>
+<h3>Evidence-Based Protocols</h3>
+<ul>
+<li><strong>Cyclic Sighing (Physiological Sigh):</strong> Two quick nose inhales (fill about 70%, then a short top-off inhale), followed by one long slow mouth exhale. In Stanford's 2023 <em>Cell Reports Medicine</em> trial (Balban et al.), 5 minutes a day beat both box breathing and standard meditation for improving mood and lowering stress. Paired with a gentle double-tick haptic on the inhale top-off and a long fading vibration on the exhale.</li>
+<li><strong>Box Breathing (<code>4-4-4-4</code>):</strong> Steady reset before deep work or heavy lifts.</li>
+<li><strong>HRV Resonance (<code>5.5</code> breaths/min):</strong> Slow paced breathing that maximizes heart rate variability recovery.</li>
+<li><strong>4-7-8 Wind-Down:</strong> Evening calm-down before sleep.</li>
+<li><strong>Voice-Guided Meditation &amp; NSDR (Non-Sleep Deep Rest / Yoga Nidra):</strong> 10 to 20 minute guided body scans that restore afternoon focus and log directly to Mindful Minutes.</li>
+</ul>
+<hr/>
+<h2>8. Research-Backed Adaptive Diet &amp; Nutrition Engine</h2>
+<p>Static calorie formulas go stale within weeks because human metabolism adapts as weight changes. Polymath uses a <strong>closed-loop nutrition engine</strong>:</p>
+<h3>Calorie &amp; Macro Math</h3>
+<ul>
+<li><strong>Starting estimate:</strong> <strong>Mifflin-St Jeor</strong> when body fat % is unknown, or <strong>Katch-McArdle</strong> when lean body mass is known (more accurate for muscular or higher-body-fat bodies).</li>
+<li>**Adaptive TDEE (<em>MacroFactor</em>-style):** Every week, the engine compares your logged daily calories against your smoothed trend weight. It recalculates your real daily energy burn automatically instead of trusting rough smartwatch calorie guesses.</li>
+<li><strong>ISSN Sports Nutrition macros:</strong></li>
+<li><strong>Protein:</strong> <code>1.6 to 2.2 g/kg</code> of body weight (<code>2.2 to 2.6 g/kg</code> of lean body mass while losing fat so muscle stays protected).</li>
+<li><strong>Healthy fats:</strong> Minimum floor of <code>0.7 g/kg</code> to support hormones.</li>
+<li><strong>Carbs:</strong> Remaining calories, scaled slightly higher on heavy <code>Fit</code> training days.</li>
+</ul>
+<h3>Hybrid Food &amp; Micronutrient Database (Indian + Global)</h3>
+<ul>
+<li><strong>IFCT 2017 (ICMR-NIN):</strong> Lab-tested values for 151+ nutrients across authentic Indian raw staples (dal, roti, paneer, ragi, millets, vegetables) so Iron, Calcium, Fiber, B-vitamins, and Zinc are accurate.</li>
+<li><strong>USDA FoodData Central (FDC):</strong> Free official API for global whole foods and full micronutrient profiles.</li>
+<li><strong>Open Food Facts:</strong> Free crowdsourced barcode scanner for packaged Indian and global retail foods.</li>
+<li><strong>Cooking retention factors:</strong> Adjusts raw-to-cooked weight and heat-sensitive vitamin loss (like Vitamin C and B vitamins).</li>
+</ul>
+<h3>Fast Daily UX</h3>
+<ul>
+<li>Barcode scan, voice log, or quick meal photo log.</li>
+<li>Cuisine-aware daily meal plans (Indian vegetarian, high-protein non-veg, quick desk lunches) matched to exact daily calories and macros.</li>
+<li>One-tap grocery list sent straight to <code>Polymath Do</code>.</li>
+</ul>
+<hr/>
+<h2>9. Two-Way Apple HealthKit &amp; Android Health Connect Sync</h2>
+<div class="tbl-wrap"><table><thead><tr><th>Metric</th><th>Apple HealthKit &amp; Watch</th><th>Android Health Connect &amp; Wear OS</th></tr></thead><tbody>
+<tr><td><strong>Live Workout</strong></td><td><code>HKWorkoutSession</code> + <code>HKLiveWorkoutBuilder</code> (closes Move/Exercise rings)</td><td>Wear OS <code>ExerciseClient</code> -&gt; Health Connect <code>ExerciseSessionRecord</code> + <code>HeartRateRecord</code> + <code>ActiveCaloriesBurnedRecord</code></td></tr>
+<tr><td><strong>Breathing &amp; Meditation</strong></td><td><code>HKCategoryTypeIdentifier.mindfulSession</code></td><td><code>MindfulnessSessionRecord</code> (breathing, meditation, unguided)</td></tr>
+<tr><td><strong>Meals &amp; Hydration</strong></td><td><code>HKCorrelationTypeIdentifier.food</code> + water</td><td><code>NutritionRecord</code> (macros + micros) + <code>HydrationRecord</code></td></tr>
+<tr><td><strong>Recovery Inputs (Read)</strong></td><td>Sleep, HRV, Resting HR, Weight, Body Fat %</td><td><code>SleepSessionRecord</code>, <code>HeartRateVariabilityRmssdRecord</code>, <code>WeightRecord</code>, <code>BodyFatRecord</code></td></tr>
+</tbody></table></div>
+<hr/>
+<h2>10. Clean Layout &amp; 3-Phase Build Roadmap</h2>
+<h3>Keeping Polymath Simple (No Feature Clutter)</h3>
+<ul>
+<li><strong><code>Polymath Do</code> stays paper-clean:</strong> Only Habits, top 3 Focus tasks, and folded low-priority rows.</li>
+<li><strong><code>Polymath Fit</code> has 4 calm sub-tabs (bottom bar stays strictly 3 tabs: <code>Do</code>, <code>Plan</code>, <code>Fit</code>):</strong></li>
+<li><code>Body</code> (Location pill + realistic Body Twin + Time-Scrub Horizon Dial + Voice Buddy + Posture Coach button)</li>
+<li><code>Fuel</code> (Adaptive TDEE + macros + micronutrients + daily meal plan + grocery export)</li>
+<li><code>Care</code> (Optional toggle in Settings: AM/PM skincare, 4-Night Skin Cycling, conflict guard, live weather cues, and weekly Hair &amp; Scalp rhythm)</li>
+<li><code>Check-in</code> (Daily Ghost Overlay photo streak for body, skin, and hairline + trend weight + Health sync)</li>
+<li><strong><code>Zen</code> has 2 simple sub-tabs:</strong> <code>Shield</code> (app blocking) and <code>Breathe &amp; Rest</code> (organic breathing + NSDR / meditation).</li>
+</ul>
+<h3>3-Phase Delivery Plan</h3>
+<ol>
+<li><strong>Phase 1 (Core Launch):</strong> <code>Do</code>, <code>Plan</code>, <code>Zen</code> (<code>Shield</code> + organic non-sci-fi Cyclic Sighing, Box, NSDR with voice and haptics), and <code>Fit</code> core (master rigged 3D human model + first 100 exercises, Home/Gym/Travel location swap, Kokoro voice buddy with music ducking, Daily Photo Streak, two-way Apple HealthKit + Android Health Connect).</li>
+<li><strong>Phase 2 (Smart Fuel, Care &amp; Posture AI):</strong> Adaptive TDEE + ISSN diet engine (<code>IFCT 2017</code> + <code>USDA</code> + <code>Open Food Facts</code> + meal planner + grocery export to <code>Do</code>), <code>Polymath Care</code> (AM/PM routines, 4-Night Skin Cycling, active conflict guard, WeatherKit/Weather API cues, Hair &amp; Scalp timer), and on-device Camera Posture Coach (top 30 compound lifts).</li>
+<li><strong>Phase 3 (Full 500+ Library &amp; AR):</strong> Expand to 500+ retargeted 3D motion clips, full-library CV posture rules, and Apple <code>USDZ</code> AR living-room trainer.</li>
+</ol>
+<hr/>
+<h2>11. Polymath Care: Science-Backed Skincare &amp; Hair Care</h2>
+<p><code>Care</code> lives cleanly as an optional 4th sub-tab inside <code>Fit</code> (<code>Body</code>, <code>Fuel</code>, <code>Care</code>, <code>Check-in</code>, hideable anytime in Settings) so the bottom navigation never bloats. It can also anchor a single quiet morning or evening habit line on <code>Do</code>.</p>
+<h3>A. Minimalist AM/PM Skincare &amp; 4-Night Skin Cycling</h3>
+<ul>
+<li>Pure paper hairline lists capped at 3 to 4 practical steps per routine (<code>Morning Care</code> and <code>Evening Care</code>), never overwhelming 10-step walls.</li>
+<li><strong>Automated 4-Night Skin Cycling:</strong></li>
+<li><strong>Night 1 (Exfoliation):</strong> Gentle chemical exfoliant (<code>AHA</code> or <code>BHA</code>).</li>
+<li><strong>Night 2 (Retinoid):</strong> <code>Retinol</code> or <code>Adapalene</code> pea-sized application on dry skin.</li>
+<li><strong>Nights 3 &amp; 4 (Barrier Recovery):</strong> Ceramides, hyaluronic acid, and niacinamide with zero harsh actives.</li>
+</ul>
+<h3>B. Active Ingredient Conflict Guard (<code>polymath-engine</code>)</h3>
+<p>Runs purely deterministically on device inside Rust <code>polymath-engine</code> to warn or automatically shift conflicting actives in the same routine:</p>
+<ul>
+<li><strong>Blocks / shifts same-routine stacking of:</strong> <code>Retinol + AHA/BHA</code> (barrier irritation), <code>Retinol + Benzoyl Peroxide</code> (deactivates retinoid), <code>Vitamin C (L-Ascorbic) + Retinol</code> (pH clash; splits Vit C to AM and Retinol to PM), and <code>AHA/BHA + Benzoyl Peroxide</code> (over-drying).</li>
+<li><strong>Safe buffers allowed AM or PM:</strong> <code>Niacinamide</code>, <code>Ceramides</code>, and <code>Panthenol</code>.</li>
+</ul>
+<h3>C. Live Weather, UV, Humidity &amp; AQI Context</h3>
+<ul>
+<li>Connects to native Apple <strong><code>WeatherKit</code></strong> (<code>WeatherService.shared.weather(for:)</code>) and Android/Web Weather REST API (<code>UV Index</code>, <code>Humidity</code>, <code>AQI</code>).</li>
+<li>Adapts one calm daily context card automatically: high <code>UV</code> highlights <code>SPF 50</code> plus a midday reapply cue; dry air / low humidity nudges a richer barrier cream; high <code>AQI</code> nudges an evening double-cleanse.</li>
+</ul>
+<h3>D. Weekly Hair &amp; Scalp Cycle</h3>
+<ul>
+<li>Follows a realistic weekly rhythm instead of a fake daily wash checklist: wash-day cadence every 2 to 3 days, plus <code>2x/week</code> active scalp wash (<code>Ketoconazole</code>, <code>Zinc Pyrithione</code>, or <code>Salicylic</code>).</li>
+<li><strong>Built-in 3-minute leave-on timer:</strong> Tapping the timer pill starts a live countdown with a soft water-ripple pulse and gentle chime when ready to rinse.</li>
+<li>Adapts pre-wash oiling to scalp type (automatically skips heavy oiling prompts for oily or flaky scalps).</li>
+<li>Includes an optional reminder slot for dermatologist-prescribed topicals. Polymath is strictly a personal habit tracker; it never diagnoses skin or hair conditions and never prescribes treatment.</li>
+</ul>
+<h3>E. Cross-Pillar Ties &amp; Private Bottle Scanner</h3>
+<ul>
+<li><strong>Sweaty <code>Fit</code> workout tie:</strong> Heavy training days gently nudge a post-workout scalp rinse or shift wash day forward.</li>
+<li><strong><code>Fuel</code> nutrient links:</strong> Persistent gaps in <code>Protein</code>, <code>Iron</code>, <code>Zinc</code>, <code>Omega-3</code>, or <code>B12</code> link quietly to skin barrier and hair support.</li>
+<li><strong>Ghost Overlay <code>Check-in</code>:</strong> Adds optional monthly biometric-locked <strong>Skin</strong> and <strong>Hairline / Crown</strong> progress photos alongside body check-ins inside the encrypted local vault.</li>
+<li><strong>On-device Bottle Scanner:</strong> Offline <code>Vision</code> / <code>ML Kit</code> text recognition reads INCI ingredient labels to detect active classes and tracks PAO (<code>6M</code> / <code>12M</code>) open-jar expiry dates.</li>
+</ul>
+<hr/>
+<h2>12. Reality-Based Strength Tracking, Muscle-Wise Progress &amp; Goal-Date Drift (<code>+N days</code>)</h2>
+<h3>A. Expected vs Actual (<code>Epley e1RM</code> + RIR Double Progression)</h3>
+<ul>
+<li>Computes estimated 1-Rep Max cleanly inside Rust <code>polymath-engine</code>: <code>e1RM = weight * (1 + reps / 30)</code> for <code>1 to 12</code> reps, paired with optional RIR (reps in reserve).</li>
+<li><strong>Dynamic live recalibration:</strong></li>
+<li>Beating expected load/reps across working sets steps next session up (<code>+2.5% to +5%</code> upper body, <code>+5%</code> lower body, e.g., <code>26 kg x 8 -&gt; 28 kg x 8</code>).</li>
+<li>Falling short due to fatigue, poor sleep, or low HRV recalibrates remaining sets (<code>Set 4</code> adjusts down to <code>24 kg x 8</code>) and holds next session's target realistically so progression follows real capacity, never rigid wishful math.</li>
+</ul>
+<h3>B. Muscle-Wise Progress Across Days &amp; Weeks</h3>
+<ul>
+<li>Tracks weekly completed working sets vs <code>MEV / MAV / MRV</code> and rolling 4-week <code>e1RM</code> percentage change per muscle group (<code>Chest</code>, <code>Shoulders</code>, <code>Back</code>, <code>Quads</code>, <code>Arms</code>).</li>
+<li>Drives both the 4-state <code>Your Body</code> muscle readiness map (<code>Coral</code> Today, <code>Emerald</code> Fresh, <code>Slate</code> Resting, <code>Amber</code> Due / getting missed) and the interactive <strong>Muscle-Wise Progress Sheet</strong> (<code>This Week</code> / <code>4 Weeks</code>) showing micro-arcs, sparklines, and 1-tap <code>+ Add to today</code> for lagging groups.</li>
+</ul>
+<h3>C. Reliable Goal-Date Forecast &amp; Constructive <code>+N days</code> Drift</h3>
+<ul>
+<li>Uses a <strong>28-day Exponentially Weighted Moving Average (<code>EWMA</code>)</strong> across both smoothed trend weight / Adaptive TDEE adherence and rolling <code>e1RM</code> velocity, adding a realistic diminishing-returns curve near the goal and a confidence label (<code>Learning</code> in weeks 1 to 2, <code>Steady</code> in weeks 3 to 6, <code>High</code> after week 6).</li>
+<li><strong>Constructive Missing-Day Drift (<code>+N days</code>):</strong> Calculates exact marginal calendar-day delay when a session or daily target is skipped (for example, skipping 1 lift at <code>4/wk</code> shifts the Goal date out <code>+2 days</code>), paired immediately with a Never Miss Twice recovery cue (<code>"Recover today (-2d)"</code>) that pulls the horizon right back once completed.</li>
+</ul></section><section id="factory-twin" class="doc-card"><div class="doc-kicker">5. Build Factory &amp; Twin</div><h1>Polymath Build Factory, Phone-Light Delivery &amp; Digital Twin Specification</h1>
+<p>This document explains how to build 500+ realistic exercise demos and a personal body Digital Twin once in 3D on a Mac, then run them smoothly and cheaply on every phone without draining battery. It also covers the home-screen muscle readiness heatmap and the visual calorie and nutrient balance dashboard.</p>
+<hr/>
+<h2>1. Phone-First Efficiency Architecture (Build in 3D Offline, Run Light on Phones)</h2>
+<p>Running a full real-time 3D game engine on every workout screen drains battery, heats up phones, slows startup, and stutters on budget Android devices.</p>
+<p>The smarter approach is <strong>build in 3D offline on a computer, deliver ultra-light hardware-decoded assets on phones</strong>:</p>
+<div class="tbl-wrap"><table><thead><tr><th>Feature</th><th>How It Runs on the Phone</th><th>Size / Battery / Speed</th></tr></thead><tbody>
+<tr><td><strong>500+ Workout Demos</strong></td><td>Hardware-decoded looping micro-videos (<code>HEVC .mp4</code> on Apple, <code>AV1 .webm</code> on Android &amp; Web) rendered offline in 2 angles (<code>45-degree Hero</code> + <code>Side Form</code>) with baked muscle glow</td><td><code>150 to 350 KB</code> per clip. Under <code>2%</code> CPU via <code>AVPlayer</code> / <code>Media3 ExoPlayer</code>. Starts in <code>50ms</code>. Speed scales <code>0.5x to 1.5x</code> for <code>3-1-1</code> tempo. Smooth even on a $150 Android phone.</td></tr>
+<tr><td><strong>Home Digital Twin &amp; Muscle Map</strong></td><td>Interactive <strong>2.5D Rive (<code>.riv</code>) / vector mesh</strong> driven by user body measurements (<code>Current</code> vs <code>Goal</code>) and 32 clickable muscle zones</td><td>Under <code>150 KB</code>. Smooth <code>120 FPS</code>. Under <code>1%</code> battery.</td></tr>
+<tr><td><strong>Optional 360-Degree Spin</strong></td><td>Opened <strong>only on explicit tap</strong>: 16-frame WebP turntable sprite (<code>~250 KB</code>, zero 3D GPU), or lazy-loaded <code>.usdz</code> / <code>.glb</code> AR modal freed immediately on close</td><td>Zero idle RAM or GPU cost during normal workout logging.</td></tr>
+<tr><td><strong>Zen Breathing &amp; UI Motion</strong></td><td>Native GPU shaders (<code>Metal</code> / <code>AGSL</code> / <code>WebGL2</code>) + Rive <code>.riv</code> state machines</td><td>Under <code>50 KB</code>. Zero server cost.</td></tr>
+</tbody></table></div>
+<hr/>
+<h2>2. Exact Tools &amp; Apps Needed (Mac Inventory + Free Commercial-Safe Stack)</h2>
+<h3>Already Installed on Your 16-Core Apple Silicon (<code>arm64</code>) Mac</h3>
+<ul>
+<li><code>Xcode</code> + <code>xcrun</code> (iOS, iPadOS, macOS, watchOS, and <code>USDZ</code> conversion tools)</li>
+<li><code>ffmpeg</code> (converts raw renders into tiny <code>HEVC</code> and <code>AV1</code> loops plus poster thumbnails)</li>
+<li><code>python3</code> (parallel job runner, pose angle extractor, and Gemini QA script)</li>
+<li><code>node</code> + <code>npm</code> (tooling, optional <code>@gltf-transform/cli</code>, and Web companion)</li>
+</ul>
+<h3>Free Commercial-Safe Tools to Install When Building Starts</h3>
+<ul>
+<li><strong>Blender 4.2+ LTS</strong> (free native Apple Silicon <code>.dmg</code> from <code>blender.org</code>): runs headless in parallel (<code>blender -b --python ...</code>) with zero UI needed.</li>
+<li><strong>MPFB2 (MakeHuman 2 extension for Blender):</strong> Uses the <strong>CC0 1.0 Public Domain license</strong>. It is 100% free for commercial apps with full ownership of exported meshes, textures, and body morph targets. We explicitly avoid <strong>SMPL-X</strong> because SMPL-X requires a paid commercial license from Meshcapade / Max Planck.</li>
+<li><strong><code>@gltf-transform/cli</code>:</strong> Free <code>npm</code> CLI to optimize optional on-demand <code>.glb</code> assets.</li>
+<li><strong>Rive Editor (free tier):</strong> Builds the <code>.riv</code> Digital Twin heatmap and organic breathing state machines.</li>
+<li><strong>Open exercise &amp; motion sources:</strong> <code>free-exercise-db</code> (800+ public-domain Unlicense records), Mixamo / open mocap clips, Video-to-Mocap (<code>Plask</code> / <code>KinemIQ</code> / local <code>MediaPipe</code> 3D pose extractor), plus offline Google <strong>Veo 3.1</strong> reference renders only when a rare angle has no clean reference.</li>
+</ul>
+<hr/>
+<h2>3. "1 Golden Proof First, Then Parallel Factory" (5 Stages)</h2>
+<p>Do not generate 500 exercises blindly. Approve one perfect template first, then run everything in parallel:</p>
+<ol>
+<li><strong>Stage 1: Golden Proof (3 test lifts):</strong></li>
+</ol>
+<ul>
+<li>Build ONE master <code>MPFB2</code> CC0 rigged human <code>.blend</code> scene (male &amp; female variants, matte graphite-ceramic athletic shader, studio lighting, 32 muscle-group vertex masks, modular props: dumbbells, barbell, bench, pull-up bar, resistance bands, mat).</li>
+<li>Render 3 test lifts (<code>Incline DB Press</code>, <code>Back Squat</code>, <code>Push-Up</code>) in both <code>45-degree</code> and <code>Side</code> angles. Visually inspect and tune lighting, hand grip IK, and muscle glow until approved.</li>
+</ul>
+<ol>
+<li><strong>Stage 2: Motion &amp; Prop Mapping:</strong></li>
+</ol>
+<ul>
+<li>Map <code>free-exercise-db</code> JSON entries to motion clips and equipment rules. Hand inverse kinematics (IK) locks palms cleanly to dumbbells, barbells, handles, or the floor so hands never float.</li>
+</ul>
+<ol>
+<li><strong>Stage 3: Parallel Headless Factory (<code>12</code> workers):</strong></li>
+</ol>
+<ul>
+<li>Run <code>make build-workouts --workers=12</code> across the 16-core Mac (or cloud render workers).</li>
+<li>Each worker runs <code>blender -b --python render_exercise.py -- &lt;id&gt;</code>, pipes frames into <code>ffmpeg</code> (<code>150-350 KB</code> <code>HEVC</code> + <code>AV1</code> loops + poster PNG), and dumps <strong>Posture AI Form-Rule JSON</strong> (exact min/max joint angles per rep phase straight from the rig bones).</li>
+</ul>
+<ol>
+<li><strong>Stage 4: Automated Gemini Vision QA Gate:</strong></li>
+</ol>
+<ul>
+<li>Each worker outputs a 4-frame contact sheet PNG. A parallel Gemini Vision script checks every clip for limb clipping, floating props, reversed joints, or bad camera framing before publishing to the CDN manifest.</li>
+</ul>
+<ol>
+<li><strong>Stage 5: Batch Shipping:</strong></li>
+</ol>
+<ul>
+<li><strong>Batch 1:</strong> Top 100 gym, home, and travel lifts (<code>~25 MB</code> total).</li>
+<li><strong>Batch 2:</strong> Next 200 exercises.</li>
+<li><strong>Batch 3:</strong> Full 500+ exercise library.</li>
+</ul>
+<hr/>
+<h2>4. Realistic Custom Digital Twin &amp; Home Muscle Map</h2>
+<h3>Real Starting Body (Never Always Ripped)</h3>
+<p>The Digital Twin reflects the user's <strong>actual starting body</strong> (slim, average, softer/higher body fat, curvy, broad, tall, or short). It never forces a shredded 6% body-fat statue.</p>
+<ul>
+<li><strong>Option A (Private 2-Photo Match):</strong> Local on-device <code>Vision</code> / <code>MediaPipe</code> extracts silhouette ratios (shoulders, waist, hips, limb thickness, torso depth) with zero cloud upload.</li>
+<li><strong>Option B (Game-Character-Creator Sculpt):</strong> No photos needed. Drag directly on body regions or slide 6 calm handles (<code>Height</code>, <code>Body Fat</code>, <code>Shoulders</code>, <code>Waist</code>, <code>Upper Muscle</code>, <code>Lower Muscle</code>) in 15 seconds.</li>
+<li><strong>Grows with real progress:</strong> Progressive overload sets gradually add subtle muscle volume over weeks; sustained Adaptive TDEE calorie deficits slowly soften torso body fat. A timeline scrubber (<code>Day 1</code>, <code>Week 8</code>, <code>Today</code>, <code>Goal</code>) replays authentic progress. See Plan 8 for the full Direct Manipulation UX (<code>Now / Goal / Sculpt</code> + tap muscles directly on the body to build today's workout).</li>
+</ul>
+<h3>Everyday Lightweight Playback</h3>
+<ul>
+<li>Everyday Home Twin runs as a <code>&lt; 200 KB</code> parametric <strong>2.5D Rive (<code>.riv</code>)</strong> rig at <code>120 FPS</code> and under <code>1%</code> battery.</li>
+<li>The 3D <code>MPFB2</code> CC0 Character Creator (<code>~2.5 MB</code> mesh with 12 morph targets) opens <strong>only inside the Sculpt modal</strong>, writes 12 floats to <code>polymath_user.sqlite</code>, updates the Home Twin, and unloads immediately on close.</li>
+</ul>
+<h3>4B. Dynamic Twin Evolution &amp; Mirror Calibration (Locked Rules)</h3>
+<p>Your Digital Twin updates automatically from real training and nutrition inside the stateless Rust core (<code>polymath-engine</code>), using four locked rules so progress feels honest and never fakes gains:</p>
+<ol>
+<li><strong>Exact 12 Shared Normalized Morph Floats (<code>0.0 to 1.0</code>):</strong></li>
+</ol>
+<ul>
+<li>Both the 3D <code>MPFB2</code> Sculpt mesh and the <code>&lt; 200 KB</code> 2.5D Rive Home Twin read the exact same 12 values from <code>body_twin_profile</code>: <code>height</code>, <code>body_fat</code>, <code>shoulders</code>, <code>waist</code>, <code>hips</code>, <code>chest</code>, <code>back</code>, <code>arms</code>, <code>core</code>, <code>quads</code>, <code>glutes</code>, and <code>calves</code>.</li>
+</ul>
+<ol>
+<li><strong>Three Separate Timescales (No Overnight Distortion):</strong></li>
+</ol>
+<ul>
+<li><strong>Short-term readiness (24 to 72 hours):</strong> Updates ONLY the 3-color muscle heatmap (<code>Coral</code> recovering, <code>Emerald</code> ready, <code>Slate</code> under-trained). Never changes body size overnight.</li>
+<li><strong>Long-term muscle growth (weeks to months):</strong> Cumulative progressive overload sets hitting <code>MEV</code> to <code>MAV</code> paired with adequate daily protein nudge the trained muscle's morph float upward at realistic capped monthly rates (<code>+0.01 to +0.025 / mo</code> for beginners, slower for advanced). After 4+ consecutive weeks without training a muscle, it gently eases back rather than snapping downward.</li>
+<li><strong>Body-fat change (waist &amp; torso):</strong> Driven strictly by your <strong>14-day EMA smoothed scale weight</strong> (an exponential moving average that ignores salty meals and water swings) combined with your weekly <strong>Adaptive TDEE</strong> deficit or surplus.</li>
+</ul>
+<ol>
+<li><strong>Monthly Mirror Calibration (Zero Drift):</strong></li>
+</ol>
+<ul>
+<li>Formulas alone can drift from reality over 3 to 6 months. Once a month, a calm prompt offers a <strong>Ghost Overlay 2-photo re-match</strong> (or optional waist/chest/arm tape check) that smoothly re-anchors the 12 floats to your real body while preserving your timeline history.</li>
+</ul>
+<ol>
+<li><strong>Weekly SQLite History Snapshots (<code>twin_history</code>):</strong></li>
+</ol>
+<ul>
+<li>One tiny row per week stores <code>morph_12_json</code>, <code>trend_weight_kg</code>, and <code>source</code> (<code>auto</code>, <code>photo</code>, or <code>sculpt</code>) so the <code>Day 1 -&gt; Week 8 -&gt; Today -&gt; Goal</code> scrubber replays your real journey offline.</li>
+</ul>
+<h3>Active Workout Video Body-Build Tiers (3 Offline Tiers)</h3>
+<ul>
+<li>Instead of rendering real-time 3D during workouts (high battery drain), the headless Blender factory renders <strong>3 clean reference build tiers</strong> (<code>Lean</code>, <code>Balanced</code>, <code>Broader</code>, male and female variants) offline.</li>
+<li>Each phone downloads ONLY the single tier matching the user's <code>body_twin_profile.build_tier</code> via <strong>Apple Background Assets</strong> or <strong>Android Play Asset Delivery</strong>. Same <code>150 to 350 KB</code> clip size and <code>&lt; 2%</code> CPU cost, while active demos feel much closer to your own build.</li>
+</ul>
+<h3>Home Screen 3-Color Muscle Readiness Heatmap</h3>
+<p>Displays front and rotatable back silhouettes using 32 clickable muscle groups driven by <strong>Volume Landmarks (<code>MEV</code>/<code>MAV</code>/<code>MRV</code>)</strong> and recovery timers (48 to 72 hours for large muscles, 24 to 48 hours for smaller muscles, adjusted by sleep and HRV):</p>
+<div class="tbl-wrap"><table><thead><tr><th>Color</th><th>Meaning</th><th>Example Insight on Home Screen</th></tr></thead><tbody>
+<tr><td><strong>Coral-Ember (<code>#FF5A36</code>)</strong></td><td>Freshly trained &amp; recovering</td><td><code>Upper Chest · 12/14 sets · 62% recovered</code></td></tr>
+<tr><td><strong>Emerald-Teal (<code>#10B981</code>)</strong></td><td>Well-trained &amp; recovered</td><td><code>Quads &amp; Upper Back · Weekly target hit</code></td></tr>
+<tr><td><strong>Cool Slate (<code>#64748B</code>)</strong></td><td>Under-trained this week</td><td><code>Rear Delts · 2/10 sets · + Add to next workout</code></td></tr>
+</tbody></table></div>
+<hr/>
+<h2>5. Visual Diet Dashboard: Calorie Balance &amp; Nutrient Matrix</h2>
+<h3>Calorie Balance Diverging Gauge</h3>
+<p>Shows <strong>Deficit | Maintenance | Surplus</strong> clearly on one horizontal bar against the user's weekly <strong>Adaptive TDEE</strong> (for example: <code>2,480 kcal</code> maintenance):</p>
+<ul>
+<li><code>-420 kcal deficit · On track for -0.4 kg/wk</code> (Emerald when matching goal)</li>
+<li><code>Maintenance · Energy balanced</code></li>
+<li><code>+220 kcal lean surplus · Fueling muscle gain</code></li>
+</ul>
+<h3>Visual Nutrient Completeness Matrix (Consumed vs Missing Today)</h3>
+<p>Pulls authentic values from <strong>IFCT 2017 (Indian staples)</strong>, <strong>USDA FoodData Central</strong>, and <strong>Open Food Facts</strong> barcode scans. Displays macros (<code>Protein</code>, <code>Carbs</code>, <code>Fat</code>) plus key micronutrients (<code>Fiber</code>, <code>Iron</code>, <code>Vitamin B12</code>, <code>Vitamin D</code>, <code>Calcium</code>, <code>Omega-3</code>, <code>Potassium</code>, <code>Sodium</code>) with calm 3-state status colors:</p>
+<ul>
+<li><strong>Emerald (Good):</strong> Daily target reached (for example: <code>Iron 92%</code>, <code>Calcium 88%</code>).</li>
+<li><strong>Amber (Low today):</strong> Missing or under target (for example: <code>Fiber 56%</code>, <code>Vit B12 40%</code>, <code>Omega-3 Low</code>).</li>
+<li><strong>Coral (Watch):</strong> Over daily limit (for example: <code>Sodium 108%</code>).</li>
+</ul>
+<h3>One-Tap Fix-a-Gap Suggestion</h3>
+<p>Tapping any Amber nutrient offers one simple local food add-on to close the gap tonight (for example: <code>Add 1 bowl palak dal + curd -&gt; lifts Fiber &amp; B12 to 92%</code>).</p></section><section id="single-app-opt" class="doc-card"><div class="doc-kicker">6. Single-App Speed</div><h1>Polymath Single-App Optimization &amp; Performance Specification</h1>
+<p>Keeping <code>Do</code>, <code>Plan</code>, <code>Fit</code>, and <code>Zen</code> inside one app gives users one calm home. Without strict engineering rules, "all-in-one" apps quickly become slow, bloated, and battery-hungry. This document locks the budgets, module split, store delivery rules, and database layout that keep Polymath feeling as light as a paper note.</p>
+<hr/>
+<h2>1. Hard Performance Budgets (CI Release Gates)</h2>
+<p>Every release build must stay inside these limits before shipping to users:</p>
+<div class="tbl-wrap"><table><thead><tr><th>Metric</th><th>Target Limit</th><th>Why It Matters</th></tr></thead><tbody>
+<tr><td><strong>Base store install (<code>iOS .ipa</code> / <code>Android .aab</code>)</strong></td><td><code>&lt; 35 MB</code></td><td>Fast download even on mobile data.</td></tr>
+<tr><td><strong>Cold launch to interactive <code>Do</code></strong></td><td><code>&lt; 250 ms</code> (mid-range), <code>&lt; 400 ms</code> (budget Android)</td><td>Opens faster than pulling out a paper list.</td></tr>
+<tr><td><strong>Tap-to-check latency (<code>Do</code> task / <code>Fit</code> set)</strong></td><td><code>&lt; 16 ms</code> (1 frame)</td><td>Writes straight to local SQLite WAL; feels instant.</td></tr>
+<tr><td><strong>Idle RAM (<code>Do</code> / <code>Plan</code>)</strong></td><td><code>&lt; 90 MB</code></td><td>Zero ML models, video decoders, or 3D engines loaded.</td></tr>
+<tr><td><strong>Peak active gym RAM (<code>Fit</code> + Voice + Posture AI)</strong></td><td><code>&lt; 280 MB</code></td><td>Safe even on 4 GB RAM Android phones.</td></tr>
+<tr><td><strong>Battery drain</strong></td><td><code>&lt; 1% / day</code> idle; <code>&lt; 5% / hour</code> active workout</td><td>Never heats up the phone in a gym pocket.</td></tr>
+<tr><td><strong>Frame rate</strong></td><td>Locked <code>60 / 120 FPS</code> (<code>&lt; 1%</code> dropped frames)</td><td>Keeps springs and breathing smooth.</td></tr>
+</tbody></table></div>
+<hr/>
+<h2>2. Modular Feature Architecture (Strict Isolation in One App)</h2>
+<p>Each pillar compiles as its own isolated module (Swift Package Manager on Apple, Gradle + Android Dynamic Feature Modules, and route-split bundles on Web):</p>
+<ul>
+<li><strong><code>PolymathCore</code> (<code>&lt; 12 MB</code>, loads at launch):</strong> Design tokens, SQLite WAL + PowerSync, auth, micro-varied sound bank, and haptic engine.</li>
+<li><strong><code>FeatureDo</code> (<code>&lt; 3 MB</code>, loads at launch):</strong> Habits, top 3 Focus tasks, Priority Score, folded low-priority row, and <code>What now?</code>.</li>
+<li><strong><code>FeaturePlan</code> (lazy-loaded on tap):</strong> Calendar timeline, yearly goals, EventKit / Google Calendar bridges.</li>
+<li><strong><code>FeatureFit</code> (lazy-loaded on tap):</strong> Workout logger, <code>&lt; 150 KB</code> 2.5D Rive Digital Twin, Home/Gym/Travel swap, <code>Fuel</code> Adaptive Diet, and <code>Check-in</code> Ghost Overlay.</li>
+<li><strong><code>FeatureFitAI</code> (Android Dynamic Feature Module / iOS lazy framework):</strong> <code>Sherpa-ONNX</code> + <code>Kokoro-82M</code> voice buddy + <code>Vision 3D</code> / <code>MediaPipe</code> Posture Coach. Uses <strong><code>0 MB</code> in RAM</strong> until a user turns on Voice Buddy or Camera Form Check.</li>
+<li><strong><code>FeatureZen</code> (lazy-loaded on tap):</strong> OS app-shield extensions, calm organic breathing shader, and NSDR player.</li>
+</ul>
+<h3>Clean Communication Rule (No Spaghetti Imports)</h3>
+<p>Modules never import each other directly. They share state only through local SQLite tables:</p>
+<ul>
+<li>Finishing a <code>Fit</code> workout marks the <code>"Strength training"</code> habit complete in <code>Do</code>.</li>
+<li>Tapping <code>"Groceries to Do"</code> inside <code>Fuel</code> adds one clean checklist item to <code>Do</code>.</li>
+<li>Starting <code>Zen</code> reads the 1 active Focus title straight from <code>Do</code>.</li>
+</ul>
+<hr/>
+<h2>3. Zero-Bloat Asset &amp; AI Model Delivery (2026 Store Standards)</h2>
+<h3>Apple (iOS 26 / iPadOS / macOS)</h3>
+<p>Polymath uses <strong>Apple Background Assets</strong> (Apple-Hosted Asset Packs, up to 200 GB included in the Apple Developer membership). This replaces legacy On-Demand Resources (<code>ODR</code>), which Apple deprecated ahead of early 2027.</p>
+<ul>
+<li><strong><code>Essential</code> (inside the <code>&lt; 35 MB</code> base install):</strong> App icons, 4 studio canopy renders, organic Zen pebble, <code>1.2 MB</code> sound bank, <code>&lt; 150 KB</code> Rive Digital Twin, and the <code>&lt; 3 MB</code> read-only reference database.</li>
+<li><strong><code>Prefetch</code> (quiet Wi-Fi download right after install):</strong> Top 50 starter workout micro-videos (<code>~12 MB</code>).</li>
+<li><strong><code>On-Demand</code> (<code>ensureLocalAvailability(of:)</code>):</strong> Full <code>Home</code>, <code>Gym</code>, or <code>Travel</code> video packs, <code>Kokoro-82M int8</code> voice model (<code>~28 MB</code>, only if Voice Buddy is enabled), and optional <code>.usdz</code> AR models.</li>
+</ul>
+<h3>Android</h3>
+<p>Polymath pairs <strong>Play Feature Delivery</strong> (splits heavy <code>FeatureFitAI</code> code out of the base install) with <strong>Play Asset Delivery (<code>PAD</code>)</strong> (<code>Fast-follow</code> for the top 50 starter clips and <code>On-Demand</code> for extra workout packs and voice weights).</p>
+<h3>Smart LRU Disk Cache</h3>
+<ul>
+<li>Default cap: <code>150 MB</code> (user-adjustable in Settings).</li>
+<li>Videos unused for 60 days clear automatically.</li>
+<li>Exercises in the user's <strong>current weekly plan</strong> stay pinned for 100% offline gym playback.</li>
+</ul>
+<hr/>
+<h2>4. Two-Database SQLite Strategy (Instant Offline + Fast Sync)</h2>
+<p>Standard SQLite locks readers during writes. Polymath opens SQLite in <strong>WAL mode (Write-Ahead Logging)</strong> with:</p>
+<ul>
+<li><code>PRAGMA journal_mode = WAL;</code></li>
+<li><code>PRAGMA synchronous = NORMAL;</code></li>
+<li><code>PRAGMA busy_timeout = 5000;</code></li>
+<li>Periodic checkpointing so the WAL file stays small.</li>
+</ul>
+<p>Reads and UI taps never stall while background sync writes updates. We also split storage into two databases:</p>
+<ol>
+<li><strong><code>polymath_ref.sqlite</code> (read-only, <code>&lt; 3 MB</code> compressed, <code>FTS5</code> search indexed):</strong> Holds <code>free-exercise-db</code> (800+ exercises), <code>IFCT 2017</code> Indian foods, and core <code>USDA</code> whole foods. Typing <code>"paneer"</code> or <code>"squat"</code> returns results in under <code>5 ms</code> with zero network calls and zero sync traffic.</li>
+<li><strong><code>polymath_user.sqlite</code> (synced via PowerSync):</strong> Holds only personal user state (tasks, habits, sets, food logs, trend weight). Syncs in priority buckets: <code>Today</code> first (<code>&lt; 50 KB</code>), older history in the background. Raw progress photos and live camera frames never touch SQLite; photos stay in a local biometric vault with optional Wi-Fi-only encrypted backup.</li>
+</ol>
+<hr/>
+<h2>5. Memory, Thermal &amp; Battery Discipline</h2>
+<ul>
+<li><strong>1 Active Video Decoder Max:</strong> Only one workout loop plays at a time. Scrolling away or leaving <code>Fit</code> releases the decoder immediately.</li>
+<li><strong>Strict 30-Second ML Teardown:</strong> <code>Kokoro-82M</code> and <code>Vision</code> / <code>MediaPipe</code> Posture CV unload <code>30 seconds</code> after a workout finishes, or immediately on an OS memory warning.</li>
+<li><strong>Adaptive Shaders &amp; Animations:</strong> Pause on app backgrounding. Drop to calm static renders during iOS Low Power Mode or Android Battery Saver. Respect OS Reduced Motion everywhere.</li>
+<li><strong>Coalesced Sensors &amp; Polling:</strong> HealthKit (<code>HKObserverQuery</code>) and Health Connect (<code>WorkManager</code>) batch reads on foreground open plus every 6 hours. Only active Watch workouts stream live heart rate. Android <code>UsageStatsManager</code> runs only during an active Zen session and pauses when the screen turns off (<code>ACTION_SCREEN_OFF</code>).</li>
+<li><strong>Zero Idle Footprint for Unused Features:</strong> Disabled pillars (<code>Fuel</code>, <code>Care</code>, <code>Zen</code>) register zero background tasks and zero open sockets.</li>
+</ul>
+<hr/>
+<h2>6. Simplicity Guardrails (No Super-App Clutter)</h2>
+<ul>
+<li><strong>Clean First Launch:</strong> Opens straight into paper-clean <code>Polymath Do</code>. No forced 20-step fitness or diet onboarding. Users turn on <code>Plan</code>, <code>Fit</code>, <code>Fuel</code>, <code>Care</code>, or <code>Zen</code> naturally when they tap them.</li>
+<li><strong>Hide Unused Modules Toggle:</strong> Settings includes one switch per optional pillar (<code>Fuel</code>, <code>Care</code>, <code>Zen</code>) so minimalists can keep the app razor-simple.</li>
+<li><strong>Navigation Depth Cap:</strong> Max 3 bottom tabs (<code>Do | Plan | Fit</code>) plus the quick <code>Zen</code> pill on <code>Do</code>, max 1 sub-tab row inside <code>Fit</code> (<code>Train | Fuel | Check-in</code>), and zero nested side drawers.</li>
+</ul></section><section id="direct-ux" class="doc-card"><div class="doc-kicker">7. Direct UX &amp; Ambient Motion</div><h1>Polymath Direct Manipulation &amp; Anti-Slop UX Specification</h1>
+<p>This document locks two strict design rules for every screen in Polymath:</p>
+<ol>
+<li>Zero UI slop: no monospace fonts on consumer screens, no dots or ellipses, no stat chains stuffed with middots, no colon pills, no dev or study jargon, and no crowded button bars.</li>
+<li>Direct manipulation everywhere: touch, tap, drag, and swipe the visual object itself instead of clicking through rows of buttons, dropdowns, and pickers.</li>
+</ol>
+<hr/>
+<h2>1. Anti-Slop Visual, Copy &amp; Typography Rules (Strict User-Screen Laws)</h2>
+<p>These patterns look artificial and developer-made. All of them are permanently banned inside Polymath app screens:</p>
+<ul>
+<li><strong>Zero monospace fonts anywhere in UI:</strong> Never use <code>ui-monospace</code>, <code>SF Mono</code>, <code>JetBrains Mono</code>, <code>Menlo</code>, or <code>font-mono</code> on pills, labels, badges, or copy. Modern sans-serif fonts (<code>SF Pro</code>, <code>Plus Jakarta Sans</code>, <code>Inter</code>) already include <code>tabular-nums</code> so live timers (<code>01:16</code>) and weights (<code>28 kg</code>) align cleanly while still feeling calm and human.</li>
+<li><strong>Elevated typography pairing:</strong></li>
+<li><strong>Display Headings</strong> (<code>SF Pro Display</code> / <code>Plus Jakarta Sans</code> / <code>Inter</code>, semibold, tight <code>-0.03em</code> tracking) for clean confident screen titles (<code>Monday</code>, <code>Today</code>, <code>This Week</code>, <code>Horizons</code>, <code>Your Body</code>, <code>Fuel</code>, <code>Evening Care</code>, <code>Check-in</code>) and calm Zen cues (<code>Breathe in</code>, <code>Let go</code>). Never use spindly condensed serif fonts in the app UI.</li>
+<li><strong>Clean Geometric Sans</strong> (<code>SF Pro</code> / <code>Plus Jakarta Sans</code> / <code>Inter</code>) in lighter, airier weights with generous spacing for tasks, sets, numbers, and meal rows.</li>
+<li><strong>Zero ellipses (<code>...</code>):</strong> Never write <code>"Breathe... 5s"</code> or <code>"Inhale... Top-off... Exhale"</code>. Write calm complete words (<code>Breathe in</code>, <code>Let go</code>).</li>
+<li><strong>Zero middot chains (<code>·</code>):</strong> Never cram three facts onto one line (<code>Score 94 · Urgent fix · High impact</code>). Give one clear fact per spot or use quiet spatial separation.</li>
+<li><strong>Zero colon key-value pills:</strong> Never show <code>Voice: Soft</code>, <code>Haptic: Double-tick</code>, or <code>Tempo: 3-1-1</code> inside boxed chips.</li>
+<li><strong>Zero glowing cyan or terminal-bordered pills:</strong> Never render bright neon-teal outlines around labels like <code>Instagram is shielded</code>. Use calm plain text (<code>Instagram paused</code>).</li>
+<li><strong>Zero engineering or study jargon on screen:</strong> Keep words like <code>Stanford 2023</code>, <code>Heidelberg / Max Planck</code>, <code>2.5D Rive</code>, <code>&lt; 150 KB</code>, <code>Vision 3D / MediaPipe</code>, <code>Kokoro</code>, <code>IFCT + USDA</code>, <code>HealthKit</code>, and <code>ManagedSettings</code> strictly inside engineering plans, never on the user's phone.</li>
+<li><strong>Zero visible credits or coin-slot labels:</strong> Never show per-button pricing or usage meters anywhere in <code>Do</code>, <code>Plan</code>, or <code>Fit</code>. Every built-in helper feels naturally quiet and included.</li>
+<li><strong>Zero redundant tab-name headings:</strong> Never repeat <code>Do</code>, <code>Plan</code>, or <code>Fit</code> as a giant top-left title when the bottom bar already shows which tab is active. Always use living contextual headings (<code>Monday</code>, <code>Today</code>, <code>This Week</code>, <code>Horizons</code>, <code>Your Body</code>, <code>Fuel</code>, <code>Morning Care</code>, <code>Evening Care</code>, <code>Check-in</code>). The back button inside an active <code>Fit</code> workout always returns to <code>Fit</code> Home (<code>Your Body</code>), never across pillars to <code>Do</code>.</li>
+</ul>
+<hr/>
+<h2>2. Realistic Custom Digital Twin (Never Always Ripped)</h2>
+<p>Fitness apps often show every user a shredded 6% body-fat statue. That feels fake for beginners and discourages real progress. Polymath gives every user their <strong>own honest starting body</strong> that changes realistically over time:</p>
+<ul>
+<li><strong>Supports every real body shape:</strong> Slim, average, softer/higher body fat, curvy, broad-shouldered, tall, or compact. Never defaults to a shredded bodybuilder.</li>
+<li><strong>Two easy ways to create your body:</strong></li>
+</ul>
+<ol>
+<li><strong>Private 2-Photo Match (on-device):</strong> Take a quick front and side photo. Local on-device pose detection (<code>Vision</code> / <code>MediaPipe</code>) reads silhouette proportions (shoulder width, waist, hips, limb thickness, torso depth) with zero cloud upload and sets the body shape automatically.</li>
+<li><strong>Game-Character-Creator Sculpt (no photos needed):</strong> Drag directly on body areas or slide 6 calm handles (<code>Height</code>, <code>Body Fat</code>, <code>Shoulders</code>, <code>Waist</code>, <code>Upper Muscle</code>, <code>Lower Muscle</code>) to match your real physique in 15 seconds.</li>
+</ol>
+<ul>
+<li><strong>Muscles grow and lean out with real progress:</strong></li>
+<li>Logged progressive overload sets gradually add subtle, realistic volume to trained muscle groups over weeks.</li>
+<li>Sustained calorie deficit from your Adaptive TDEE gradually softens body-fat volume around the waist and torso.</li>
+<li>A calm timeline scrubber (<code>Day 1</code>, <code>Week 8</code>, <code>Today</code>, <code>Goal</code>) lets you replay real change without fake filters.</li>
+<li><strong>Phone-light delivery:</strong></li>
+<li>Your everyday Home Twin runs as a tiny <code>&lt; 200 KB</code> <strong>2.5D Rive (<code>.riv</code>)</strong> morphable rig at <code>120 FPS</code> and under <code>1%</code> battery.</li>
+<li>The full 3D <code>MPFB2</code> CC0 Character Creator (<code>~2.5 MB</code> mesh with 12 morph targets) opens <strong>only inside the Sculpt screen</strong>, saves 12 tiny numeric values to <code>polymath_user.sqlite</code>, updates the Home Twin, and releases GPU memory immediately on close.</li>
+</ul>
+<hr/>
+<h2>3. Direct Manipulation Everywhere (70% Fewer Buttons)</h2>
+<p>The best interfaces feel physical. Instead of piling buttons around content, the object itself becomes the control:</p>
+<h3>A. <code>Fit</code> Home: Unified Obsidian Studio (<code>#0B0D12</code>), 4-State Body Twin &amp; Time-Scrub Horizon Dial</h3>
+<ul>
+<li><strong>Unified <code>#0B0D12</code> Obsidian Studio:</strong> ALL <code>Fit</code> surfaces (<code>Body</code>, <code>Fuel</code>, <code>Care</code>, <code>Check-in</code>, Active Workout, Meal Logger, Exercise Detail, Bottle Shelf, Camera Vault) share the exact same <code>#0B0D12</code> dark studio canvas, <code>#141821</code> elevated surfaces, <code>#F4F6FA</code> ink, and dark floating bottom capsule. Crossing from <code>Do</code> or <code>Plan</code> runs the Daylight-to-Obsidian Eclipse once; switching inside <code>Fit</code> glides smoothly with zero jarring white flash.</li>
+<li><strong>Clean 2-row header:</strong> Row 1 holds the clean semibold sans title (<code>Your Body</code>, <code>Fuel</code>, <code>Morning Care</code> / <code>Evening Care</code>, <code>Check-in</code>) and the single right-side action (<code>Gym</code> location dot on <code>Your Body</code>, quiet <code>kcal</code> total on <code>Fuel</code>, <code>AM / PM</code> switch on <code>Care</code>). Row 2 holds the 4 crisp underlined sub-tabs (<code>Body</code>, <code>Fuel</code>, <code>Care</code>, <code>Check-in</code>) so no label ever clips on a <code>393px</code> phone.</li>
+<li><strong>At-a-Glance 4-State Body Twin &amp; Muscle-Wise Progress:</strong> Tap muscles directly on your custom body (<code>Chest</code>, <code>Shoulders</code>, <code>Back</code>, <code>Quads</code>, <code>Arms</code>) to build today's workout. Color states read in 1 second: Coral pulse = Today's target, Emerald = Fresh &amp; recovered, Muted slate = Resting, Warm Amber pulse = Due / getting missed this week. Tapping <code>Progress</code> opens the <strong>Muscle-Wise Progress Sheet</strong> (<code>This Week</code> / <code>4 Weeks</code>) showing micro-arcs, 4-week strength sparklines, and 1-tap <code>+ Add to today</code> for lagging groups.</li>
+<li><strong>Drag left or right on your body</strong> to turn between Front and Back.</li>
+<li><strong>Tactile Time-Scrub Horizon Dial + <code>+N days</code> Drift:</strong> Sits directly below the Body Twin (<code>Day 1 -&gt; Today -&gt; +3 mo -&gt; +6 mo -&gt; Goal</code>). Scrubbing left replays your starting baseline; resting at <code>Today</code> lets you tap muscles to build the session; scrubbing right smoothly fast-forwards your projected physique with a subtle future rim-light aura and live weight/date whisper (<code>Jul 18, 2027</code>). Skipping a session shifts the Goal date out constructively (<code>+2 days</code> in warm Amber) while completing today pulls it back. A subtle plain-text <code>Sculpt</code> link opens live interactive sliders.</li>
+<li>One clean bottom action button starts the workout (<code>Start Chest &amp; Shoulders</code>, <code>32 min</code>).</li>
+</ul>
+<h3>B. <code>Fit</code> Active Exercise Stage: Zero Button Clutter</h3>
+<ul>
+<li>Replaces top tab walls, exercise chip carousels, <code>360° / Muscle Map / AR</code> button rows, and boxed spreadsheets.</li>
+<li><strong>Swipe left or right directly on the moving athlete</strong> to move to the previous or next exercise (3 tiny whisper-subtle dots show position).</li>
+<li><strong>Drag horizontally across the athlete</strong> to smoothly inspect the Side form angle.</li>
+<li><strong>Tap a muscle on the athlete</strong> to see subtle muscle load feedback.</li>
+<li><strong>Tap weight or rep numbers</strong> to dial them vertically like a smooth wheel.</li>
+<li><strong>Swipe a set row right</strong> to log the set and start the rest timer automatically.</li>
+<li>Only <strong>2 quiet corner line icons</strong> sit in the top-right: soft sound wave (Voice Buddy) and minimal camera outline (Posture Check).</li>
+</ul>
+<h3>C. <code>Zen</code> Breathing: Zero Chrome</h3>
+<ul>
+<li>Replaces segmented tech bars, <code>Voice: Soft</code> pills, <code>Haptic: Double-tick</code> pills, and study citations.</li>
+<li>The <strong>floating matte mineral pebble IS the control</strong>. It gently expands and softens with each breath.</li>
+<li>One calm sans word fades beneath it (<code>Breathe in</code>, <code>A little more</code>, <code>Let go</code>) with one gentle plain line underneath (<code>Double inhale, then slow release</code>).</li>
+<li><strong>Swipe left or right on the pebble</strong> to switch rhythm (<code>Calm Sigh</code>, <code>Box</code>, <code>Sleep</code>, <code>Deep Rest</code>).</li>
+<li><strong>Long-press the pebble</strong> to toggle soft voice or haptic pacing.</li>
+<li>One clean white button at the bottom: <code>Return to Focus</code>.</li>
+</ul>
+<h3>D. <code>Fit Fuel</code>: Sculpted Equilibrium Arc, Liquid-Glass Macro Vessels &amp; Living Nutrient Orbs</h3>
+<ul>
+<li>Lives on the unified <code>#0B0D12</code> Obsidian Studio with zero flat vertical pill bar charts and zero tutorial hint text (<code>"Tap any amber bar..."</code> is permanently banned).</li>
+<li><strong>Sculpted Equilibrium Arc Hero:</strong> <code>220deg</code> dark precision gauge with subtle studio rim ticks, glowing emerald arc fill, breathing tip halo, centered <code>kcal left</code> numeral, and live balance state (<code>420 deficit</code>, <code>Balanced</code>, or <code>Surplus</code>).</li>
+<li><strong>3 Frosted Liquid-Glass Macro Vessels (<code>Protein</code>, <code>Carbs</code>, <code>Fat</code>):</strong> Side-by-side <code>#141821</code> dark glass vessels with glowing rising liquid fills, crisp meniscus highlights, bold logged grams (<code>134g</code>), and quiet remaining grams (<code>26g left</code>).</li>
+<li><strong>5 Living Micronutrient Orbs (<code>Fiber</code>, <code>Iron</code>, <code>B12</code>, <code>Zinc</code>, <code>Omega-3</code>):</strong> Precision circular rings. Healthy (<code>&gt;= 70%</code>) glow calm emerald; low (<code>&lt; 70%</code>) breathe warm Amber to invite tapping naturally. Tapping any orb unfolds one dark contextual dinner fix that updates the meals, vessels, orbs, and Equilibrium Arc live.</li>
+<li><strong>Complete Interactive Meal Logger:</strong> Pillar-contextual <code>+</code> (or <code>+ Log meal</code>) opens search (<code>IFCT 2017</code> / <code>USDA</code>), natural-language meal parsing (<code>"2 roti, palak dal, curd"</code>), camera plate scan, and barcode scan across <code>Breakfast / Lunch / Dinner / Snack</code>.</li>
+</ul>
+<h3>E. <code>Fit Check-in</code>: 14-Day EMA Weight Curve &amp; Interactive Ghost Compare Stage</h3>
+<ul>
+<li>Replaces plain 2-box stat grids and paragraph essay cards.</li>
+<li><strong>14-Day Smoothed Trend Weight Curve:</strong> Plots 14 daily weigh-in micro-dots beneath one calm glowing emerald EMA spline, with inline <code>-0.1 / +0.1 kg</code> adjustment updating the curve and weekly delta live.</li>
+<li><strong>Interactive Ghost Overlay Compare Stage (<code>Body</code>, <code>Skin</code>, <code>Hairline</code>):</strong> Working <strong>Before/After drag-compare slider</strong> (<code>Day 1</code> vs <code>Today</code>), biometric-locked <code>Private vault</code> badge, <code>14d streak</code> ribbon, and full Ghost Overlay Camera sheet with alignment silhouette guide.</li>
+</ul>
+<h3>F. <code>Do</code> &amp; <code>Plan</code>: At-a-Glance Rhythm, Pure Paper Gestures &amp; Calm Horizons</h3>
+<ul>
+<li><strong>On <code>Do</code>:</strong></li>
+<li><strong>Today's Momentum Ring</strong> sits beside <code>Monday</code> in the canopy header, filling smoothly as Habits + Focus anchors complete.</li>
+<li><strong>7-Day Habit Rhythm Beads</strong> sit cleanly beside each streak (<code>14d</code>, <code>3/wk</code>, <code>9d</code>) with a subtle warm Amber Never-Miss-Twice halo when a streak is at risk.</li>
+<li>Pull down anywhere on <code>Do</code> to write a new task straight on the sheet; drag into Focus 3 or tuck downward. The folded curtain shows a calm Amber <code>"1 drifting"</code> cue if stale errands sit untouched.</li>
+<li>Zero <code>Eisenhower</code> pills, zero <code>Q1 / Q2 / Q3</code> spreadsheet badges, zero <code>Score 94</code> chains on the calm surface.</li>
+<li><strong>On <code>Plan</code> (Three calm zoom levels: <code>Day</code>, <code>Week</code>, <code>Goals</code>):</strong></li>
+<li>Clean semibold sans living heading (<code>Today</code>, <code>This Week</code>, <code>Horizons</code>) paired with three minimal underlined text tabs (<code>Day</code>, <code>Week</code>, <code>Goals</code>).</li>
+<li><strong><code>Plan -&gt; Day</code> (Energy-Matched Timeboxing):</strong> Interactive warm-Amber Daylight Energy Arc (<code>8 AM</code> to <code>8 PM</code>) with a golden breathing peak bead, suite-connected vertical hairlines (<code>Cobalt</code> Do, <code>Amber</code> Plan, <code>Coral</code> Fit, <code>Sage</code> Zen), and inviting open-slot paper gaps where one tap drops today's top goal step straight into Apple or Google Calendar.</li>
+<li><strong><code>Plan -&gt; Week</code> (Horizon Rhythm Ribbon):</strong> Replaces generic vertical bars with a sculptural 7-day weighted load ribbon (<code>Mon</code> to <code>Sun</code>) and daily pace dots. Tap any day to inspect its key anchors. Heavy days glow soft warm Amber (<code>Heavy day</code>); one tap moves a flexible task onto a calmer day and rebalances the ribbon immediately.</li>
+<li><strong><code>Plan -&gt; Goals</code> (Visual Horizon Stepping-Stones):</strong> Maximum 3 active long-term horizons. Each card shows a calm target date and pace whisper (<code>June 2027</code>, <code>On pace</code> or <code>Needs a slot</code>), an interactive <strong>4-Milestone Stepping-Stone track</strong> (active stone breathes gently), one active next step paired with a 1-tap <code>Slot 11:00</code> action, a quiet linked habit note, and a whisper-quiet inline <code>Shape next week</code> text link.</li>
+<li><strong>Pillar-Contextual <code>+</code> Quick Capture:</strong> Tapping the floating <code>+</code> adapts directly to context: opens <code>Meal Logger</code> on <code>Fuel</code>, <code>Ghost Camera</code> on <code>Check-in</code>, <code>Bottle Shelf</code> on <code>Care</code>, <code>Body Sculpt</code> on <code>Body</code>, and <code>Quick Capture</code> on <code>Do</code> and <code>Plan</code>.</li>
+</ul>
+<hr/>
+<h2>4. Cluttered UI vs Direct Manipulation Summary</h2>
+<div class="tbl-wrap"><table><thead><tr><th>Screen</th><th>Retired Cluttered Pattern</th><th>New Direct Manipulation Pattern</th></tr></thead><tbody>
+<tr><td><strong><code>Zen</code> Breathing</strong></td><td>Monospace pills, <code>...</code> ellipses, segmented bars, study tags</td><td>Floating matte pebble + 1 calm word + swipe rhythm</td></tr>
+<tr><td><strong><code>Fit</code> Home</strong></td><td>Split dropdowns, shredded static statue, light/dark flicker</td><td>Unified <code>#0B0D12</code> Obsidian Studio, 4-state Body Twin, <code>Progress</code> sheet, Time-Scrub Horizon Dial + <code>+N days</code></td></tr>
+<tr><td><strong><code>Fit</code> Sculpt</strong></td><td>Long body-type quiz forms</td><td>Private 2-photo match OR live drag/slide sculpt drawer</td></tr>
+<tr><td><strong><code>Fit</code> Workout</strong></td><td>4 stacked pill rows, 9+ visible buttons, boxed table</td><td>Swipe figure, <code>&lt; Your Body</code>, live Posture overlay, dynamic <code>e1RM</code> adjustment, Exercise Detail sheet</td></tr>
+<tr><td><strong><code>Fit</code> Fuel</strong></td><td>Flat vertical pill bar charts, tutorial hint lines</td><td>Equilibrium Arc, 3 Liquid-Glass Macro Vessels, 5 breathing Nutrient Orbs, Live Meal Logger</td></tr>
+<tr><td><strong><code>Fit</code> Check-in</strong></td><td>Plain 2-box stat cards, paragraph essay card, stub button</td><td>14-day EMA Weight Curve, inline stepper, Ghost Before/After drag-compare slider, Camera Vault</td></tr>
+<tr><td><strong><code>Do</code> Today</strong></td><td><code>Q1/Q2/Q3</code> tags, <code>Score · Urgent · Impact</code> chains, top pills</td><td>Today Momentum Ring, 7-day habit rhythm beads, drifting cue, Focus 3 curtain</td></tr>
+<tr><td><strong><code>Plan</code> Week &amp; Goals</strong></td><td>Flat vertical bar chart, bullet walls, crowded cards</td><td>7-day Horizon Rhythm Ribbon, 4-stone horizon track, pace whisper, one-tap <code>Slot 11:00</code></td></tr>
+</tbody></table></div>
+<hr/>
+<h2>5. Cross-Pillar Switching &amp; Motion Transitions</h2>
+<p>Because <code>Do</code>, <code>Plan</code>, <code>Fit</code>, and <code>Zen</code> live inside one fast app, switching between them should feel like moving through connected physical rooms rather than hard-cutting between separate web pages.</p>
+<h3>A. Elastic Navigation Capsule Morph</h3>
+<ul>
+<li>One floating pill capsule glides physically behind the active icon inside the bottom bar using a calm spring (<code>response 0.34s</code>, <code>damping 0.78</code>).</li>
+<li>The capsule color morphs smoothly to match the destination mood: Ink / Cobalt Glass (<code>#2563EB</code>) for <code>Do</code>, Horizon Amber (<code>#D97706</code>) for <code>Plan</code>, and Coral-Ember (<code>#FF5A36</code>) for <code>Fit</code>.</li>
+<li>Screen content shifts subtly by <code>18px</code> in the direction of travel (<code>Do</code> to <code>Plan</code> slides left; <code>Plan</code> to <code>Do</code> slides right) with a gentle settle so the user always knows where they came from.</li>
+</ul>
+<h3>B. Daylight-to-Obsidian Atmospheric Eclipse (<code>Do</code> / <code>Plan</code> to <code>Fit</code>)</h3>
+<ul>
+<li>Crossing from light paper (<code>#FFFFFF</code>) into the dark <code>Fit</code> studio (<code>#0B0D12</code>) triggers a <code>320ms</code> radial light-curtain iris expanding directly out of the tapped <code>Fit</code> pill.</li>
+<li>Returning from <code>Fit</code> back to <code>Do</code> or <code>Plan</code> blooms clean daylight outward from the tapped pill back to <code>#FFFFFF</code>.</li>
+<li>The destination hero settles softly from <code>scale 0.96</code> to <code>1.0</code> once the curtain clears so there is zero harsh white-to-black flash.</li>
+</ul>
+<h3>C. Shared-Element Hero Continuity (Native on Every Platform)</h3>
+<p>Instead of fading out one screen and fading in another, key objects physically carry forward:</p>
+<ul>
+<li><strong><code>Do</code> <code>"Strength training"</code> row to <code>Fit</code> workout:</strong> the Coral dot and row card expand smoothly into the dark active <code>Fit</code> header and exercise stage.</li>
+<li><strong><code>Your Body</code> <code>"Start"</code> button to Exercise 1:</strong> the highlighted Coral muscle figure glides directly into the active exercise stage while the bottom action pill settles into the active set bar.</li>
+<li><strong><code>Zen</code> crescent button to Breathing screen:</strong> the calm dusk slate canvas (<code>#0E131B</code>) expands smoothly while the matte mineral pebble blooms softly (<code>480ms</code>) into center focus.</li>
+</ul>
+<p>Native platform APIs power every transition:</p>
+<ul>
+<li><strong>Apple (iOS, iPadOS, macOS):</strong> SwiftUI <code>matchedGeometryEffect</code> plus <code>navigationTransition(.zoom(...))</code> with Liquid Glass capsule morphing and <code>MeshGradient</code> tint crossfades.</li>
+<li><strong>Android (M3 Expressive):</strong> Compose <code>SharedTransitionLayout</code> with <code>sharedBounds</code>, <code>MotionScheme.expressive()</code> spring tokens, <code>RuntimeShader</code> tint blends, and <strong>Predictive Back</strong> drag-to-shrink preview.</li>
+<li><strong>Web (<code>PWA</code>):</strong> <code>document.startViewTransition</code> where supported, with a clean GPU-only CSS compositor fallback (<code>transform</code>, <code>opacity</code>, <code>clip-path</code>).</li>
+</ul>
+<h3>E. Sound &amp; Haptic Switch Signatures</h3>
+<p>Every pillar crossing pairs a tiny distinct touch cue (respects Silent mode and the <code>Off / Subtle / Expressive</code> toggle):</p>
+<ul>
+<li><strong><code>Do</code> to <code>Plan</code> (paper plane shift):</strong> whisper-soft paper-slide tick (<code>selection</code> haptic).</li>
+<li><strong>Light (<code>Do</code> / <code>Plan</code>) to Dark (<code>Fit</code>) or back:</strong> muted warm low studio settle (<code>medium</code> soft impact haptic).</li>
+<li><strong>Any screen to <code>Zen</code>:</strong> calm rising breath swell (<code>PRIMITIVE_SLOW_RISE</code> / soft CoreHaptics wave).</li>
+</ul>
+<h3>F. 120 FPS GPU-Only Budget &amp; Reduced Motion</h3>
+<ul>
+<li>Animate strictly compositor-safe properties: <code>transform</code>, <code>opacity</code>, <code>clip-path</code>, and GPU shaders (<code>MeshGradient</code> / <code>RuntimeShader</code>). Never animate layout geometry (<code>width</code>, <code>height</code>, <code>top</code>, <code>left</code>, <code>margin</code>) during a switch.</li>
+<li>All cross-pillar transitions finish inside <code>320ms</code> to <code>480ms</code> with zero input blocking (a fast second tap immediately redirects the spring).</li>
+<li><strong>Reduced Motion &amp; Low Power Mode:</strong> swap directional slides, eclipses, and blooms automatically to a crisp <code>160ms</code> opacity crossfade.</li>
+</ul>
+<hr/>
+<h2>6. Subtle Ambient Living Motion &amp; Contextual Living Cards</h2>
+<p>Instead of static boxes, key surfaces carry slow biological motion (<code>3.6s</code> to <code>8s</code> cycles using GPU-only <code>transform</code> and <code>opacity</code>) and reflect real live state. Everything pauses automatically in the background, Low Power Mode, and Reduced Motion.</p>
+<h3>A. Subtle Living Pulses Across the Suite</h3>
+<ul>
+<li><strong><code>Zen</code> setup sheet:</strong> Soft sage-teal radial breathing wash drifting behind the top header plus a pulsing sage pebble dot next to the <code>Zen</code> title.</li>
+<li><strong><code>Plan</code> (<code>Day</code> &amp; <code>Horizons</code>):</strong> Gentle golden solar halo breathing behind the Energy Arc peak bead, a pulsing amber dot on the peak open slot, and a quiet breathing ring around the active Horizon stepping-stone.</li>
+<li><strong><code>Fit</code> &amp; <code>Care</code>:</strong> Warm Coral breath around selected muscle hotspots on <code>Your Body</code>, subtle emerald halo around the <code>Fuel</code> balance bead, warm-pearl <code>AM</code> or calm cool-mist <code>PM</code> living wash on <code>Care</code>, and a live water-ripple ring around the 3-minute scalp leave-on timer.</li>
+<li><strong><code>Do</code>:</strong> Calm amber <code>"1 drifting"</code> dot on the folded curtain whenever stale errands sit untouched, plus live Momentum Ring fills as habits and focus anchors complete.</li>
+</ul>
+<h3>B. Contextual Living Cards (Replacing Static Option Boxes)</h3>
+<ul>
+<li><strong><code>Mindful pause</code> card (<code>Zen</code> setup):</strong> Living concentric sage breath ripple in the corner, tinted soft sage wash when active, showing real context (<code>5s breath before opening</code> and live app/alert summary).</li>
+<li><strong><code>Deep lock</code> card (<code>Zen</code> setup):</strong> Sculpted matte obsidian-slate surface when selected with a minimal lock glyph and live calculated finish time (<code>Sealed until 10:06</code>, updating instantly as you pick <code>25</code>, <code>45</code>, or <code>60 min</code>).</li>
+<li><strong><code>What now?</code> pick card:</strong> Soft Cobalt breathing wash paired with the live finish-time window (<code>Fits 9:41 to 10:11</code>) moving directly with the duration ruler.</li>
+<li><strong><code>Care</code> daily context card:</strong> Shifts between sunlit amber <code>AM</code> UV/humidity guidance (<code>UV 7, dry air</code>) and calm evening <code>PM</code> Skin Cycling + active-conflict protection (<code>Night 2 of 4, Retinoid</code>).</li>
+</ul></section><section id="tech-hld-lld" class="doc-card"><div class="doc-kicker">8. Tech Stack, HLD/LLD &amp; SDKs</div><h1>Polymath Plan 8: Tech Stack, HLD, LLD &amp; Native Apple / Android SDK Blueprint</h1>
+<p>This document locks the engineering foundation for Polymath before writing Stage 1 code inside <code>/Users/divyansh/Personal/polymath</code>:</p>
+<ul>
+<li>The exact tech stack across all 6 devices and cloud backend.</li>
+<li>The <strong>High-Level Design (HLD)</strong> showing how every piece talks to every other piece.</li>
+<li>The <strong>Low-Level Design (LLD)</strong> covering tables, sync buckets, module rules, and security.</li>
+<li>Every native <strong>Apple SDK / API</strong> (19 frameworks) and <strong>Android SDK / API</strong> (19 frameworks) we connect so the app feels handcrafted by the platform team.</li>
+</ul>
+<p>All technical terms are explained once in plain English. Zero em dashes, zero en dashes.</p>
+<hr/>
+<h2>1. Final Locked Tech Stack (Every Layer &amp; Why)</h2>
+<div class="tbl-wrap"><table><thead><tr><th>Layer</th><th>Locked Choice</th><th>Why We Chose It</th></tr></thead><tbody>
+<tr><td><strong>Apple App (iPhone, iPad, Mac, Watch)</strong></td><td><strong>Swift 6</strong> (strict concurrency) + <strong>SwiftUI</strong> + Liquid Glass</td><td>Native 120 FPS ProMotion animations, smallest memory footprint, instant access to <code>FoundationModels</code>, <code>AlarmKit</code>, <code>HealthKit</code>, and <code>PencilKit</code>.</td></tr>
+<tr><td><strong>Apple Local DB &amp; Sync</strong></td><td><strong>PowerSync native Swift SDK</strong> (Rust core) + <strong><code>PowerSyncGRDB</code></strong> (<code>GRDB</code> + <code>GRDBQuery</code>)</td><td>Instant <code>&lt; 16 ms</code> reads/writes to local SQLite WAL with type-safe Swift queries and reactive SwiftUI views.</td></tr>
+<tr><td><strong>Apple Media, Motion &amp; Voice</strong></td><td><code>AVPlayer</code> (<code>HEVC</code>), <code>AVAudioEngine</code>, <code>CoreHaptics</code>, <strong><code>rive-ios</code></strong>, lazy <code>RealityKit</code>, <strong><code>Sherpa-ONNX</code></strong> (<code>Kokoro-82M int8</code>)</td><td>Hardware-decoded <code>150 to 350 KB</code> loops under <code>2%</code> CPU, offline voice coach in basement gyms, and zero idle ML memory.</td></tr>
+<tr><td><strong>Android App (Phone, Tablet, Wear OS)</strong></td><td><strong>Kotlin 2.x</strong> + Coroutines / <code>Flow</code> + <strong>Jetpack Compose</strong> + <strong>Material 3 Expressive</strong> + Navigation 3</td><td>True native Android feel (<code>MotionScheme.expressive()</code>, Predictive Back, Dynamic Color) rather than a stretched iOS clone.</td></tr>
+<tr><td><strong>Android Local DB &amp; Sync</strong></td><td><strong>PowerSync Kotlin SDK</strong> + Jetpack <strong><code>Room</code></strong> (<code>integration-room</code>)</td><td>Reactive Kotlin <code>Flow</code> UI updates backed by local SQLite WAL with offline write queues and safe concurrent reads.</td></tr>
+<tr><td><strong>Android Media, Motion &amp; Voice</strong></td><td><code>Media3 ExoPlayer</code> (<code>AV1</code>), <code>SoundPool</code>, <code>VibrationEffect.Composition</code>, <strong><code>rive-android</code></strong>, lazy <strong><code>Google Filament</code></strong>, <strong><code>Sherpa-ONNX</code></strong> (<code>Kokoro-82M int8</code>)</td><td>Smooth even on budget Android phones; <code>FeatureFitAI</code> ships via Play Feature Delivery so idle RAM stays under <code>90 MB</code>.</td></tr>
+<tr><td><strong>Web Companion (PWA)</strong></td><td><strong>Next.js</strong> (App Router) + <strong>React 19</strong> + <strong>TypeScript</strong> + <strong>Tailwind CSS</strong> + <code>@powersync/web</code> (<code>SQLite WASM</code> + <code>OPFS</code>) + <code>Rive WASM</code></td><td>Installable Progressive Web App with true offline storage inside the browser's private file system (<strong>OPFS</strong> = Origin Private File System).</td></tr>
+<tr><td><strong>Shared Pure Math Core</strong></td><td>Stateless <strong>Rust</strong> crate (<code>polymath-engine</code>, <code>&lt; 400 KB</code>) via <strong><code>UniFFI</code></strong> (Swift XCFramework + Kotlin JNI) and <strong><code>wasm-bindgen</code></strong> (Web)</td><td>One single source of truth for deterministic math across all 6 devices, tested against <code>domain/test_vectors.json</code>. Never touches UI or SQLite I/O.</td></tr>
+<tr><td><strong>Cloud Database &amp; Auth</strong></td><td><strong>Supabase</strong> (PostgreSQL 16 + <strong>RLS</strong> + Auth + Edge Functions)</td><td><strong>RLS</strong> (Row Level Security) guarantees every database row is locked strictly to its owner at the database level.</td></tr>
+<tr><td><strong>Bidirectional Sync</strong></td><td><strong>PowerSync Sync Service</strong> (Postgres logical replication to client SQLite)</td><td>Streams exact slices (<code>Sync Buckets</code>) down to devices and uploads offline write queues automatically with retries.</td></tr>
+<tr><td><strong>Cloud Services &amp; Weather</strong></td><td>Supabase Edge Functions (Calendar sync, Weather proxy, Account billing)</td><td>Lightweight stateless functions with zero long-running background orchestration.</td></tr>
+<tr><td><strong>Asset &amp; Video CDN</strong></td><td><strong>Cloudflare R2</strong> + <strong>Apple Background Assets</strong> + <strong>Google Play Asset Delivery (<code>PAD</code>)</strong></td><td>Zero egress cost on video downloads; base app installs stay under <code>35 MB</code>.</td></tr>
+</tbody></table></div>
+<h3>What <code>polymath-engine</code> (Rust) Owns</h3>
+<p>Only pure, testable math functions (input JSON/structs -&gt; output structs):</p>
+<ol>
+<li><code>0 to 100</code> Priority Score and 5 priority lenses (<code>Smart</code>, <code>Eisenhower</code>, <code>ICE</code>, <code>Frog</code>, <code>Quick</code>).</li>
+<li>Habit streak math and <strong>Never Miss Twice</strong> forgiveness.</li>
+<li><code>"What now?"</code> duration and energy matcher.</li>
+<li>Weekly <strong>Adaptive TDEE</strong> and ISSN macro targets (Mifflin-St Jeor / Katch-McArdle + 14-day smoothed trend weight).</li>
+<li><strong>Digital Twin 12-float morph evolution</strong> and monthly mirror calibration nudges.</li>
+<li><code>Home / Gym / Travel</code> Movement Equivalence Swap and <code>MEV / MAV / MRV</code> volume readiness.</li>
+<li>4-Night Skin Cycling schedule and active ingredient conflict guard (<code>Retinol</code>, <code>AHA/BHA</code>, <code>Benzoyl Peroxide</code>, <code>Vitamin C</code>).</li>
+<li>Reality-based strength <code>e1RM</code> double progression, expected-vs-actual auto-recalibration, muscle-wise weekly progress, 28-day EWMA goal-date forecast, and <code>+N days</code> missed-session drift.</li>
+</ol>
+<h3>1B. Multi-Platform Framework Choice (Max Native Feel + Max Code Reuse)</h3>
+<div class="tbl-wrap"><table><thead><tr><th>Approach</th><th>Native Feel</th><th>Total Product Reuse</th><th>Why Chosen / Rejected</th></tr></thead><tbody>
+<tr><td><strong>Locked: Native UI (<code>SwiftUI</code> + <code>Compose M3E</code> + <code>Next.js</code>) + Shared <code>Rust</code> core + <code>PowerSync</code> + <code>Supabase</code> + <code>W3C Tokens</code> + 1 Rive/Blender kit</strong></td><td><code>10 / 10</code></td><td><code>~65% to 70%</code></td><td>Full first-class Liquid Glass, <code>FoundationModels</code>, <code>FamilyControls</code>, <code>PencilKit</code>, Apple Watch, M3E Predictive Back, Wear OS, and Web WASM. Thin ~30% declarative UI per OS.</td></tr>
+<tr><td><strong>Close Alt: <code>Kotlin Multiplatform</code> (KMP logic-only) + Native <code>SwiftUI</code> / <code>Compose</code></strong></td><td><code>10 / 10</code></td><td><code>~75% to 80%</code> (iOS/Android)</td><td>Viable if you prefer writing shared ViewModels/repos in Kotlin instead of Rust. Trade-off: <code>+4 to 6 MB</code> iOS binary and Swift interop via <code>SKIE</code>.</td></tr>
+<tr><td><strong>Rejected: <code>Flutter</code> / Compose Multiplatform shared UI</strong></td><td><code>6 / 10</code></td><td><code>~85%</code></td><td>Custom canvas UI misses Liquid Glass, native Watch/Wear OS, <code>PencilKit</code>, <code>FamilyControls</code>, and M3E Predictive Back feel.</td></tr>
+<tr><td><strong>Rejected: <code>React Native</code></strong></td><td><code>6 / 10</code></td><td><code>~80%</code></td><td>JS bridge overhead (<code>40 to 60 MB</code> RAM) hurts <code>&lt; 250 ms</code> launch, <code>120 FPS</code> gestures, <code>Vision 3D</code> / <code>MediaPipe</code> CV pipelines, and still needs native Swift/Kotlin for Watch, Wear OS, Widgets, Live Activities, and Zen shields.</td></tr>
+</tbody></table></div>
+<hr/>
+<h2>2. High-Level Design (HLD)</h2>
+<pre><code>+---------------------------------------------------------------------------------+
+| 6 NATIVE CLIENT SURFACES                                                        |
+|  iPhone/iPad/Mac/Watch (SwiftUI) | Android/Wear OS (Compose M3E) | Web (Next.js)|
++------------------------------------+--------------------------------------------+
+                                     |
+        +----------------------------+----------------------------+
+        v                            v                            v
++------------------+   +---------------------------+   +--------------------------+
+| Local OS Bridges |   | polymath-engine (Rust)    |   | Feature Assets &amp; AI      |
+| HealthKit/Health |   | Pure math (&lt; 400 KB)      |   | On-Device LLM            |
+| EventKit/Cal     |   | UniFFI + WASM             |   |  (Apple FM / Gemini Nano)|
+| Zen App Shield   |   | Priority, TDEE, Twin math |   | Kokoro-82M (lazy 28 MB)  |
+| Photo Vault (Bio)|   | Swap graph, Care guard    |   | HEVC/AV1 loops (LRU)     |
++------------------+   +---------------------------+   +--------------------------+
+                                     |
+                                     v
++---------------------------------------------------------------------------------+
+| DUAL LOCAL SQLITE (WAL mode, 0ms instant UI reads and writes)                   |
+|  polymath_ref.sqlite  (read-only, &lt; 3 MB, FTS5: 800+ lifts, IFCT 2017, USDA)    |
+|  polymath_user.sqlite (read-write, synced by PowerSync)                         |
++------------------------------------+--------------------------------------------+
+                                     |  (Bidirectional TLS stream + write queue)
+                                     v
++---------------------------------------------------------------------------------+
+| SUPABASE + POWERSYNC CLOUD BACKEND                                              |
+|  PowerSync Sync Service  &lt;--&gt;  PostgreSQL 16 (RLS, UUIDv7, Auth, Storage)       |
+|  Edge Functions (Calendar sync, Weather proxy, subscription entitlements)         |
++---------------------------------------------------------------------------------+</code></pre>
+<h3>Five Core Runtime Pipelines</h3>
+<ol>
+<li><strong>Instant Write Loop (<code>&lt; 16 ms</code>):</strong> User taps a task or logs a gym set -&gt; writes straight into <code>polymath_user.sqlite</code> (WAL mode) -&gt; reactive <code>GRDBQuery</code> / <code>Flow</code> updates the screen on the next frame -&gt; <code>CoreHaptics</code> / <code>VibrationEffect</code> + micro-varied sound plays -&gt; PowerSync uploads the queued mutation in the background when online.</li>
+<li><strong>Tiered AI Routing (<code>$0</code> Local First):</strong> Simple parsing (<code>"Gym tomorrow 6pm"</code>), short <code>"What now?"</code> nudges, and meal-text extraction hit <strong>Apple <code>FoundationModels</code></strong> or <strong>Android Gemini Nano (<code>AICore</code>)</strong> on-device for <code>$0</code> and zero network delay.</li>
+<li><strong>Zero-Bloat Delivery:</strong> Base app installs contain only <code>&lt; 35 MB</code> (icons, 4 canopies, Zen pebble, <code>1.2 MB</code> sound bank, <code>&lt; 200 KB</code> Rive Twin, <code>&lt; 3 MB</code> <code>polymath_ref.sqlite</code>). Top 50 starter lifts prefetch quietly on Wi-Fi; extra location packs, the user's matched body-build video tier, and <code>Kokoro-82M</code> voice weights download on demand into a <code>150 MB</code> LRU cache (least recently used clips clear after 60 days).</li>
+<li><strong>Local-First Health &amp; Calendar Privacy:</strong> Raw heart rate streams, sleep samples, and private calendar event descriptions stay strictly inside Apple <code>HealthKit</code> / <code>EventKit</code> or Android <code>Health Connect</code> / <code>CalendarContract</code>. Only lightweight derived states (such as <code>workout_done = true</code> or <code>free_window_mins = 66</code>) enter Polymath sync.</li>
+<li><strong>Biometric Photo Vault:</strong> Daily Ghost Overlay check-in photos never touch SQLite. They stay inside an encrypted local vault gated by Face ID / <code>BiometricPrompt</code>, with optional Wi-Fi-only end-to-end encrypted backup.</li>
+</ol>
+<hr/>
+<h2>3. Low-Level Design (LLD)</h2>
+<h3>A. Canonical Database Schema (<code>polymath_user.sqlite</code> &amp; Postgres)</h3>
+<p>All tables use <strong>UUIDv7</strong> primary keys (time-ordered unique IDs so offline inserts from phone and Watch merge cleanly without collisions), <code>user_id</code>, <code>updated_at</code>, and soft <code>deleted_at</code> flags.</p>
+<div class="tbl-wrap"><table><thead><tr><th>Table</th><th>Key Columns</th><th>Conflict / Sync Strategy</th></tr></thead><tbody>
+<tr><td><strong><code>tasks</code></strong></td><td><code>id, title, cue, priority_band, score, due_at, est_mins, goal_id, status, updated_at</code></td><td>Field-level Last-Write-Wins (newest timestamp wins).</td></tr>
+<tr><td><strong><code>habits</code></strong></td><td><code>id, title, target_per_week, current_streak, color_token, linked_goal_id, health_auto_match</code></td><td>Field-level Last-Write-Wins.</td></tr>
+<tr><td><strong><code>habit_logs</code></strong></td><td><code>id, habit_id, log_date, completed, source</code> (<code>manual</code>, <code>fit</code>, <code>health</code>)</td><td><strong>Append-only</strong> unique <code>(habit_id, log_date)</code>. Safe offline across devices.</td></tr>
+<tr><td><strong><code>goals</code></strong></td><td><code>id, title, target_date, pace_state, color_token, linked_habit_id</code> (max 3 active)</td><td>Field-level Last-Write-Wins.</td></tr>
+<tr><td><strong><code>milestones</code></strong></td><td><code>id, goal_id, order_idx, name, focus_line, state</code> (<code>done</code>, <code>active</code>, <code>upcoming</code>)</td><td>Field-level Last-Write-Wins.</td></tr>
+<tr><td><strong><code>equipment_profiles</code></strong></td><td><code>id, name</code> (<code>Home</code>, <code>Gym</code>, <code>Travel</code>), <code>weekday_defaults_json, tools_json, quiet_mode</code></td><td>Field-level Last-Write-Wins.</td></tr>
+<tr><td><strong><code>workout_sessions</code></strong></td><td><code>id, started_at, ended_at, location_profile_id, muscle_targets_json, readiness_score</code></td><td>Append-only session row + end-time patch.</td></tr>
+<tr><td><strong><code>workout_sets</code></strong></td><td><code>id, session_id, exercise_id, set_idx, expected_kg, expected_reps, kg, reps, rpe, rir, e1rm, tempo, completed_at</code></td><td><strong>Append-only</strong> rows so Watch + phone offline sets never overwrite each other.</td></tr>
+<tr><td><strong><code>muscle_readiness</code></strong></td><td><code>muscle_id, last_trained_at, weekly_sets, recovery_pct, zone_state</code></td><td>Derived locally by <code>polymath-engine</code> from <code>workout_sets</code> + sleep/HRV.</td></tr>
+<tr><td><strong><code>body_twin_profile</code></strong></td><td><code>user_id, build_tier</code> (<code>lean</code>, <code>balanced</code>, <code>broader</code>), <code>sex_variant</code>, <code>morph_12_json</code>, <code>calibrated_at</code></td><td>Stores the exact 12 normalized floats (<code>0.0 to 1.0</code>).</td></tr>
+<tr><td><strong><code>twin_history</code></strong></td><td><code>id, week_start, morph_12_json, trend_weight_kg, source</code> (<code>auto</code>, <code>photo</code>, <code>sculpt</code>)</td><td><strong>Append-only</strong> weekly snapshot powering <code>Day 1 -&gt; Today</code> scrubber.</td></tr>
+<tr><td><strong><code>nutrition_logs</code></strong></td><td><code>id, log_date, meal_slot, food_ref_id, grams, kcal, macros_json, micros_json</code></td><td>Append-only event rows.</td></tr>
+<tr><td><strong><code>weight_logs</code></strong></td><td><code>id, logged_at, raw_kg, trend_ema_kg, source</code></td><td>Append-only; <code>trend_ema_kg</code> computed by <code>polymath-engine</code>.</td></tr>
+<tr><td><strong><code>tdee_state</code></strong></td><td><code>user_id, adaptive_kcal, confidence, target_delta_kcal, updated_at</code></td><td>Recomputed weekly by <code>polymath-engine</code>.</td></tr>
+<tr><td><strong><code>zen_sessions</code></strong></td><td><code>id, started_at, duration_mins, mode, rhythm, distractions_avoided</code></td><td><strong>Local-only table</strong> (optional aggregate sync).</td></tr>
+<tr><td><strong><code>care_products</code></strong></td><td><code>id, name, category, active_classes_json, pao_months, opened_at, slot</code> (<code>am</code>, <code>pm</code>, <code>hair</code>)</td><td>Field-level Last-Write-Wins (user bottle shelf + PAO expiry).</td></tr>
+<tr><td><strong><code>care_logs</code></strong></td><td><code>id, log_date, period</code> (<code>am</code>, <code>pm</code>, <code>hair</code>), <code>step_id, completed_at, scalp_timer_secs</code></td><td><strong>Append-only</strong> logs so routine checks never collide offline.</td></tr>
+</tbody></table></div>
+<h3>B. PowerSync Priority Sync Buckets</h3>
+<ul>
+<li><strong>Bucket 0 (<code>today_core</code>, <code>&lt; 50 KB</code>, loads first):</strong> Active <code>tasks</code>, <code>habits</code>, last 14 days of <code>habit_logs</code>, active <code>goals</code> &amp; <code>milestones</code>, <code>equipment_profiles</code>, <code>body_twin_profile</code>, <code>tdee_state</code>, <code>care_products</code>, and last 14 days of <code>care_logs</code>.</li>
+<li><strong>Bucket 1 (<code>recent_30d</code>):</strong> Last 30 days of <code>workout_sessions</code>, <code>workout_sets</code>, <code>nutrition_logs</code>, <code>weight_logs</code>, and <code>twin_history</code>.</li>
+<li><strong>Bucket 2 (<code>archive_history</code>):</strong> Older history pulled quietly in background only after app is interactive.</li>
+</ul>
+<h3>C. Client Module Graph &amp; State Pattern</h3>
+<ul>
+<li><strong>Swift Package Manager (Apple):</strong> <code>PolymathCore</code>, <code>PolymathEngineFFI</code>, <code>FeatureDo</code>, <code>FeaturePlan</code>, <code>FeatureFit</code>, <code>FeatureFitAI</code> (lazy), <code>FeatureZen</code> (extension targets).</li>
+<li><strong>Gradle + Dynamic Feature Modules (Android):</strong> <code>:core:common</code>, <code>:core:data</code>, <code>:core:engine</code>, <code>:feature:do</code>, <code>:feature:plan</code>, <code>:feature:fit</code>, <code>:feature:fit-ai</code> (on-demand dynamic feature), <code>:feature:zen</code>.</li>
+<li><strong>Strict isolation rule:</strong> Feature modules never import one another. They communicate strictly through SQLite tables and typed deep-link routes (<code>polymath://plan/goals</code>, <code>polymath://fit/train</code>).</li>
+<li><strong>UI state pattern:</strong> Unidirectional <code>@Observable</code> ViewModels on SwiftUI and <code>StateFlow</code> MVI (<code>Intent -&gt; Reducer -&gt; State</code>) on Compose.</li>
+</ul>
+<h3>D. Security &amp; Privacy Guardrails</h3>
+<ul>
+<li><strong>Auth &amp; RLS:</strong> Every Postgres table enforces <code>auth.uid() = user_id</code>.</li>
+<li><strong>Local-First Calendar &amp; Health:</strong> Calendar and Health tokens stay strictly inside OS frameworks (<code>EventKit</code> / <code>HealthKit</code> / <code>Health Connect</code> / <code>CalendarContract</code>) on device.</li>
+<li><strong>Biometric Photo Vault &amp; Privacy:</strong> Ghost Overlay check-in photos are encrypted locally behind Face ID / <code>BiometricPrompt</code>. All voice coaching and posture analysis run 100% offline.</li>
+</ul>
+<hr/>
+<h2>4. Complete Apple Native SDK &amp; API Blueprint (19 Frameworks)</h2>
+<p>Targeting <strong>iOS 26 / iPadOS 26 / macOS 26 / watchOS 26</strong> so Polymath feels like a first-party Apple Design Award app.</p>
+<div class="tbl-wrap"><table><thead><tr><th>#</th><th>Apple Framework / API</th><th>Exact Role in Polymath</th><th>Smooth UX Benefit</th></tr></thead><tbody>
+<tr><td>1</td><td><strong><code>SwiftUI</code> + Liquid Glass</strong> (<code>GlassEffectContainer</code>, <code>glassEffectID</code>, <code>matchedGeometryEffect</code>, <code>navigationTransition(.zoom)</code>)</td><td>Floating 3-pill nav capsule, morphing sheets, and shared-element hero transitions (<code>Do</code> row to <code>Fit</code>, <code>Body Twin</code> to Exercise 1).</td><td>Silky 120 FPS ProMotion motion matching iOS 26 system physics automatically.</td></tr>
+<tr><td>2</td><td><strong><code>FoundationModels</code></strong> (<code>@Generable</code> structured outputs)</td><td>Offline natural-language quick capture, task breakdown, and gentle morning note parsing right on Apple Intelligence hardware.</td><td><code>$0</code> cloud cost, instant offline response, full user privacy.</td></tr>
+<tr><td>3</td><td><strong><code>AlarmKit</code></strong></td><td>Schedules prominent Lock Screen, Dynamic Island, and StandBy timers for <code>Fit</code> rest completion and <code>Zen</code> session end.</td><td>Breaks reliably through Silent switch and Focus modes so you never miss a set.</td></tr>
+<tr><td>4</td><td><strong><code>ActivityKit</code></strong> (Live Activities)</td><td>Live countdown in Dynamic Island and Lock Screen for active Focus session and active gym rest timer (<code>-15s/+15s/Skip</code>).</td><td>Zero app switching needed while lifting or focusing.</td></tr>
+<tr><td>5</td><td><strong><code>AppIntents</code></strong> (Siri, Shortcuts, Spotlight, Action Button, <code>ControlWidget</code>)</td><td><code>"Hey Siri, what should I do for 30 minutes?"</code>, Control Center <code>Start Zen</code> toggle, Action Button quick voice capture, Spotlight task indexing.</td><td>Capture or start focus from anywhere on the phone in 1 second.</td></tr>
+<tr><td>6</td><td><strong><code>WidgetKit</code></strong></td><td>Interactive Home Screen and Lock Screen widgets (<code>Habits</code>, <code>Focus 3</code>, <code>Week load</code>) powered directly by <code>AppIntents</code>.</td><td>Check off a run or task right from the Home Screen without launching the app.</td></tr>
+<tr><td>7</td><td><strong><code>FamilyControls</code> + <code>ManagedSettings</code> + <code>DeviceActivity</code> + <code>FocusFilterIntent</code></strong></td><td>Native Screen Time shielding during <code>Zen</code>, custom organic Mindful Pause shield extension, and Focus Filter hiding noisy alerts while keeping VIP calls.</td><td>Real OS-level app blocking with zero hacks or VPN workarounds.</td></tr>
+<tr><td>8</td><td><strong><code>HealthKit</code> + <code>WorkoutKit</code> + <code>WatchConnectivity</code></strong></td><td>Live Watch <code>HKWorkoutSession</code> + <code>HKLiveWorkoutBuilder</code>, <code>WorkoutKit</code> structured plan push, <code>HKObserverQuery</code> reads (<code>Sleep</code>, <code>HRV</code>, <code>RHR</code>, <code>Weight</code>), writes <code>mindfulSession</code> &amp; <code>food</code> nutrients.</td><td>Closes Apple Fitness rings automatically and adapts <code>Fit</code> workouts to real recovery.</td></tr>
+<tr><td>9</td><td><strong><code>EventKit</code></strong></td><td>Two-way Apple Calendar sync (<code>Plan -&gt; Day</code> slots write real calendar blocks and read busy gaps).</td><td>One-tap <code>Slot 11:00</code> immediately reserves the window on your real calendar.</td></tr>
+<tr><td>10</td><td><strong><code>CoreHaptics</code> (<code>.ahap</code>) + <code>AVAudioEngine</code> + <code>AVAudioSession</code> (<code>.duckOthers</code>)</strong></td><td>Custom tactile waveforms (bumper thump on logged set, crown detent on ruler, rising breath swell) + 8 pitch-varied clips + smooth Spotify/Apple Music ducking for <code>Kokoro-82M</code>.</td><td>Tactile satisfaction without drowning out workout music.</td></tr>
+<tr><td>11</td><td><strong><code>Vision</code> (<code>VNDetectHumanBodyPose3DRequest</code>)</strong></td><td>30 FPS on-device 3D joint tracking on the Neural Engine for real-time Posture Coach AND Private 2-Photo Digital Twin silhouette matching.</td><td>Zero cloud video uploads; accurate meter-scale joint angle feedback.</td></tr>
+<tr><td>12</td><td><strong><code>BackgroundAssets</code></strong> (Apple-Hosted Asset Packs, replacing deprecated <code>ODR</code>)</td><td>Delivers <code>Essential</code> <code>&lt; 35 MB</code> base, quiet Wi-Fi <code>Prefetch</code> starter 50 clips, and <code>On-Demand</code> body-build video tiers + <code>Kokoro-82M</code> weights.</td><td>Tiny App Store download and zero deprecated <code>ODR</code> risk ahead of 2027.</td></tr>
+<tr><td>13</td><td><strong><code>PencilKit</code> + <code>VisionKit</code></strong> (iPadOS)</td><td>Full-bleed paper handwriting canvas with Apple Pencil Pro squeeze palette and on-device OCR snapping handwritten lines into tasks or habits.</td><td>Feels genuinely like writing on paper with instant digital structure.</td></tr>
+<tr><td>14</td><td><strong><code>Metal</code> + <code>MeshGradient</code></strong></td><td>Living 120 FPS canopy light gradients and soft organic dusk-slate Zen mineral pebble shader.</td><td>Rich organic atmosphere at minimal GPU cost; auto-pauses in Low Power Mode.</td></tr>
+<tr><td>15</td><td><strong><code>RealityKit</code> + <code>QuickLook</code></strong></td><td>Lazy-loaded 3D <code>MPFB2</code> Character Creator Sculpt modal and optional <code>.usdz</code> living-room AR trainer opened only on explicit tap.</td><td>Releases all 3D GPU memory immediately when closed.</td></tr>
+<tr><td>16</td><td><strong><code>LocalAuthentication</code></strong></td><td>Face ID / Touch ID lock protecting the Daily Check-in Ghost Overlay Photo Vault.</td><td>Sensitive body photos stay strictly private.</td></tr>
+<tr><td>17</td><td><strong><code>AuthenticationServices</code> + <code>StoreKit 2</code></strong></td><td>Sign in with Apple, Passkeys, and native subscription billing + family sharing / intro trials.</td><td>1-tap trusted sign-in and smooth native purchase sheet.</td></tr>
+<tr><td>18</td><td><strong>macOS &amp; watchOS Native APIs</strong></td><td><strong>Mac:</strong> <code>MenuBarExtra</code> (<code>Cmd+Shift+P</code>), <code>UNNotificationCategory</code> inline <code>Done / Snooze</code> actions, Force Touch trackpad detents. <strong>Watch:</strong> <code>Digital Crown</code> weight dial, Double Tap to finish set, Smart Stack widgets.</td><td>Desk-native speed on Mac and completely phone-free lifting on Watch.</td></tr>
+<tr><td>19</td><td><strong><code>WeatherKit</code> + <code>Vision</code> Text Recognition</strong></td><td>Live <code>UV Index</code>, <code>Humidity</code>, and weather conditions (<code>WeatherService.shared.weather(for:)</code> with Apple Weather attribution) for <code>Polymath Care</code> cues, plus offline INCI bottle label scanning.</td><td>Context-aware SPF, barrier, and wash-day guidance with zero cloud image upload.</td></tr>
+</tbody></table></div>
+<hr/>
+<h2>5. Complete Android Native SDK &amp; API Blueprint (19 Frameworks)</h2>
+<p>Targeting <strong>Android 15 / 16 / 17 + Wear OS</strong> with 1-to-1 feature parity and authentic <strong>Material 3 Expressive</strong> craft.</p>
+<div class="tbl-wrap"><table><thead><tr><th>#</th><th>Android / Jetpack Framework</th><th>Exact Role in Polymath</th><th>Apple Parity Counterpart</th></tr></thead><tbody>
+<tr><td>1</td><td><strong>Jetpack Compose + Material 3 Expressive + Navigation 3</strong></td><td><code>MotionScheme.expressive()</code> spring physics, floating pill nav, <strong><code>SharedTransitionLayout</code> + <code>sharedBounds</code></strong>, and <strong>Predictive Back</strong> drag-to-shrink preview.</td><td><code>SwiftUI</code> + Liquid Glass + <code>matchedGeometryEffect</code></td></tr>
+<tr><td>2</td><td><strong>Android 16 Live Updates</strong> (<code>NotificationCompat.ProgressStyle</code> promoted ongoing)</td><td>Live status bar chip and lock screen progress bar for Focus countdown, <code>Fit</code> rest timer (<code>-15s/+15s/Skip</code>), and Zen status.</td><td><code>ActivityKit</code> Dynamic Island &amp; Live Activities</td></tr>
+<tr><td>3</td><td><strong>Gemini Nano (<code>AICore</code>) + ML Kit GenAI</strong> (<code>Prompt API</code>, <code>Summarizer</code>)</td><td>Offline <code>$0</code> natural-language task capture, meal-text extraction, and local daily note summaries when supported hardware is present.</td><td><code>FoundationModels</code> (<code>@Generable</code>)</td></tr>
+<tr><td>4</td><td><strong><code>ShortcutManagerCompat</code> + <code>TileService</code> + Jetpack <code>Glance</code></strong></td><td>Dynamic app shortcuts, Quick Settings <code>Start Zen</code> tile, and interactive Material 3 Home Screen widgets (<code>Habits</code>, <code>Focus 3</code>, <code>Week load</code>).</td><td><code>AppIntents</code>, <code>ControlWidget</code> &amp; <code>WidgetKit</code></td></tr>
+<tr><td>5</td><td><strong><code>Health Connect</code> (<code>v1.1+</code> &amp; Android 16 FHIR) + <code>WorkManager</code></strong></td><td>Two-way workouts, <code>HeartRateRecord</code>, <code>SleepSessionRecord</code>, <code>HeartRateVariabilityRmssdRecord</code>, <code>WeightRecord</code>, <code>NutritionRecord</code>, and <code>MindfulnessSessionRecord</code> batched every 6h.</td><td><code>HealthKit</code> + <code>HKObserverQuery</code></td></tr>
+<tr><td>6</td><td><strong>Wear OS (<code>Wear Compose M3</code>, <code>Health Services ExerciseClient</code>, Tiles, Complications, Data Layer API)</strong></td><td>Standalone circular <code>#0B0D12</code> gym logger, live wrist heart rate, rest-end triple vibration pulses, and offline sync queue to phone.</td><td>watchOS <code>HKWorkoutSession</code> + <code>Digital Crown</code></td></tr>
+<tr><td>7</td><td><strong><code>CalendarContract</code> + Google Calendar API</strong></td><td>Two-way sync reading busy gaps and placing <code>Plan -&gt; Day</code> time blocks directly onto the user's real calendar.</td><td><code>EventKit</code></td></tr>
+<tr><td>8</td><td><strong>Play-Compliant <code>Zen</code> Shield (Zero <code>AccessibilityService</code>)</strong></td><td><code>UsageStatsManager</code> (runs ONLY during active Zen while screen is on; pauses on <code>ACTION_SCREEN_OFF</code>) + <code>SYSTEM_ALERT_WINDOW</code> mindful pause + <code>NotificationListenerService</code> local digest + Priority DND.</td><td><code>FamilyControls</code> + <code>ManagedSettings</code> + <code>FocusFilterIntent</code></td></tr>
+<tr><td>9</td><td><strong>MediaPipe Pose Landmarker (GPU Delegate) + <code>CameraX</code></strong></td><td>30 FPS on-device 33-keypoint 3D Posture Coach + Private 2-Photo Digital Twin silhouette matching.</td><td><code>Vision</code> (<code>VNDetectHumanBodyPose3DRequest</code>)</td></tr>
+<tr><td>10</td><td><strong><code>VibrationEffect.Composition</code> + <code>SoundPool</code> + <code>AudioManager</code> (<code>AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK</code>)</strong></td><td>Synchronized <code>PRIMITIVE_TICK</code>, <code>PRIMITIVE_CLICK</code>, <code>PRIMITIVE_THUD</code>, <code>PRIMITIVE_SLOW_RISE</code> + low-latency sound bank + smooth music ducking for <code>Kokoro-82M</code>.</td><td><code>CoreHaptics</code> + <code>AVAudioEngine</code> + <code>.duckOthers</code></td></tr>
+<tr><td>11</td><td><strong>Play Feature Delivery + Play Asset Delivery (<code>PAD</code>)</strong></td><td>Splits heavy <code>FeatureFitAI</code> dynamic code module out of <code>&lt; 35 MB</code> base <code>.aab</code>; <code>Fast-follow</code> delivers starter 50 clips; <code>On-Demand</code> delivers body-build tiers &amp; voice model.</td><td>Apple <code>BackgroundAssets</code></td></tr>
+<tr><td>12</td><td><strong>Jetpack <code>Ink</code> (<code>androidx.ink</code>)</strong></td><td>Low-latency predicted stylus canvas for Android tablets turning handwritten lines into tasks and habits.</td><td><code>PencilKit</code> + <code>VisionKit</code></td></tr>
+<tr><td>13</td><td><strong>Compose <code>RuntimeShader</code> (AGSL)</strong></td><td>120 Hz GPU canopies and organic dusk-slate Zen mineral pebble shader; drops cleanly to static art on Battery Saver.</td><td><code>Metal</code> + <code>MeshGradient</code></td></tr>
+<tr><td>14</td><td><strong>Google <code>Filament</code></strong></td><td>Lazy-loaded <code>.glb</code> 3D <code>MPFB2</code> Sculpt Creator &amp; 360 viewer; releases native GPU buffers immediately on close.</td><td><code>RealityKit</code> + <code>QuickLook</code></td></tr>
+<tr><td>15</td><td><strong><code>BiometricPrompt</code> + Android Keystore (<code>EncryptedFile</code>)</strong></td><td>Fingerprint / Face biometric gate encrypting the Daily Check-in Photo Vault on device.</td><td><code>LocalAuthentication</code></td></tr>
+<tr><td>16</td><td><strong><code>Credential Manager</code> + Google Play Billing v7+</strong></td><td>Unified Passkeys + Sign in with Google + native subscription handling.</td><td><code>AuthenticationServices</code> + <code>StoreKit 2</code></td></tr>
+<tr><td>17</td><td><strong><code>AlarmManager</code> (<code>setAlarmClock</code>)</strong></td><td>Exact reliable rest-end and Focus-end alarms unaffected by Doze throttling.</td><td><code>AlarmKit</code></td></tr>
+<tr><td>18</td><td><strong><code>WindowSizeClass</code> + Jetpack <code>WindowManager</code></strong></td><td>Adaptive split-pane layouts for Android tablets and foldables (<code>Do</code> + <code>Plan</code> side by side when unfolded).</td><td>iPadOS <code>NavigationSplitView</code> / Stage Manager</td></tr>
+<tr><td>19</td><td><strong>Weather REST API + <code>ML Kit</code> Text Recognition v2</strong></td><td>Live <code>UV Index</code>, <code>Humidity</code>, and <code>AQI</code> for <code>Polymath Care</code> daily cues (plus offline INCI bottle ingredient parsing).</td><td><code>WeatherKit</code> + <code>Vision</code> Text Recognition</td></tr>
+</tbody></table></div>
+<hr/>
+<h2>6. Monorepo Folder Layout (Ready for Stage 1)</h2>
+<p><code>/Users/divyansh/Personal/polymath</code> remains completely empty until Stage 1 approval. Once approved, we scaffold this clean monorepo:</p>
+<pre><code>polymath/
+  apps/
+    apple/                    # Swift 6 + SwiftUI (iOS, iPadOS, macOS, watchOS)
+      Packages/               # PolymathCore, FeatureDo, FeaturePlan, FeatureFit, FeatureFitAI, FeatureZen
+      Extensions/             # Widgets, LiveActivities, ZenShield, FocusFilter, BackgroundAssets
+    android/                  # Kotlin 2 + Compose M3E (Phone, Tablet, Wear OS)
+      core/                   # common, data (Room+PowerSync), engine (UniFFI)
+      feature/                # do, plan, fit, fit-ai (Dynamic), zen
+      wear/                   # Wear OS standalone companion
+    web/                      # Next.js 15/React 19 PWA (@powersync/web + OPFS)
+  crates/
+    polymath-engine/          # Pure stateless Rust math core (&lt; 400 KB) + UniFFI + WASM
+  tokens/
+    polymath.tokens.json      # W3C DTCG single source of truth -&gt; Swift, Kotlin, CSS
+  domain/
+    test_vectors.json         # Parity tests run on Swift, Kotlin, Rust, and TypeScript
+  factory/
+    blender/                  # CC0 MPFB2 Golden Rig + 12 morph targets + render_exercise.py
+    qa/                       # Gemini Vision 4-frame contact sheet QA verifier
+    db/                       # polymath_ref.sqlite builder (free-exercise-db, IFCT 2017, USDA)
+  supabase/
+    migrations/               # PostgreSQL 16 schema + RLS policies
+    powersync/                # Declarative Sync Rules (Buckets 0, 1, 2)
+    functions/                # Calendar sync, Weather proxy, subscription entitlements
+  docs/                       # Plans 1 through 9</code></pre>
+<hr/>
+<h2>7. Quality, Testing &amp; CI Release Gates</h2>
+<ol>
+<li><strong>Cross-Platform Parity Suite:</strong> Every PR runs <code>domain/test_vectors.json</code> through Rust, Swift, Kotlin, and TypeScript. Zero drift allowed on Priority Score, streaks, Adaptive TDEE, or Digital Twin morph math.</li>
+<li><strong>Offline Chaos Tests:</strong> Automated PowerSync tests disconnect network mid-workout, log 20 sets across phone and Watch simultaneously, reconnect, and verify zero lost rows.</li>
+<li><strong>Hard Binary &amp; Performance Gates:</strong></li>
+</ol>
+<ul>
+<li>Base install <code>&lt; 35 MB</code> (<code>iOS .ipa</code> / <code>Android .aab</code>).</li>
+<li>Cold launch to interactive <code>Do</code> <code>&lt; 250 ms</code> (mid-range) / <code>&lt; 400 ms</code> (budget Android).</li>
+<li>Tap-to-check <code>&lt; 16 ms</code> (<code>1</code> frame).</li>
+<li>Idle RAM <code>&lt; 90 MB</code>; peak gym RAM (with Voice + Posture AI) <code>&lt; 280 MB</code>.</li>
+<li>Dropped frames <code>&lt; 1%</code> across 60/120 Hz scroll and pillar transitions.</li>
+</ul>
+<ol>
+<li><strong>Store Compliance Check:</strong> Static CI check blocks Android <code>AccessibilityService</code> imports and legacy Apple <code>ODR</code> APIs automatically.</li>
+</ol></section><section id="master-map" class="doc-card"><div class="doc-kicker">9. Master Feature &amp; UX Map</div><h1>Polymath Plan 9: Master Feature Inventory, Visual Grammar &amp; Interaction Map</h1>
+<p>This document is the single complete blueprint for Polymath v2 before Stage 1 code starts inside <code>/Users/divyansh/Personal/polymath</code>.</p>
+<p>It lists:</p>
+<ol>
+<li>Every feature discussed across <code>Do</code>, <code>Plan</code>, <code>Fit</code> (<code>Body</code>, <code>Workout</code>, <code>Fuel</code>, <code>Care</code>, <code>Check-in</code>), <code>Zen</code>, and all 6 devices.</li>
+<li>Intuitive <strong>at-a-glance visual elements</strong> and newly discovered zero-bloat UX innovations.</li>
+<li>The exact screen-by-screen, sheet-by-sheet, and cross-device interaction map.</li>
+</ol>
+<p>Zero em dashes, zero en dashes. All user-facing copy follows strict plain English and zero-slop rules.</p>
+<hr/>
+<h2>1. Complete Master Feature Inventory</h2>
+<h3>A. <code>Polymath Do</code> (Pure Paper Daily Anchor)</h3>
+<ul>
+<li><strong>Living Momentum Canopy:</strong> 4 real-time daylight states (<code>Clear Dawn</code>, <code>Building Rhythm</code>, <code>Peak Flow</code>, <code>Evening Stillness</code>) paired with <strong>Today's Momentum Ring</strong> reflecting live completion of Habits + Focus anchors.</li>
+<li><strong>Habits with 7-Day Rhythm Beads:</strong> Daily and weekly-cadence habits (<code>Morning 5K run</code>, <code>Strength training</code>, <code>Piano practice</code>) with <strong>7 compact rhythm beads</strong> right beside each streak (<code>14d</code>, <code>3/wk</code>, <code>9d</code>) plus a gentle warm Amber <strong>Never Miss Twice</strong> halo on today's bead when a streak needs care.</li>
+<li><strong>Focus 3 Curtain:</strong> Maximum 3 active high-impact tasks on pure white paper. Quietly folds lower-priority errands below, showing a calm warm Amber <code>"1 drifting"</code> cue whenever a stale task sits untouched.</li>
+<li><strong>5 Priority Lenses (Hidden Until Tapped):</strong> <code>Smart</code> (<code>0 to 100</code> score), <code>Eisenhower</code>, <code>ICE</code>, <code>Frog</code>, and <code>Quick</code> under a minimal <code>Sort</code> link so the calm surface never looks like a spreadsheet.</li>
+<li><strong><code>What now?</code> Decision Sheet:</strong> Smooth tactile duration ruler (<code>10 to 90 min</code>) + energy mode (<code>Hardest first</code>, <code>Quick win</code>, <code>Goal impact</code>, <code>Low energy</code>) + <strong>live finish window</strong> (<code>Fits 9:41 to 10:11</code>) + optional <code>Zen</code> block switch.</li>
+<li><strong>Two-Way Calendar &amp; Health Auto-Check:</strong> Reads Apple Health / Health Connect workouts and writes finished anchors automatically.</li>
+</ul>
+<h3>B. <code>Polymath Plan</code> (<code>Today</code>, <code>This Week</code>, <code>Horizons</code>)</h3>
+<ul>
+<li><strong><code>Today</code> (Energy-Matched Timeboxing):</strong> Interactive warm-Amber Daylight Energy Arc (<code>8 AM</code> to <code>8 PM</code>) with a gently breathing golden peak bead, suite-connected vertical hairlines (<code>Cobalt</code> Do, <code>Amber</code> Plan, <code>Coral</code> Fit, <code>Sage</code> Zen), and inviting open-slot gaps where 1 tap reserves Apple / Google Calendar.</li>
+<li><strong><code>This Week</code> (Horizon Rhythm Ribbon):</strong> Replaces flat vertical bar charts with a sculptural 7-day weighted load ribbon (<code>Mon</code> to <code>Sun</code>) with daily pace beads, tapping any day shows its anchors, and heavy days offer 1-tap <code>Move to Fri</code> rebalancing.</li>
+<li><strong><code>Horizons</code> (Long-Term Goals):</strong> Capped at 3 active goals (<code>Ship indie game vertical slice</code>, <code>Staff AI engineer promotion</code>). Interactive <strong>4-Milestone Stepping-Stone track</strong>, calm pace whisper (<code>On pace</code> / <code>Needs a slot</code>), 1-tap <code>Slot 11:00</code> action, linked habit note, and a whisper-quiet <code>Shape next week</code> sparkle link (zero visible credit counts).</li>
+</ul>
+<h3>C. <code>Polymath Fit</code> (Unified <code>#0B0D12</code> Obsidian Studio)</h3>
+<p>All 5 <code>Fit</code> experiences share one seamless <code>#0B0D12</code> Obsidian Studio canvas, <code>#141821</code> elevated surfaces, <code>#F4F6FA</code> ink, and dark floating bottom capsule so switching inside <code>Fit</code> never feels like changing apps. Clean 2-row header (<code>Body</code>, <code>Fuel</code>, <code>Care</code>, <code>Check-in</code>) prevents clipping on <code>393px</code> screens.</p>
+<ul>
+<li><strong><code>Your Body</code> (Digital Twin + 4-State Readiness + Time-Scrub Horizon Dial):</strong></li>
+<li>Realistic non-ripped starting body (private 2-photo on-device match OR interactive Game-Character-Creator <strong>Body Sculpt Drawer</strong> with live <code>Body fat</code>, <code>Shoulders</code>, and <code>Muscle</code> sliders).</li>
+<li><strong>4-state muscle map directly on the body:</strong> <code>Coral pulse</code> = Today's target, <code>Emerald</code> = Fresh &amp; recovered, <code>Muted slate</code> = Resting, <code>Warm Amber</code> = Due / getting missed this week.</li>
+<li>Compact glance bar (<code>Chest &amp; Shoulders today</code> + <code>Progress</code> + <code>Sculpt</code>).</li>
+<li><strong>Interactive Muscle-Wise Progress Sheet (<code>This Week</code> / <code>4 Weeks</code>):</strong> Precision micro-arcs, 4-week strength sparklines, plain-English trend per muscle (<code>+6% strength</code>, <code>Resting</code>, <code>Fresh</code>, <code>Missed 6d, due this week</code>), and 1-tap <code>+ Add to today</code>.</li>
+<li><strong>Tactile Time-Scrub Horizon Dial (<code>Day 1 -&gt; Today -&gt; +3 mo -&gt; +6 mo -&gt; Goal</code>):</strong> Scrubs smoothly backward to baseline or forward to projected physique with future rim-light aura and live weight/date whisper.</li>
+<li><strong>Constructive <code>+N days</code> Missed-Day Drift:</strong> Toggling <code>"Miss 1 day?"</code> visibly shifts Goal date out <code>+2 days</code> (<code>Jul 18</code> to <code>Jul 20, 2027</code>) in warm Amber; <code>"Recover today (-2d)"</code> pulls it right back.</li>
+<li><strong>Smart Location Equipment Swap (<code>Gym</code>, <code>Home</code>, <code>Travel</code>):</strong> Swaps the entire exercise list, equipment tags, and target loads cleanly on the fly.</li>
+<li><strong><code>Active Workout</code> &amp; <code>Exercise Detail</code>:</strong></li>
+<li>Always returns to <code>Your Body</code> (<code>&lt; Your Body</code>), never across pillars to <code>Do</code>.</li>
+<li>Swipe left/right across the studio athlete figure to switch moves; drag to inspect Side form angle; 2 quiet top-right icons (Voice Buddy &amp; Posture Check).</li>
+<li><strong>Live Posture Coach Overlay:</strong> Translucent joint alignment guide over the figure (<code>Elbows 45 deg, balanced depth</code>) powered offline by <code>Vision 3D</code> / <code>MediaPipe</code>.</li>
+<li><strong>Offline Voice Buddy:</strong> <code>Kokoro-82M int8</code> + <code>Sherpa-ONNX</code> with music ducking.</li>
+<li><strong>Reality-Based Strength Tracking (<code>Epley e1RM</code> + RIR Double Progression):</strong> Shows expected weight/reps vs actual, inline <code>- / +</code> rep steppers, and live recalibration (beating target queues next week up to <code>28 kg x 8</code>; falling short auto-adjusts Set 4 down to <code>24 kg x 8</code> to keep form sharp).</li>
+<li><strong>Exercise Detail Sheet:</strong> Target muscles, concise form cues, warm-up ramp, 4-week <code>e1RM</code> trajectory (<code>30 -&gt; 31.5 -&gt; 33 kg</code>), and 1-tap <code>Swap move</code>.</li>
+<li><strong><code>Fuel</code> (Sculpted Equilibrium Arc + Live Meal Logging):</strong></li>
+<li><strong>Sculpted Equilibrium Arc Hero:</strong> <code>220deg</code> dark precision gauge with subtle ticks, breathing emerald tip, centered kcal left (<code>560</code>), and live balance (<code>420 deficit</code>).</li>
+<li><strong>3 Frosted Liquid-Glass Macro Vessels (<code>Protein</code>, <code>Carbs</code>, <code>Fat</code>):</strong> Rising fluid gradients with meniscus highlight, bold logged grams, and quiet remaining grams.</li>
+<li><strong>5 Living Micronutrient Orbs (<code>Fiber</code>, <code>Iron</code>, <code>B12</code>, <code>Zinc</code>, <code>Omega-3</code>):</strong> Circular mineral rings; healthy stay calm emerald; low gently pulse warm Amber to invite tap naturally (zero tutorial text), unfolding a 1-tap contextual dinner fix.</li>
+<li><strong>Complete Interactive Meal Logger Sheet:</strong> <code>Breakfast / Lunch / Dinner / Snack</code> slots, natural-language meal parser (<code>"2 roti, palak dal, curd"</code>), <code>Search / Plate / Barcode</code> camera previews, and local Indian (<code>IFCT 2017</code>) + global (<code>USDA</code>) catalog. Every log or removal recalculates calories, Equilibrium Arc, macro vessels, and micronutrient orbs live.</li>
+<li><strong><code>Care</code> (Optional Science-Backed Skincare &amp; Hair Care):</strong></li>
+<li>Hideable toggle in Settings; bottom bar stays strictly 3 tabs (<code>Do</code>, <code>Plan</code>, <code>Fit</code>).</li>
+<li>Dark <code>#0B0D12</code> studio with soft breathing <code>AM</code> warm amber / <code>PM</code> sage-teal wash + clean <code>AM / PM</code> switch.</li>
+<li>Minimalist 3 to 4 step routines, automated <strong>4-Night Skin Cycling</strong> (Exfoliate -&gt; Retinoid -&gt; 2x Barrier Recovery), deterministic <strong>Active Ingredient Conflict Guard</strong> in Rust, live <strong>WeatherKit / Weather REST API</strong> cues (<code>UV</code>, <code>Humidity</code>, <code>AQI</code>).</li>
+<li>Weekly <strong>Hair &amp; Scalp Cycle</strong> (<code>Wash day / Rest day</code> toggle + <code>2x/wk</code> active scalp wash with live <strong>3-minute leave-on water-ripple countdown timer</strong>).</li>
+<li><strong>Interactive Bottle Shelf &amp; INCI Scanner Sheet:</strong> Tracks active classes, <code>PAO</code> (<code>6M / 12M</code>) open-jar expiry, offline label scan preview, and live conflict check (<code>"Test BHA tonight"</code> warning). Strictly a personal tracker, never medical diagnosis.</li>
+<li>Cross-pillar ties: sweaty <code>Fit</code> workouts trigger post-workout rinse; <code>Fuel</code> nutrient gaps link quietly to skin barrier and hair support.</li>
+<li><strong><code>Check-in</code> (14-Day Trend Weight Curve + Interactive Ghost Compare):</strong></li>
+<li><strong>14-Day Smoothed Trend Weight Curve:</strong> Noisy daily dots + glowing emerald EMA curve + inline <code>-0.1 / +0.1 kg</code> weight logger recalculating curve and weekly delta live.</li>
+<li><strong>Interactive Ghost Overlay Vault (<code>Body</code>, <code>Skin</code>, <code>Hairline</code>):</strong> Working <strong>Before/After drag-compare slider</strong> (<code>Day 1</code> vs <code>Today</code>), biometric-locked <code>Private vault</code> badge, <code>14d streak</code> ribbon, and full <strong>Ghost Overlay Camera Modal</strong> with translucent silhouette frame and live shutter check-in.</li>
+</ul>
+<h3>D. <code>Zen</code> (Focus Shield &amp; Organic Calm)</h3>
+<ul>
+<li>Living sage-teal top aura on the <code>Zen</code> setup sheet + pulsing pebble dot.</li>
+<li><strong>Contextual Living Cards:</strong> <code>Mindful pause</code> (concentric sage breath ripple, live app/alert summary) and <code>Deep lock</code> (matte obsidian seal with live calculated end time, <code>"Sealed until 10:06"</code> updating with <code>25 / 45 / 60 min</code>).</li>
+<li>Native app shielding (<code>FamilyControls</code> on Apple, Play-compliant <code>UsageStatsManager</code> on Android with zero <code>AccessibilityService</code>), curated VIP-safe alert digest, and non-sci-fi matte mineral pebble breathing (<code>Cyclic Sighing</code>, <code>Box</code>, <code>Sleep</code>, <code>NSDR</code>).</li>
+</ul>
+<hr/>
+<h2>2. Intuitive At-a-Glance Visual Grammar &amp; Newly Discovered UX Innovations</h2>
+<div class="tbl-wrap"><table><thead><tr><th>Visual Element / Innovation</th><th>Where It Lives</th><th>What It Answers in 1 Second</th></tr></thead><tbody>
+<tr><td><strong>Today Momentum Ring</strong></td><td><code>Do</code> canopy header</td><td>How today is going overall (Habits + Focus progress).</td></tr>
+<tr><td><strong>7-Day Habit Rhythm Beads</strong></td><td><code>Do</code> habit rows</td><td>Real streak consistency + Never-Miss-Twice amber halo.</td></tr>
+<tr><td><strong>Drifting Task Whisper</strong></td><td><code>Do</code> folded curtain</td><td>Which pending errand is slipping untouched (<code>staleDays</code>).</td></tr>
+<tr><td><strong>4-State Muscle Map + Progress Sheet</strong></td><td><code>Fit -&gt; Body</code></td><td>Which muscles are for today, fresh, resting, or getting missed over days/weeks.</td></tr>
+<tr><td><strong>Time-Scrub Horizon Dial + <code>+N days</code></strong></td><td><code>Fit -&gt; Body</code></td><td>Baseline vs Today vs future physique + exact cost of skipping a lift.</td></tr>
+<tr><td><strong>Live Expected-vs-Actual Recalibration</strong></td><td><code>Fit -&gt; Workout</code></td><td>Real <code>e1RM</code> performance dynamically adjusting next set / next week.</td></tr>
+<tr><td><strong>Sculpted Equilibrium Arc + Glass Vessels</strong></td><td><code>Fit -&gt; Fuel</code></td><td>Exact kcal deficit/surplus and macro fill with physical light and fluid.</td></tr>
+<tr><td><strong>Breathing Micronutrient Orbs</strong></td><td><code>Fit -&gt; Fuel</code></td><td>Low nutrients glow warm amber naturally without tutorial copy.</td></tr>
+<tr><td><strong>14-Day EMA Curve + Ghost Compare Slider</strong></td><td><code>Fit -&gt; Check-in</code></td><td>True weight direction (ignoring water swings) + visual change over time.</td></tr>
+<tr><td><strong>7-Day Horizon Rhythm Ribbon</strong></td><td><code>Plan -&gt; Week</code></td><td>Heavy vs balanced days at a glance with 1-tap rebalance.</td></tr>
+<tr><td><strong>Pillar-Contextual <code>+</code> Button</strong></td><td>Bottom bar everywhere</td><td>Opens Meal Logger on <code>Fuel</code>, Camera on <code>Check-in</code>, Bottle Shelf on <code>Care</code>, Sculpt on <code>Body</code>, Quick Capture on <code>Do</code> and <code>Plan</code>.</td></tr>
+</tbody></table></div>
+<hr/>
+<h2>3. Complete Screen &amp; Cross-Device Interaction Matrix</h2>
+<div class="tbl-wrap"><table><thead><tr><th>Surface</th><th>Key Interactive Controls</th><th>iPhone</th><th>Android (M3E)</th><th>iPad</th><th>Mac</th><th>Web (PWA)</th><th>Watch / Wear OS</th></tr></thead><tbody>
+<tr><td><strong><code>Do</code></strong></td><td>Momentum ring, 7-day beads, Focus 3, Sort lenses, <code>What now?</code>, Zen</td><td>Full sheet + Dynamic Island</td><td>Predictive Back + Live Update</td><td>Split view + <code>PencilKit</code> OCR</td><td>Main window + <code>MenuBarExtra</code></td><td>Responsive list + <code>Cmd+K</code></td><td>Habit quick-check widget/tile</td></tr>
+<tr><td><strong><code>Plan</code></strong></td><td><code>Today</code> arc + open slots, <code>Week</code> rhythm ribbon, <code>Horizons</code> 4-stone track</td><td>Underlined zoom tabs</td><td>Shared bounds transition</td><td>Side-by-side Day + Week</td><td>2-column calendar grid</td><td>Desk planner</td><td>Next anchor complication</td></tr>
+<tr><td><strong><code>Fit Body</code></strong></td><td>4-state map, Sculpt sliders, <code>Progress</code> sheet, Time-Scrub + <code>+N days</code>, Loc swap</td><td><code>#0B0D12</code> Obsidian + Haptics</td><td><code>#0B0D12</code> + Expressive springs</td><td>Split Twin + Week volume</td><td>Twin + History panel</td><td>Read + plan workouts</td><td>Today's target muscle tile</td></tr>
+<tr><td><strong><code>Fit Workout</code></strong></td><td>Swipe figure, Posture overlay, Voice Buddy, live <code>e1RM</code>, Exercise Detail</td><td><code>&lt; Your Body</code> + Live Activity</td><td><code>&lt; Your Body</code> + Ongoing bar</td><td>Wide stage + set log</td><td>Review &amp; program edits</td><td>Log review &amp; PR charts</td><td>Standalone wrist logger (<code>Crown</code> / vibrate)</td></tr>
+<tr><td><strong><code>Fit Fuel</code></strong></td><td>Equilibrium Arc, Glass Vessels, Nutrient Orbs, Live Meal Logger</td><td>Instant voice/plate/search</td><td>Instant voice/plate/search</td><td>Wide meal log + vessels</td><td>Recipe &amp; grocery desk</td><td>Fast keyboard meal log</td><td>Water &amp; quick kcal glance</td></tr>
+<tr><td><strong><code>Fit Care</code></strong></td><td><code>AM / PM</code> aura, 4-Night cycle, Conflict guard, <code>3m</code> timer, Bottle Shelf</td><td><code>WeatherKit</code> + <code>Vision</code> INCI</td><td>Weather API + <code>ML Kit</code> INCI</td><td>Wide routine &amp; shelf</td><td>Product shelf audit</td><td>Shelf &amp; routine sync</td><td>Gentle <code>3m</code> rinse tap</td></tr>
+<tr><td><strong><code>Fit Check-in</code></strong></td><td>14-day EMA curve, inline weight stepper, Ghost Compare, Camera Vault</td><td>Face ID Vault</td><td><code>BiometricPrompt</code> Vault</td><td>Side-by-side compare</td><td>Trend review only</td><td>Trend review only</td><td>Quick morning weigh-in</td></tr>
+<tr><td><strong><code>Zen</code></strong></td><td>Living <code>Mindful pause</code> / <code>Deep lock</code>, pebble breath, VIP-safe digest</td><td><code>FamilyControls</code> + <code>AlarmKit</code></td><td><code>UsageStats</code> + <code>ProgressStyle</code></td><td>Split Focus + paper</td><td>Focus timer &amp; quiet mode</td><td>Clean workspace (<code>app.polymath.so/today</code>)</td><td>Breathing pulse + haptic tap</td></tr>
+</tbody></table></div></section></main></body></html>

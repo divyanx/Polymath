@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iPad Split View &amp; Pencil Canvas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", "Inter", sans-serif; background: #F5F6FA; color: #0D1117; width: 1024px; height: 884px; overflow: hidden; display: flex; flex-direction: column; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .silk { background: #FFFFFF; box-shadow: 0 1px 2px rgba(15,23,42,0.03), 0 8px 24px -12px rgba(15,23,42,0.085); }
+  </style>
+</head>
+<body>
+  <div class="flex items-center justify-between px-6 py-3 text-[13px] shrink-0" style="background:#EEF1F6;">
+    <span class="font-semibold">Polymath on iPad</span>
+    <span style="color:#526071;">Clean paper canvas</span>
+  </div>
+  <div class="flex-1 flex min-h-0">
+    <div class="w-[340px] flex flex-col shrink-0">
+      <div class="relative h-[150px] overflow-hidden">
+        <img src="../../images/alpine_dawn_canopy.jpg" alt="Alpine dawn" class="absolute inset-0 w-full h-full object-cover" />
+        <div class="absolute inset-0" style="background:linear-gradient(180deg, rgba(245,246,250,0) 40%, #F5F6FA 100%);"></div>
+      </div>
+      <div class="flex-1 px-5 pb-6 space-y-5">
+        <div class="space-y-2">
+          <div class="text-[11px] font-semibold uppercase tracking-[0.06em]" style="color:#64748B;">Habits</div>
+          <div class="silk rounded-[16px] px-3.5 py-2.5 flex justify-between text-[13.5px] font-medium"><span class="line-through opacity-50">Morning 5K run</span><span class="tabular text-[#64748B]">14d</span></div>
+          <div class="silk rounded-[16px] px-3.5 py-2.5 flex justify-between text-[13.5px] font-medium"><span>Strength training</span><span class="tabular font-semibold" style="color:#B45309;">3/wk</span></div>
+          <div class="silk rounded-[16px] px-3.5 py-2.5 flex justify-between text-[13.5px] font-medium"><span>Piano practice</span><span class="tabular text-[#64748B]">9d</span></div>
+        </div>
+        <div class="space-y-2">
+          <div class="text-[11px] font-semibold uppercase tracking-[0.06em]" style="color:#64748B;">Focus</div>
+          <div class="silk rounded-[16px] px-3.5 py-2.5 text-[13.5px] font-medium">Refactor auth unit tests</div>
+          <div class="silk rounded-[16px] px-3.5 py-2.5 text-[13.5px] font-medium">Sketch enemy pathfinding state</div>
+          <div class="silk rounded-[16px] px-3.5 py-2.5 text-[13.5px] font-medium">Review onboarding copy</div>
+        </div>
+      </div>
+    </div>
+    <div class="flex-1 p-7 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <div><h1 class="text-[20px] font-semibold tracking-tight">Clean Paper Canvas</h1><p class="text-[13px]" style="color:#526071;">Write with Apple Pencil to snap notes into tasks</p></div>
+        <div class="flex gap-2">
+          <span class="px-4 py-2 rounded-full text-[13px] font-medium silk">Clear</span>
+          <span class="px-4 py-2 rounded-full text-[13px] font-semibold text-white" style="background:#2563EB;">Convert</span>
+        </div>
+      </div>
+      <div class="flex-1 silk rounded-[28px] p-12 flex flex-col justify-center gap-6" style="background-image:radial-gradient(rgba(37,99,235,0.11) 1px, transparent 1px); background-size:22px 22px;">
+        <div style="font-family:Georgia, serif; font-style:italic; font-size:44px; color:#2563EB;">Buy guitar strings before 6pm</div>
+        <div style="font-family:Georgia, serif; font-style:italic; font-size:32px; color:#64748B;">Stretch hips after run</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" /><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Polymath v2 Review Hub</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif; background: #FFFFFF; color: #0D1117; overflow: hidden; }
+  header { height: 52px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #E2E8F0; background: #FFFFFF; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; white-space: nowrap; }
+  .mark { width: 24px; height: 24px; border-radius: 7px; background: linear-gradient(145deg,#3B82F6,#1D4ED8); display: flex; align-items: center; justify-content: center; }
+  nav { display: flex; gap: 6px; overflow-x: auto; }
+  button { border: 1px solid transparent; background: transparent; color: #475569; font-size: 13px; font-weight: 600; padding: 7px 13px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+  button.active { background: #0D1117; color: #FFFFFF; }
+  button:hover:not(.active) { background: #F1F5F9; color: #0D1117; }
+  a.stitch { font-size: 12px; font-weight: 600; color: #2563EB; text-decoration: none; white-space: nowrap; padding: 6px 10px; border: 1px solid #BFDBFE; border-radius: 8px; background: #EFF6FF; }
+  iframe { width: 100%; height: calc(100vh - 52px); border: 0; display: block; background: #FFFFFF; }
+</style></head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="mark"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M16.5 7.5 A6.8 6.8 0 1 0 18.4 13.5" stroke="#FFF" stroke-width="2.6" stroke-linecap="round"/><circle cx="17.8" cy="7" r="2.3" fill="#FFF"/></svg></div>
+      <span>Polymath v2</span>
+    </div>
+    <nav>
+      <button data-src="gallery.html" class="active">Visual Kit (10 Renders)</button>
+      <button data-src="prototype.html">Interactive Prototype</button>
+      <button data-src="plans.html">All 9 Plans</button>
+    </nav>
+    <a class="stitch" href="https://stitch.google.com/projects/2197121570399994121" target="_blank" rel="noopener">Open in Stitch &nearr;</a>
+  </header>
+  <iframe id="frame" src="gallery.html?v=21" title="Polymath Review Frame"></iframe>
+  <script>
+    const frame = document.getElementById("frame");
+    let activeBase = "gallery.html";
+    let lastVer = null;
+
+    function loadActive(ver) {
+      const sep = activeBase.includes("?") ? "&" : "?";
+      frame.src = activeBase + sep + "v=" + ver;
+    }
+
+    document.querySelectorAll("nav button").forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll("nav button").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        activeBase = b.dataset.src;
+        loadActive(lastVer || Date.now());
+      };
+    });
+
+    async function pollVersion() {
+      try {
+        const res = await fetch("/__version?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return;
+        const ver = (await res.text()).trim();
+        if (!ver) return;
+        if (lastVer === null) {
+          lastVer = ver;
+        } else if (ver !== lastVer) {
+          lastVer = ver;
+          loadActive(ver);
+        }
+      } catch (e) {}
+    }
+
+    pollVersion();
+    setInterval(pollVersion, 1500);
+  </script>
+</body></html>

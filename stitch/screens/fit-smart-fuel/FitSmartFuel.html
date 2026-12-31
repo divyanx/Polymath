@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fit Smart Fuel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", "Inter", sans-serif; background: #090B10; color: #F4F6FA; width: 393px; height: 884px; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .title { font-weight: 600; letter-spacing: -0.03em; }
+    .glass { background: linear-gradient(180deg, rgba(255,255,255,0.072) 0%, rgba(255,255,255,0.030) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.095); backdrop-filter: blur(18px); }
+    .seg { background: rgba(255,255,255,0.058); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); border-radius: 9999px; padding: 3px; }
+    .nav-dark { background: rgba(255,255,255,0.06); box-shadow: inset 0 1px 0 rgba(255,255,255,0.09), 0 12px 28px -12px rgba(0,0,0,0.65); backdrop-filter: blur(22px); }
+  </style>
+</head>
+<body>
+  <div class="absolute inset-x-0 top-0 h-[220px] pointer-events-none" style="background:radial-gradient(ellipse 92% 62% at 50% -6%, rgba(16,185,129,0.18) 0%, rgba(9,11,16,0) 76%);"></div>
+  <div class="relative z-10 flex items-center justify-between px-6 pt-3.5 text-[14px] font-semibold">
+    <span class="tabular">9:41</span>
+    <span class="w-[110px] h-[30px] rounded-full bg-black"></span>
+    <span class="inline-flex items-center gap-[5px]" style="color:#F4F6FA;"><svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="2.6" height="4" rx="0.7"/><rect x="4.2" y="5" width="2.6" height="6" rx="0.7"/><rect x="8.4" y="2.5" width="2.6" height="8.5" rx="0.7"/><rect x="12.6" y="0" width="2.6" height="11" rx="0.7"/></svg><svg width="14" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.8 9.8 0 0 1 13 0"/><path d="M4.2 7a6 6 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg><svg width="23" height="11" viewBox="0 0 25 12" fill="none"><rect x="0.8" y="1" width="20.4" height="10" rx="2.8" stroke="currentColor" stroke-opacity="0.42" stroke-width="1.2"/><rect x="2.6" y="2.8" width="16.8" height="6.4" rx="1.5" fill="currentColor"/><rect x="22.4" y="4" width="1.8" height="4" rx="0.8" fill="currentColor" fill-opacity="0.48"/></svg></span>
+  </div>
+  <div class="relative z-10 px-5 pt-4 pb-2 space-y-3 shrink-0">
+    <div class="flex items-center justify-between">
+      <h1 class="title text-[32px] leading-none">Fuel</h1>
+      <span class="text-[12px] font-medium tabular" style="color:#8E99AD;">1,290 / 1,850</span>
+    </div>
+    <div class="seg grid grid-cols-4 gap-0.5 text-[12px]">
+      <div class="py-1.5 rounded-full text-center font-medium" style="color:#8B95A7;">Body</div>
+      <div class="py-1.5 rounded-full text-center font-semibold flex items-center justify-center gap-1.5" style="background:linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.07) 100%); box-shadow:inset 0 1px 0 rgba(255,255,255,0.16); color:#F4F6FA;"><span class="w-1 h-1 rounded-full bg-[#FF5A36]"></span>Fuel</div>
+      <div class="py-1.5 rounded-full text-center font-medium" style="color:#8B95A7;">Care</div>
+      <div class="py-1.5 rounded-full text-center font-medium" style="color:#8B95A7;">Check-in</div>
+    </div>
+  </div>
+  <div class="relative z-10 flex-1 px-5 space-y-4 overflow-hidden">
+    <div class="relative flex flex-col items-center justify-center">
+      <svg viewBox="0 0 240 150" class="w-[232px] h-[146px] block">
+        <defs><linearGradient id="eqG" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#0D9488"/><stop offset="100%" stop-color="#10B981"/></linearGradient></defs>
+        <path d="M43 130 A82 82 0 1 1 197 130" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10" stroke-linecap="round"/>
+        <path d="M43 130 A82 82 0 0 1 168 38" fill="none" stroke="url(#eqG)" stroke-width="10" stroke-linecap="round"/>
+        <circle cx="168" cy="38" r="10" fill="rgba(16,185,129,0.28)"/>
+        <circle cx="168" cy="38" r="4.6" fill="#F4F6FA" stroke="#10B981" stroke-width="2.5"/>
+      </svg>
+      <div class="absolute inset-0 flex flex-col items-center justify-center pt-5">
+        <div class="title text-[40px] leading-none tabular">560</div>
+        <div class="text-[12px] mt-1" style="color:#8E99AD;">kcal left</div>
+        <div class="text-[12px] font-medium mt-1" style="color:#34D399;">On pace, 420 deficit</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-2.5">
+      <div class="glass relative overflow-hidden rounded-[22px] p-3.5 h-[96px] flex flex-col justify-between">
+        <div class="absolute inset-0 pointer-events-none" style="background:radial-gradient(ellipse 100% 85% at 50% 108%, rgba(16,185,129,0.22) 0%, transparent 72%);"></div>
+        <div class="relative z-10 text-[11.5px] font-medium" style="color:#CBD5E1;">Protein</div>
+        <div class="relative z-10 space-y-1.5">
+          <div class="text-[20px] font-semibold leading-none tabular">113g</div>
+          <div class="h-[4px] rounded-full overflow-hidden" style="background:rgba(255,255,255,0.09);"><div class="h-full rounded-full" style="width:71%; background:#10B981; box-shadow:0 0 8px rgba(16,185,129,0.55);"></div></div>
+          <div class="text-[10.5px] tabular" style="color:rgba(244,246,250,0.62);">47g left</div>
+        </div>
+      </div>
+      <div class="glass relative overflow-hidden rounded-[22px] p-3.5 h-[96px] flex flex-col justify-between">
+        <div class="absolute inset-0 pointer-events-none" style="background:radial-gradient(ellipse 100% 85% at 50% 108%, rgba(56,189,248,0.22) 0%, transparent 72%);"></div>
+        <div class="relative z-10 text-[11.5px] font-medium" style="color:#CBD5E1;">Carbs</div>
+        <div class="relative z-10 space-y-1.5">
+          <div class="text-[20px] font-semibold leading-none tabular">112g</div>
+          <div class="h-[4px] rounded-full overflow-hidden" style="background:rgba(255,255,255,0.09);"><div class="h-full rounded-full" style="width:56%; background:#38BDF8; box-shadow:0 0 8px rgba(56,189,248,0.55);"></div></div>
+          <div class="text-[10.5px] tabular" style="color:rgba(244,246,250,0.62);">88g left</div>
+        </div>
+      </div>
+      <div class="glass relative overflow-hidden rounded-[22px] p-3.5 h-[96px] flex flex-col justify-between">
+        <div class="absolute inset-0 pointer-events-none" style="background:radial-gradient(ellipse 100% 85% at 50% 108%, rgba(245,158,11,0.22) 0%, transparent 72%);"></div>
+        <div class="relative z-10 text-[11.5px] font-medium" style="color:#CBD5E1;">Fat</div>
+        <div class="relative z-10 space-y-1.5">
+          <div class="text-[20px] font-semibold leading-none tabular">40g</div>
+          <div class="h-[4px] rounded-full overflow-hidden" style="background:rgba(255,255,255,0.09);"><div class="h-full rounded-full" style="width:62%; background:#F59E0B; box-shadow:0 0 8px rgba(245,158,11,0.55);"></div></div>
+          <div class="text-[10.5px] tabular" style="color:rgba(244,246,250,0.62);">25g left</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="space-y-2">
+      <div class="flex items-center justify-between px-0.5">
+        <span class="text-[11px] font-semibold uppercase tracking-[0.06em]" style="color:#8E99AD;">Micronutrients</span>
+        <span class="text-[11.5px] font-medium" style="color:#FBBF24;">3 low</span>
+      </div>
+      <div class="grid grid-cols-5 gap-1.5">
+        <div class="flex flex-col items-center gap-1"><div class="relative w-[46px] h-[46px] rounded-full flex items-center justify-center" style="background:radial-gradient(circle, rgba(245,158,11,0.14) 0%, transparent 72%);"><svg width="46" height="46" viewBox="0 0 48 48" class="-rotate-90"><circle cx="24" cy="24" r="19" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="3"/><circle cx="24" cy="24" r="19" fill="none" stroke="#F59E0B" stroke-width="3" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="54.9"/></svg><span class="absolute text-[10.5px] font-semibold tabular" style="color:#FDE68A;">54%</span></div><span class="text-[10.5px] font-semibold" style="color:#F4F6FA;">Fiber</span></div>
+        <div class="flex flex-col items-center gap-1"><div class="relative w-[46px] h-[46px] rounded-full flex items-center justify-center"><svg width="46" height="46" viewBox="0 0 48 48" class="-rotate-90"><circle cx="24" cy="24" r="19" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="3"/><circle cx="24" cy="24" r="19" fill="none" stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="35.8"/></svg><span class="absolute text-[10.5px] font-semibold tabular" style="color:#D1FAE5;">70%</span></div><span class="text-[10.5px]" style="color:#8E99AD;">Iron</span></div>
+        <div class="flex flex-col items-center gap-1"><div class="relative w-[46px] h-[46px] rounded-full flex items-center justify-center" style="background:radial-gradient(circle, rgba(245,158,11,0.14) 0%, transparent 72%);"><svg width="46" height="46" viewBox="0 0 48 48" class="-rotate-90"><circle cx="24" cy="24" r="19" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="3"/><circle cx="24" cy="24" r="19" fill="none" stroke="#F59E0B" stroke-width="3" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="54.9"/></svg><span class="absolute text-[10.5px] font-semibold tabular" style="color:#FDE68A;">54%</span></div><span class="text-[10.5px] font-semibold" style="color:#F4F6FA;">B12</span></div>
+        <div class="flex flex-col items-center gap-1"><div class="relative w-[46px] h-[46px] rounded-full flex items-center justify-center"><svg width="46" height="46" viewBox="0 0 48 48" class="-rotate-90"><circle cx="24" cy="24" r="19" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="3"/><circle cx="24" cy="24" r="19" fill="none" stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="32.2"/></svg><span class="absolute text-[10.5px] font-semibold tabular" style="color:#D1FAE5;">73%</span></div><span class="text-[10.5px]" style="color:#8E99AD;">Zinc</span></div>
+        <div class="flex flex-col items-center gap-1"><div class="relative w-[46px] h-[46px] rounded-full flex items-center justify-center" style="background:radial-gradient(circle, rgba(245,158,11,0.14) 0%, transparent 72%);"><svg width="46" height="46" viewBox="0 0 48 48" class="-rotate-90"><circle cx="24" cy="24" r="19" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="3"/><circle cx="24" cy="24" r="19" fill="none" stroke="#F59E0B" stroke-width="3" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="91.9"/></svg><span class="absolute text-[10.5px] font-semibold tabular" style="color:#FDE68A;">23%</span></div><span class="text-[10.5px] font-semibold" style="color:#F4F6FA;">Omega-3</span></div>
+      </div>
+    </div>
+
+    <div class="rounded-[20px] p-3.5 flex items-center justify-between gap-3" style="background:linear-gradient(145deg, rgba(245,158,11,0.15) 0%, rgba(245,158,11,0.05) 100%); box-shadow:inset 0 1px 0 rgba(251,191,36,0.22);">
+      <div>
+        <div class="text-[11px] font-semibold" style="color:#FBBF24;">Boost fiber</div>
+        <div class="text-[14px] font-semibold">Palak dal (1 katori)</div>
+        <div class="text-[11.5px]" style="color:rgba(244,246,250,0.68);">Adds 9g fiber and 3.4mg iron</div>
+      </div>
+      <div class="w-9 h-9 rounded-full flex items-center justify-center text-[20px] font-medium shrink-0" style="background:#F4F6FA; color:#090B10;">+</div>
+    </div>
+
+    <div class="space-y-2">
+      <div class="flex items-center justify-between px-0.5">
+        <span class="text-[11px] font-semibold uppercase tracking-[0.06em]" style="color:#8E99AD;">Meals</span>
+        <span class="text-[12px] font-semibold" style="color:#FF7A59;">+ Add</span>
+      </div>
+      <div class="space-y-1.5">
+        <div class="glass rounded-[16px] px-3.5 py-2.5 flex items-center justify-between"><div class="flex items-center gap-2.5"><span class="w-[7px] h-[7px] rounded-full bg-[#F59E0B]"></span><span class="text-[13.5px] font-medium">Overnight oats + whey</span></div><span class="text-[13.5px] font-semibold tabular">420</span></div>
+        <div class="glass rounded-[16px] px-3.5 py-2.5 flex items-center justify-between"><div class="flex items-center gap-2.5"><span class="w-[7px] h-[7px] rounded-full bg-[#10B981]"></span><span class="text-[13.5px] font-medium">Grilled chicken + 2 roti</span></div><span class="text-[13.5px] font-semibold tabular">640</span></div>
+        <div class="glass rounded-[16px] px-3.5 py-2.5 flex items-center justify-between"><div class="flex items-center gap-2.5"><span class="w-[7px] h-[7px] rounded-full bg-[#38BDF8]"></span><span class="text-[13.5px] font-medium">Roasted chana + curd</span></div><span class="text-[13.5px] font-semibold tabular">230</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="px-4 pb-3 pt-2 flex items-center gap-2.5 shrink-0">
+    <div class="nav-dark flex-1 p-1 rounded-full flex items-center">
+      <div class="flex-1 h-[42px] rounded-full flex items-center justify-center gap-1.5 text-[13px] font-semibold" style="color:#9CA3AF;"><svg width="16" height="16" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5" stroke="currentColor" stroke-width="1.7" fill="none"/><path d="M6.2 9.1l1.9 1.9 3.7-3.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span>Do</span></div>
+      <div class="flex-1 h-[42px] rounded-full flex items-center justify-center gap-1.5 text-[13px] font-semibold" style="color:#9CA3AF;"><svg width="16" height="16" viewBox="0 0 18 18"><rect x="3" y="3.5" width="12" height="11" rx="2.6" stroke="currentColor" stroke-width="1.7" fill="none"/><line x1="3" y1="7" x2="15" y2="7" stroke="currentColor" stroke-width="1.7"/></svg><span>Plan</span></div>
+      <div class="flex-1 h-[42px] rounded-full flex items-center justify-center gap-1.5 text-[13px] font-semibold text-white" style="background:#FF5A36;"><svg width="16" height="16" viewBox="0 0 18 18"><rect x="2.4" y="5.8" width="2.8" height="6.4" rx="1" fill="currentColor"/><rect x="12.8" y="5.8" width="2.8" height="6.4" rx="1" fill="currentColor"/><line x1="5.2" y1="9" x2="12.8" y2="9" stroke="currentColor" stroke-width="2.1"/></svg><span>Fit</span></div>
+    </div>
+    <div class="w-[50px] h-[50px] rounded-full flex items-center justify-center text-white text-[22px] font-light" style="background:#1C212C; box-shadow:inset 0 1px 0 rgba(255,255,255,0.16);">+</div>
+  </div>
+  <div class="flex justify-center pb-2.5"><span class="w-[132px] h-[4.5px] rounded-full" style="background:rgba(255,255,255,0.24);"></span></div>
+</body>
+</html>

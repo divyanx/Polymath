@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fit Care Bottle Shelf</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", "Inter", sans-serif; background: #090B10; color: #F4F6FA; width: 393px; height: 884px; overflow: hidden; position: relative; display: flex; flex-direction: column; justify-content: flex-end; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .title { font-weight: 600; letter-spacing: -0.03em; }
+    .glass { background: linear-gradient(180deg, rgba(255,255,255,0.072) 0%, rgba(255,255,255,0.030) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.095); }
+  </style>
+</head>
+<body>
+  <!-- Softly blurred parent Evening Care screen behind sheet -->
+  <div class="absolute inset-0 pointer-events-none" style="filter:blur(6px); opacity:0.58;">
+    <div class="absolute inset-x-0 top-0 h-[240px]" style="background:radial-gradient(ellipse 95% 60% at 50% -6%, rgba(45,212,191,0.28) 0%, rgba(99,102,241,0.14) 48%, transparent 80%);"></div>
+    <div class="px-5 pt-16 space-y-4">
+      <div class="flex justify-between items-center"><span class="title text-[32px]">Evening Care</span><span class="px-3 py-1 rounded-full bg-[#0D9488] text-[11px] font-semibold">PM</span></div>
+      <div class="h-16 rounded-[20px]" style="background:rgba(45,212,191,0.16);"></div>
+    </div>
+  </div>
+  <!-- Real iOS Status Bar -->
+  <div class="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-6 pt-3.5 text-[14px] font-semibold">
+    <span class="tabular">9:41</span>
+    <span class="w-[110px] h-[30px] rounded-full bg-black"></span>
+    <span class="inline-flex items-center gap-[5px]" style="color:#F4F6FA;">
+      <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="2.6" height="4" rx="0.7"/><rect x="4.2" y="5" width="2.6" height="6" rx="0.7"/><rect x="8.4" y="2.5" width="2.6" height="8.5" rx="0.7"/><rect x="12.6" y="0" width="2.6" height="11" rx="0.7"/></svg>
+      <svg width="14" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.8 9.8 0 0 1 13 0"/><path d="M4.2 7a6 6 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+      <svg width="23" height="11" viewBox="0 0 25 12" fill="none"><rect x="0.8" y="1" width="20.4" height="10" rx="2.8" stroke="currentColor" stroke-opacity="0.42" stroke-width="1.2"/><rect x="2.6" y="2.8" width="16.8" height="6.4" rx="1.5" fill="currentColor"/><rect x="22.4" y="4" width="1.8" height="4" rx="0.8" fill="currentColor" fill-opacity="0.48"/></svg>
+    </span>
+  </div>
+
+  <!-- Sheet -->
+  <div class="relative z-10 rounded-t-[30px] px-5 pt-3 pb-7 space-y-4" style="background:#10141D; box-shadow:inset 0 1px 0 rgba(255,255,255,0.10), 0 -18px 46px rgba(0,0,0,0.55);">
+    <div class="flex justify-center"><span class="w-10 h-1 rounded-full bg-white/20"></span></div>
+    <div class="flex items-center justify-between">
+      <div><h1 class="title text-[28px] leading-none">Bottle shelf</h1><p class="text-[12px] mt-1" style="color:#8B95A7;">Active classes, conflict guard, and expiry</p></div>
+      <div class="w-8 h-8 rounded-full flex items-center justify-center text-[18px]" style="background:rgba(255,255,255,0.08); color:#CBD5E1;">&times;</div>
+    </div>
+    <div class="glass rounded-[18px] px-3.5 py-3 flex items-center justify-between">
+      <div><div class="text-[13.5px] font-semibold">Scan ingredient label</div><div class="text-[11.5px]" style="color:#8B95A7;">On-device check, zero upload</div></div>
+      <span class="px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-white/10">Scan bottle</span>
+    </div>
+    <div class="rounded-[20px] p-3.5 space-y-1" style="background:linear-gradient(145deg, rgba(245,158,11,0.16) 0%, rgba(245,158,11,0.05) 100%); box-shadow:inset 0 1px 0 rgba(251,191,36,0.22);">
+      <div class="text-[13px] font-semibold" style="color:#FDE68A;">BHA and Retinoid paused together</div>
+      <div class="text-[12px] leading-snug" style="color:rgba(244,246,250,0.72);">Pairing acids with retinoids raises irritation risk. Saved BHA for Night 1.</div>
+    </div>
+    <div class="space-y-2">
+      <div class="glass rounded-[16px] px-3.5 py-3 flex items-center justify-between"><div><div class="text-[14px] font-medium">Adapalene gel 0.1%</div><div class="text-[11.5px]" style="color:#8B95A7;">Retinoid, PM Night 2 of 4</div></div><span class="text-[12px] font-medium tabular" style="color:#5EEAD4;">PAO 12M</span></div>
+      <div class="glass rounded-[16px] px-3.5 py-3 flex items-center justify-between"><div><div class="text-[14px] font-medium">Salicylic acid 2% serum</div><div class="text-[11.5px]" style="color:#8B95A7;">BHA exfoliant, paused tonight</div></div><span class="text-[12px] font-medium" style="color:#FBBF24;">Conflict</span></div>
+      <div class="glass rounded-[16px] px-3.5 py-3 flex items-center justify-between"><div><div class="text-[14px] font-medium">Vitamin C 15% serum</div><div class="text-[11.5px]" style="color:#8B95A7;">Antioxidant, AM routine</div></div><span class="text-[12px] tabular" style="color:#94A3B8;">PAO 6M</span></div>
+      <div class="glass rounded-[16px] px-3.5 py-3 flex items-center justify-between"><div><div class="text-[14px] font-medium">Ceramide night cream</div><div class="text-[11.5px]" style="color:#8B95A7;">Barrier support, AM and PM</div></div><span class="text-[12px] tabular" style="color:#94A3B8;">PAO 12M</span></div>
+      <div class="glass rounded-[16px] px-3.5 py-3 flex items-center justify-between"><div><div class="text-[14px] font-medium">Ketoconazole 2% wash</div><div class="text-[11.5px]" style="color:#8B95A7;">Scalp active, 2x weekly, 3 min</div></div><span class="text-[12px] font-medium" style="color:#5EEAD4;">Wash day</span></div>
+    </div>
+    <p class="text-[11.5px] text-center" style="color:#6E788B;">Personal routine tracker only, not medical advice.</p>
+    <div class="flex justify-center pt-0.5"><span class="w-[132px] h-[4.5px] rounded-full" style="background:rgba(255,255,255,0.22);"></span></div>
+  </div>
+</body>
+</html>

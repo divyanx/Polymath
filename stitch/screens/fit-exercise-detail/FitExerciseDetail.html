@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fit Exercise Detail</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", "Inter", sans-serif; background: #090B10; color: #F4F6FA; width: 393px; height: 884px; overflow: hidden; position: relative; display: flex; flex-direction: column; justify-content: flex-end; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .title { font-weight: 600; letter-spacing: -0.03em; }
+    .glass { background: linear-gradient(180deg, rgba(255,255,255,0.072) 0%, rgba(255,255,255,0.030) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.095); }
+  </style>
+</head>
+<body>
+  <!-- Softly blurred parent Workout screen behind sheet -->
+  <div class="absolute inset-0 pointer-events-none" style="filter:blur(5px); opacity:0.62;">
+    <img src="../../images/fit_incline_press.jpg" alt="" class="w-full h-[300px] object-cover" style="object-position:center 18%;" />
+    <div class="absolute inset-x-0 top-0 h-[300px]" style="background:linear-gradient(180deg, rgba(9,11,16,0.4) 0%, #090B10 100%);"></div>
+  </div>
+  <!-- Real iOS Status Bar -->
+  <div class="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-6 pt-3.5 text-[14px] font-semibold">
+    <span class="tabular">9:41</span>
+    <span class="w-[110px] h-[30px] rounded-full bg-black"></span>
+    <span class="inline-flex items-center gap-[5px]" style="color:#F4F6FA;">
+      <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="2.6" height="4" rx="0.7"/><rect x="4.2" y="5" width="2.6" height="6" rx="0.7"/><rect x="8.4" y="2.5" width="2.6" height="8.5" rx="0.7"/><rect x="12.6" y="0" width="2.6" height="11" rx="0.7"/></svg>
+      <svg width="14" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.8 9.8 0 0 1 13 0"/><path d="M4.2 7a6 6 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+      <svg width="23" height="11" viewBox="0 0 25 12" fill="none"><rect x="0.8" y="1" width="20.4" height="10" rx="2.8" stroke="currentColor" stroke-opacity="0.42" stroke-width="1.2"/><rect x="2.6" y="2.8" width="16.8" height="6.4" rx="1.5" fill="currentColor"/><rect x="22.4" y="4" width="1.8" height="4" rx="0.8" fill="currentColor" fill-opacity="0.48"/></svg>
+    </span>
+  </div>
+
+  <!-- Sheet -->
+  <div class="relative z-10 rounded-t-[30px] px-5 pt-3 pb-7 space-y-4" style="background:#10141D; box-shadow:inset 0 1px 0 rgba(255,255,255,0.10), 0 -18px 46px rgba(0,0,0,0.55);">
+    <div class="flex justify-center"><span class="w-10 h-1 rounded-full bg-white/20"></span></div>
+    <div class="flex items-center justify-between">
+      <div><h1 class="title text-[28px] leading-none">Incline DB Press</h1><p class="text-[12px] mt-1" style="color:#8B95A7;">Upper chest, front delts, triceps</p></div>
+      <div class="w-8 h-8 rounded-full flex items-center justify-center text-[18px]" style="background:rgba(255,255,255,0.08); color:#CBD5E1;">&times;</div>
+    </div>
+    <div class="glass rounded-[22px] p-4 space-y-2.5">
+      <div class="flex items-baseline justify-between">
+        <div class="flex items-baseline gap-2"><span class="title text-[32px] leading-none tabular">33.0</span><span class="text-[12.5px]" style="color:#8B95A7;">kg e1RM</span></div>
+        <span class="text-[12px] font-semibold" style="color:#34D399;">+3.0 kg in 4 wks</span>
+      </div>
+      <svg viewBox="0 0 300 66" class="w-full h-[64px]">
+        <defs><linearGradient id="exG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FF5A36" stop-opacity="0.32"/><stop offset="100%" stop-color="#FF5A36" stop-opacity="0"/></linearGradient></defs>
+        <path d="M12 52 L104 42 L196 32 L288 18 L288 64 L12 64 Z" fill="url(#exG)"/>
+        <path d="M12 52 L104 42 L196 32 L288 18" fill="none" stroke="#FF5A36" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="288" cy="18" r="5" fill="#F4F6FA" stroke="#FF5A36" stroke-width="2.5"/>
+      </svg>
+    </div>
+    <div class="space-y-2 text-[13px]">
+      <div class="text-[11px] font-semibold uppercase tracking-[0.06em] px-0.5" style="color:#8B95A7;">Form focus</div>
+      <div class="glass rounded-[16px] px-3.5 py-2.5 flex justify-between"><span style="color:#8B95A7;">Bench angle</span><span class="font-medium">30 deg incline</span></div>
+      <div class="glass rounded-[16px] px-3.5 py-2.5 flex justify-between"><span style="color:#8B95A7;">Elbow path</span><span class="font-medium">45 deg tuck</span></div>
+      <div class="glass rounded-[16px] px-3.5 py-2.5 flex justify-between"><span style="color:#8B95A7;">Warm-up ramp</span><span class="font-medium tabular">14 kg x 10, 20 kg x 6</span></div>
+    </div>
+    <div class="space-y-2 text-[13px]">
+      <div class="text-[11px] font-semibold uppercase tracking-[0.06em] px-0.5" style="color:#8B95A7;">Smart alternatives</div>
+      <div class="glass rounded-[16px] px-3.5 py-2.5 flex justify-between"><span class="font-medium">Floor DB Press</span><span style="color:#8B95A7;">Home</span></div>
+      <div class="glass rounded-[16px] px-3.5 py-2.5 flex justify-between"><span class="font-medium">Elevated Push-Up</span><span style="color:#8B95A7;">Travel</span></div>
+    </div>
+    <div class="w-full h-12 rounded-full flex items-center justify-center text-[14px] font-semibold" style="background:#F4F6FA; color:#090B10;">Swap exercise</div>
+    <div class="flex justify-center pt-1"><span class="w-[132px] h-[4.5px] rounded-full" style="background:rgba(255,255,255,0.22);"></span></div>
+  </div>
+</body>
+</html>

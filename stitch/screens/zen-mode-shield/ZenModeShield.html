@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" class="bg-zen-dusk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zen Mode Mindful Shield</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    html, body { background-color: #0E131B; }
+    body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+    @keyframes pebbleSwell {
+      0%, 100% { transform: scale(0.96); opacity: 0.92; }
+      45% { transform: scale(1.03); opacity: 1; }
+      60% { transform: scale(1.06); opacity: 1; }
+    }
+    .pebble-swell { animation: pebbleSwell 8s ease-in-out infinite; }
+  </style>
+</head>
+<body class="bg-zen-dusk text-zen-pearl min-h-screen flex justify-center">
+  <div class="w-full max-w-[393px] min-h-screen bg-zen-dusk relative flex flex-col justify-between px-7 pt-3 pb-10 overflow-hidden">
+    <div class="flex items-center justify-between text-zen-pearl text-xs font-semibold tabular-nums">
+      <span>9:41</span>
+      <div class="w-24 h-6 bg-black rounded-full"></div>
+      <div class="flex items-center gap-1.5">
+        <span class="material-symbols-outlined text-[15px]">signal_cellular_alt</span>
+        <span class="material-symbols-outlined text-[15px]">wifi</span>
+        <span class="material-symbols-outlined text-[17px]">battery_full</span>
+      </div>
+    </div>
+
+    <nav aria-label="Zen mode switcher" class="flex items-center justify-center gap-8 pt-4">
+      <button type="button" class="text-[14px] font-medium text-zen-mist whitespace-nowrap">Shield</button>
+      <button type="button" class="text-[14px] font-semibold text-zen-pearl whitespace-nowrap">Breathe</button>
+    </nav>
+
+    <main class="flex flex-col items-center justify-center text-center my-auto py-4">
+      <div class="relative w-56 h-56 flex items-center justify-center">
+        <img src="../../images/zen_organic_pebble.jpg" alt="Soft matte organic frosted mineral pebble in gentle sage-teal mist" class="pebble-swell w-56 h-56 object-cover rounded-full">
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_40%,#0E131B_95%)] pointer-events-none"></div>
+      </div>
+
+      <h1 class="font-sans text-[34px] leading-none font-semibold tracking-[-0.03em] text-zen-pearl mt-4">Breathe in</h1>
+      <p class="text-[14px] text-zen-mist/85 mt-2.5">Double inhale, then slow release</p>
+
+      <div class="flex items-center justify-center gap-2 mt-6" aria-label="Swipe pebble to switch rhythm">
+        <span class="w-1.5 h-1.5 rounded-full bg-zen-pearl"></span>
+        <span class="w-1.5 h-1.5 rounded-full border border-zen-mist/50"></span>
+        <span class="w-1.5 h-1.5 rounded-full border border-zen-mist/50"></span>
+        <span class="w-1.5 h-1.5 rounded-full border border-zen-mist/50"></span>
+      </div>
+    </main>
+
+    <footer class="flex flex-col items-center gap-4">
+      <p class="text-[13px] text-zen-mist/75">Back to Auth unit tests</p>
+      <button type="button" class="w-full py-3.5 px-6 rounded-full bg-light-sheet text-light-ink text-[15px] font-semibold whitespace-nowrap hover:opacity-95 transition-opacity">
+        Return to Focus
+      </button>
+    </footer>
+  </div>
+</body>
+</html>

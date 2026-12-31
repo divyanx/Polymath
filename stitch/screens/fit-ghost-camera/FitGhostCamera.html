@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fit Ghost Camera Vault</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", "Inter", sans-serif; background: #090B10; color: #F4F6FA; width: 393px; height: 884px; overflow: hidden; display: flex; flex-direction: column; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .seg { background: rgba(255,255,255,0.065); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08); border-radius: 9999px; padding: 3px; }
+  </style>
+</head>
+<body>
+  <div class="flex items-center justify-between px-6 pt-3.5 text-[14px] font-semibold">
+    <span class="tabular">9:41</span>
+    <span class="w-[110px] h-[30px] rounded-full bg-black"></span>
+    <span class="inline-flex items-center gap-[5px]" style="color:#F4F6FA;">
+      <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="2.6" height="4" rx="0.7"/><rect x="4.2" y="5" width="2.6" height="6" rx="0.7"/><rect x="8.4" y="2.5" width="2.6" height="8.5" rx="0.7"/><rect x="12.6" y="0" width="2.6" height="11" rx="0.7"/></svg>
+      <svg width="14" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.8 9.8 0 0 1 13 0"/><path d="M4.2 7a6 6 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+      <svg width="23" height="11" viewBox="0 0 25 12" fill="none"><rect x="0.8" y="1" width="20.4" height="10" rx="2.8" stroke="currentColor" stroke-opacity="0.42" stroke-width="1.2"/><rect x="2.6" y="2.8" width="16.8" height="6.4" rx="1.5" fill="currentColor"/><rect x="22.4" y="4" width="1.8" height="4" rx="0.8" fill="currentColor" fill-opacity="0.48"/></svg>
+    </span>
+  </div>
+  <div class="flex items-center justify-between px-5 pt-3 pb-2">
+    <span class="text-[14px] font-medium" style="color:#CBD5E1;">Cancel</span>
+    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-medium" style="background:rgba(16,185,129,0.14); color:#34D399;"><span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>Private vault</span>
+    <span class="w-10"></span>
+  </div>
+  <div class="relative flex-1 mx-4 my-2 rounded-[28px] overflow-hidden flex items-center justify-center" style="background:#10141D;">
+    <img src="../../images/fit_body_twin_natural.jpg" alt="Ghost alignment guide" class="w-full h-full object-cover opacity-85" style="object-position:center 38%;" />
+    <div class="absolute inset-x-7 inset-y-8 rounded-[24px] pointer-events-none" style="border:1.5px dashed rgba(94,234,212,0.52);"></div>
+    <span class="absolute bottom-4 px-3.5 py-1.5 rounded-full text-[12px] font-medium" style="background:rgba(9,11,16,0.78); backdrop-filter:blur(12px); color:#E2E8F0;">Distance and lighting matched</span>
+  </div>
+  <div class="flex flex-col items-center gap-4 pt-3 pb-3">
+    <div class="seg inline-flex gap-0.5 text-[12.5px] font-semibold">
+      <span class="px-4 py-1.5 rounded-full bg-white/14 text-[#F4F6FA]" style="background:rgba(255,255,255,0.12);">Body</span>
+      <span class="px-4 py-1.5 rounded-full" style="color:#8E99AD;">Skin</span>
+      <span class="px-4 py-1.5 rounded-full" style="color:#8E99AD;">Hairline</span>
+    </div>
+    <div class="w-[70px] h-[70px] rounded-full flex items-center justify-center" style="border:3px solid #F4F6FA;">
+      <span class="w-[56px] h-[56px] rounded-full bg-[#F4F6FA]"></span>
+    </div>
+    <span class="w-[132px] h-[4.5px] rounded-full" style="background:rgba(255,255,255,0.24);"></span>
+  </div>
+</body>
+</html>

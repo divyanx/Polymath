@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fit Posture Coach</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", "Inter", sans-serif; background: #090B10; color: #F4F6FA; width: 393px; height: 884px; overflow: hidden; display: flex; flex-direction: column; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .glass { background: linear-gradient(180deg, rgba(255,255,255,0.072) 0%, rgba(255,255,255,0.030) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.095); backdrop-filter: blur(18px); }
+    .hud-pill { background: rgba(9,11,16,0.62); backdrop-filter: blur(16px); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14); }
+  </style>
+</head>
+<body>
+  <!-- Full-bleed live camera viewfinder stage (~58% height, zero dead void) -->
+  <div class="relative h-[514px] w-full shrink-0 overflow-hidden" style="border-bottom-left-radius:30px; border-bottom-right-radius:30px; background:#090B10;">
+    <img src="../../images/fit_posture_squat.jpg" alt="Squat posture analysis" class="absolute inset-0 w-full h-full object-cover" style="object-position:center 38%;" />
+    <!-- Subtle top and bottom scrims for crisp legibility -->
+    <div class="absolute inset-0 pointer-events-none" style="background:linear-gradient(180deg, rgba(9,11,16,0.72) 0%, rgba(9,11,16,0.08) 24%, rgba(9,11,16,0.06) 66%, rgba(9,11,16,0.88) 100%);"></div>
+
+    <!-- Real iOS Status Bar -->
+    <div class="relative z-20 flex items-center justify-between px-6 pt-3.5 text-[14px] font-semibold">
+      <span class="tabular">9:41</span>
+      <span class="w-[110px] h-[30px] rounded-full bg-black"></span>
+      <span class="inline-flex items-center gap-[5px]" style="color:#F4F6FA;">
+        <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="2.6" height="4" rx="0.7"/><rect x="4.2" y="5" width="2.6" height="6" rx="0.7"/><rect x="8.4" y="2.5" width="2.6" height="8.5" rx="0.7"/><rect x="12.6" y="0" width="2.6" height="11" rx="0.7"/></svg>
+        <svg width="14" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.8 9.8 0 0 1 13 0"/><path d="M4.2 7a6 6 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+        <svg width="23" height="11" viewBox="0 0 25 12" fill="none"><rect x="0.8" y="1" width="20.4" height="10" rx="2.8" stroke="currentColor" stroke-opacity="0.42" stroke-width="1.2"/><rect x="2.6" y="2.8" width="16.8" height="6.4" rx="1.5" fill="currentColor"/><rect x="22.4" y="4" width="1.8" height="4" rx="0.8" fill="currentColor" fill-opacity="0.48"/></svg>
+      </span>
+    </div>
+
+    <!-- Overlaid camera controls -->
+    <div class="relative z-20 flex items-center justify-between px-4 pt-3">
+      <span class="hud-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-medium">&lsaquo;&nbsp;Form Check</span>
+      <span class="hud-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-medium" style="color:#E2E8F0;"><span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>Private</span>
+      <span class="hud-pill w-9 h-9 rounded-full flex items-center justify-center" style="color:#E2E8F0;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v18M8 7v10M16 7v10M4 10v4M20 10v4"/></svg>
+      </span>
+    </div>
+
+    <!-- Status HUD badges -->
+    <div class="relative z-20 flex items-center justify-between px-4 pt-3.5">
+      <span class="hud-pill px-3 py-1 rounded-full text-[12px] font-semibold tabular">Rep 6 of 8</span>
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold" style="background:rgba(16,185,129,0.22); backdrop-filter:blur(12px); color:#6EE7B7;">Depth good</span>
+    </div>
+
+    <!-- Subtle biomechanical alignment overlay -->
+    <svg viewBox="0 0 393 514" class="absolute inset-0 w-full h-full pointer-events-none z-10">
+      <line x1="184" y1="184" x2="215" y2="294" stroke="#F4F6FA" stroke-width="2" stroke-linecap="round" opacity="0.92"/>
+      <line x1="215" y1="294" x2="180" y2="342" stroke="#FF5A36" stroke-width="2.4" stroke-linecap="round"/>
+      <line x1="180" y1="342" x2="200" y2="412" stroke="#F4F6FA" stroke-width="2" stroke-linecap="round" opacity="0.92"/>
+      <circle cx="184" cy="184" r="5" fill="#F4F6FA"/>
+      <circle cx="215" cy="294" r="6" fill="#FF5A36" stroke="#F4F6FA" stroke-width="1.6"/>
+      <circle cx="180" cy="342" r="5.5" fill="#FF5A36" stroke="#F4F6FA" stroke-width="1.6"/>
+      <circle cx="200" cy="412" r="4.5" fill="#F4F6FA"/>
+    </svg>
+
+    <!-- Floating coaching cue -->
+    <div class="absolute inset-x-0 bottom-4 z-20 flex justify-center">
+      <span class="hud-pill px-4 py-2 rounded-full text-[13.5px] font-semibold" style="color:#F4F6FA;">Keep your chest tall</span>
+    </div>
+  </div>
+
+  <!-- Live Form Dock directly beneath (zero dead space, zero divider lines) -->
+  <div class="flex-1 px-4 pt-4 pb-2 flex flex-col justify-between gap-3.5 overflow-hidden">
+    <!-- 3 Borderless Obsidian Glass Metric Tiles -->
+    <div class="grid grid-cols-3 gap-2">
+      <div class="glass rounded-[18px] px-3 py-3 text-center space-y-0.5">
+        <div class="text-[11px] font-medium" style="color:#8B95A7;">Depth</div>
+        <div class="text-[19px] font-semibold tabular leading-tight" style="color:#34D399;">96 deg</div>
+      </div>
+      <div class="glass rounded-[18px] px-3 py-3 text-center space-y-0.5">
+        <div class="text-[11px] font-medium" style="color:#8B95A7;">Torso</div>
+        <div class="text-[19px] font-semibold leading-tight" style="color:#34D399;">Tall</div>
+      </div>
+      <div class="glass rounded-[18px] px-3 py-3 text-center space-y-0.5">
+        <div class="text-[11px] font-medium" style="color:#8B95A7;">Tempo</div>
+        <div class="text-[19px] font-semibold tabular leading-tight" style="color:#F4F6FA;">3-1-1</div>
+      </div>
+    </div>
+
+    <!-- Matching Squat Equipment Adaptation -->
+    <div class="space-y-2">
+      <div class="flex items-center justify-between px-1">
+        <span class="text-[11px] font-semibold uppercase tracking-[0.06em]" style="color:#8B95A7;">Adapts to your room</span>
+        <span class="text-[11.5px] font-medium" style="color:#6E788B;">Leg day</span>
+      </div>
+      <div class="space-y-1.5">
+        <div class="rounded-[16px] px-3.5 py-2.5 flex items-center justify-between" style="background:linear-gradient(145deg, rgba(255,90,54,0.16) 0%, rgba(255,90,54,0.06) 100%); box-shadow:inset 0 1px 0 rgba(255,122,89,0.28);">
+          <span class="inline-flex items-center gap-2 text-[13px] font-semibold" style="color:#FFB09C;"><span class="w-1.5 h-1.5 rounded-full bg-[#FF5A36]"></span>Gym</span>
+          <span class="text-[13.5px] font-semibold" style="color:#F4F6FA;">Barbell Back Squat</span>
+        </div>
+        <div class="glass rounded-[16px] px-3.5 py-2.5 flex items-center justify-between">
+          <span class="text-[13px] font-medium" style="color:#8B95A7;">Home</span>
+          <span class="text-[13.5px] font-medium" style="color:#E2E8F0;">Dumbbell Goblet Squat</span>
+        </div>
+        <div class="glass rounded-[16px] px-3.5 py-2.5 flex items-center justify-between">
+          <span class="text-[13px] font-medium" style="color:#8B95A7;">Travel</span>
+          <span class="text-[13.5px] font-medium" style="color:#E2E8F0;">Bulgarian Split Squat</span>
+        </div>
+      </div>
+      <p class="text-[11.5px] px-1 pt-0.5" style="color:#6E788B;">Weekly leg volume stays on track.</p>
+    </div>
+
+    <div class="flex justify-center pt-1 pb-1"><span class="w-[132px] h-[4.5px] rounded-full" style="background:rgba(255,255,255,0.24);"></span></div>
+  </div>
+</body>
+</html>

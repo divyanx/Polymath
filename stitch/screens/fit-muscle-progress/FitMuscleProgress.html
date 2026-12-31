@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fit Muscle Progress</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", "Inter", sans-serif; background: #090B10; color: #F4F6FA; width: 393px; height: 884px; overflow: hidden; position: relative; display: flex; flex-direction: column; justify-content: flex-end; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .title { font-weight: 600; letter-spacing: -0.03em; }
+    .glass { background: linear-gradient(180deg, rgba(255,255,255,0.072) 0%, rgba(255,255,255,0.030) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.095); }
+    .seg { background: rgba(255,255,255,0.058); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); border-radius: 9999px; padding: 3px; }
+  </style>
+</head>
+<body>
+  <!-- Softly blurred parent Your Body screen behind sheet -->
+  <div class="absolute inset-0 pointer-events-none" style="filter:blur(6px); opacity:0.55;">
+    <div class="absolute inset-x-0 top-0 h-[240px]" style="background:radial-gradient(ellipse 90% 58% at 50% -6%, rgba(255,90,54,0.26) 0%, transparent 76%);"></div>
+    <div class="px-5 pt-16 space-y-4">
+      <div class="flex justify-between items-center"><span class="title text-[32px]">Your Body</span><span class="px-3 py-1 rounded-full bg-white/10 text-[12px]">Gym</span></div>
+      <div class="flex justify-center"><img src="../../images/fit_body_twin_natural.jpg" alt="" class="w-40 h-52 object-cover opacity-60 rounded-full" /></div>
+    </div>
+  </div>
+  <!-- Real iOS Status Bar -->
+  <div class="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-6 pt-3.5 text-[14px] font-semibold">
+    <span class="tabular">9:41</span>
+    <span class="w-[110px] h-[30px] rounded-full bg-black"></span>
+    <span class="inline-flex items-center gap-[5px]" style="color:#F4F6FA;">
+      <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="2.6" height="4" rx="0.7"/><rect x="4.2" y="5" width="2.6" height="6" rx="0.7"/><rect x="8.4" y="2.5" width="2.6" height="8.5" rx="0.7"/><rect x="12.6" y="0" width="2.6" height="11" rx="0.7"/></svg>
+      <svg width="14" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.8 9.8 0 0 1 13 0"/><path d="M4.2 7a6 6 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+      <svg width="23" height="11" viewBox="0 0 25 12" fill="none"><rect x="0.8" y="1" width="20.4" height="10" rx="2.8" stroke="currentColor" stroke-opacity="0.42" stroke-width="1.2"/><rect x="2.6" y="2.8" width="16.8" height="6.4" rx="1.5" fill="currentColor"/><rect x="22.4" y="4" width="1.8" height="4" rx="0.8" fill="currentColor" fill-opacity="0.48"/></svg>
+    </span>
+  </div>
+
+  <!-- Sheet -->
+  <div class="relative z-10 rounded-t-[30px] px-5 pt-3 pb-7 space-y-4" style="background:#10141D; box-shadow:inset 0 1px 0 rgba(255,255,255,0.10), 0 -18px 46px rgba(0,0,0,0.55);">
+    <div class="flex justify-center"><span class="w-10 h-1 rounded-full bg-white/20"></span></div>
+    <div class="flex items-center justify-between">
+      <div><h1 class="title text-[28px] leading-none">Muscle Progress</h1><p class="text-[12px] mt-1" style="color:#8B95A7;">Weekly strength and recovery balance</p></div>
+      <div class="w-8 h-8 rounded-full flex items-center justify-center text-[18px]" style="background:rgba(255,255,255,0.08); color:#CBD5E1;">&times;</div>
+    </div>
+    <div class="seg inline-flex text-[12px] font-semibold">
+      <span class="px-3.5 py-1.5 rounded-full bg-[#F4F6FA] text-[#090B10]">This week</span>
+      <span class="px-3.5 py-1.5 rounded-full" style="color:#94A3B8;">4 weeks</span>
+    </div>
+    <div class="space-y-2">
+      <div class="glass rounded-[18px] px-3.5 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-3"><svg width="36" height="36" viewBox="0 0 36 36" class="-rotate-90"><circle cx="18" cy="18" r="14" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="3"/><circle cx="18" cy="18" r="14" fill="none" stroke="#FF5A36" stroke-width="3" stroke-linecap="round" stroke-dasharray="88" stroke-dashoffset="14"/></svg><div><div class="text-[14.5px] font-semibold">Chest</div><div class="text-[11.5px]" style="color:#8B95A7;">10 of 12 sets, ready today</div></div></div>
+        <span class="text-[12px] font-semibold tabular" style="color:#34D399;">+6% e1RM</span>
+      </div>
+      <div class="glass rounded-[18px] px-3.5 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-3"><svg width="36" height="36" viewBox="0 0 36 36" class="-rotate-90"><circle cx="18" cy="18" r="14" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="3"/><circle cx="18" cy="18" r="14" fill="none" stroke="#FF5A36" stroke-width="3" stroke-linecap="round" stroke-dasharray="88" stroke-dashoffset="18"/></svg><div><div class="text-[14.5px] font-semibold">Shoulders</div><div class="text-[11.5px]" style="color:#8B95A7;">8 of 10 sets, ready today</div></div></div>
+        <span class="text-[12px] font-semibold tabular" style="color:#34D399;">+4% e1RM</span>
+      </div>
+      <div class="rounded-[18px] px-3.5 py-3 flex items-center justify-between" style="background:linear-gradient(145deg, rgba(245,158,11,0.15) 0%, rgba(245,158,11,0.05) 100%); box-shadow:inset 0 1px 0 rgba(251,191,36,0.22);">
+        <div class="flex items-center gap-3"><svg width="36" height="36" viewBox="0 0 36 36" class="-rotate-90"><circle cx="18" cy="18" r="14" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="3"/><circle cx="18" cy="18" r="14" fill="none" stroke="#F59E0B" stroke-width="3" stroke-linecap="round" stroke-dasharray="88" stroke-dashoffset="58"/></svg><div><div class="text-[14.5px] font-semibold">Arms</div><div class="text-[11.5px]" style="color:#FBBF24;">Missed 6d, due this week</div></div></div>
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background:rgba(245,158,11,0.2); color:#FDE68A;">+ Today</span>
+      </div>
+      <div class="glass rounded-[18px] px-3.5 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-3"><svg width="36" height="36" viewBox="0 0 36 36" class="-rotate-90"><circle cx="18" cy="18" r="14" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="3"/><circle cx="18" cy="18" r="14" fill="none" stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-dasharray="88" stroke-dashoffset="9"/></svg><div><div class="text-[14.5px] font-semibold">Quads</div><div class="text-[11.5px]" style="color:#8B95A7;">Fresh and recovered</div></div></div>
+        <span class="text-[12px]" style="color:#8B95A7;">Resting</span>
+      </div>
+    </div>
+    <div class="glass rounded-[20px] p-4 space-y-3">
+      <div class="text-[11px] font-semibold uppercase tracking-[0.06em]" style="color:#8B95A7;">Body sculpt</div>
+      <div class="space-y-1"><div class="flex justify-between text-[12px]"><span>Body fat</span><span class="tabular" style="color:#94A3B8;">19%</span></div><div class="h-[4px] rounded-full bg-white/10"><div class="h-full rounded-full bg-[#FF5A36]" style="width:40%;"></div></div></div>
+      <div class="space-y-1"><div class="flex justify-between text-[12px]"><span>Shoulders</span><span style="color:#94A3B8;">Balanced</span></div><div class="h-[4px] rounded-full bg-white/10"><div class="h-full rounded-full bg-[#FF5A36]" style="width:58%;"></div></div></div>
+    </div>
+    <div class="w-full h-12 rounded-full flex items-center justify-center text-[14px] font-semibold text-white" style="background:#FF5A36; box-shadow:0 12px 26px -10px rgba(255,90,54,0.58);">Save proportions</div>
+    <div class="flex justify-center pt-1"><span class="w-[132px] h-[4.5px] rounded-full" style="background:rgba(255,255,255,0.22);"></span></div>
+  </div>
+</body>
+</html>

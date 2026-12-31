@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fit Daily Check-in</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", "Inter", sans-serif; background: #090B10; color: #F4F6FA; width: 393px; height: 884px; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .title { font-weight: 600; letter-spacing: -0.03em; }
+    .glass { background: linear-gradient(180deg, rgba(255,255,255,0.072) 0%, rgba(255,255,255,0.030) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.095); backdrop-filter: blur(18px); }
+    .seg { background: rgba(255,255,255,0.058); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); border-radius: 9999px; padding: 3px; }
+    .nav-dark { background: rgba(255,255,255,0.06); box-shadow: inset 0 1px 0 rgba(255,255,255,0.09), 0 12px 28px -12px rgba(0,0,0,0.65); backdrop-filter: blur(22px); }
+  </style>
+</head>
+<body>
+  <div class="absolute inset-x-0 top-0 h-[210px] pointer-events-none" style="background:radial-gradient(ellipse 95% 60% at 50% -6%, rgba(16,185,129,0.16) 0%, rgba(45,212,191,0.06) 44%, rgba(9,11,16,0) 78%);"></div>
+  <div class="relative z-10 flex items-center justify-between px-6 pt-3.5 text-[14px] font-semibold">
+    <span class="tabular">9:41</span>
+    <span class="w-[110px] h-[30px] rounded-full bg-black"></span>
+    <span class="inline-flex items-center gap-[5px]" style="color:#F4F6FA;"><svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="2.6" height="4" rx="0.7"/><rect x="4.2" y="5" width="2.6" height="6" rx="0.7"/><rect x="8.4" y="2.5" width="2.6" height="8.5" rx="0.7"/><rect x="12.6" y="0" width="2.6" height="11" rx="0.7"/></svg><svg width="14" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.8 9.8 0 0 1 13 0"/><path d="M4.2 7a6 6 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg><svg width="23" height="11" viewBox="0 0 25 12" fill="none"><rect x="0.8" y="1" width="20.4" height="10" rx="2.8" stroke="currentColor" stroke-opacity="0.42" stroke-width="1.2"/><rect x="2.6" y="2.8" width="16.8" height="6.4" rx="1.5" fill="currentColor"/><rect x="22.4" y="4" width="1.8" height="4" rx="0.8" fill="currentColor" fill-opacity="0.48"/></svg></span>
+  </div>
+  <div class="relative z-10 px-5 pt-4 pb-2 space-y-3 shrink-0">
+    <div class="flex items-center justify-between">
+      <h1 class="title text-[32px] leading-none">Check-in</h1>
+      <span class="text-[12px] font-medium px-2.5 py-1 rounded-full" style="background:rgba(16,185,129,0.12); color:#34D399;">Private vault</span>
+    </div>
+    <div class="seg grid grid-cols-4 gap-0.5 text-[12px]">
+      <div class="py-1.5 rounded-full text-center font-medium" style="color:#8B95A7;">Body</div>
+      <div class="py-1.5 rounded-full text-center font-medium" style="color:#8B95A7;">Fuel</div>
+      <div class="py-1.5 rounded-full text-center font-medium" style="color:#8B95A7;">Care</div>
+      <div class="py-1.5 rounded-full text-center font-semibold flex items-center justify-center gap-1.5" style="background:linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.07) 100%); box-shadow:inset 0 1px 0 rgba(255,255,255,0.16); color:#F4F6FA;"><span class="w-1 h-1 rounded-full bg-[#FF5A36]"></span>Check-in</div>
+    </div>
+  </div>
+  <div class="relative z-10 flex-1 px-5 pt-2 space-y-5 overflow-hidden">
+    <div class="glass rounded-[24px] p-4 space-y-2.5">
+      <div class="flex items-start justify-between">
+        <div>
+          <div class="flex items-baseline gap-2">
+            <span class="title text-[36px] leading-none tabular">74.2</span>
+            <span class="text-[13px]" style="color:#8E99AD;">kg trend</span>
+          </div>
+          <div class="text-[12.5px] font-medium mt-1" style="color:#34D399;">Down 0.3 kg this week</div>
+        </div>
+        <div class="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[11.5px] font-medium tabular" style="background:rgba(255,255,255,0.08); color:#CBD5E1;">&minus;&nbsp;&nbsp;74.2&nbsp;&nbsp;+</div>
+      </div>
+      <svg viewBox="0 0 320 94" class="w-full h-[88px] block">
+        <defs><linearGradient id="wtG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#10B981" stop-opacity="0.30"/><stop offset="100%" stop-color="#10B981" stop-opacity="0"/></linearGradient></defs>
+        <path d="M14 26 L70 36 L128 48 L186 56 L246 66 L306 70 L306 88 L14 88 Z" fill="url(#wtG)"/>
+        <circle cx="36" cy="34" r="2.2" fill="rgba(255,255,255,0.28)"/><circle cx="110" cy="52" r="2.2" fill="rgba(255,255,255,0.28)"/><circle cx="174" cy="58" r="2.2" fill="rgba(255,255,255,0.28)"/><circle cx="240" cy="68" r="2.2" fill="rgba(255,255,255,0.28)"/>
+        <path d="M14 26 L70 36 L128 48 L186 56 L246 66 L306 70" fill="none" stroke="#10B981" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="306" cy="70" r="8" fill="rgba(16,185,129,0.28)"/>
+        <circle cx="306" cy="70" r="4" fill="#F4F6FA" stroke="#10B981" stroke-width="2"/>
+      </svg>
+    </div>
+
+    <div class="space-y-3">
+      <div class="flex items-center justify-between">
+        <div class="seg inline-flex gap-0.5 text-[12px]">
+          <span class="px-3 py-1 rounded-full font-semibold text-white" style="background:rgba(255,255,255,0.12);">Body</span>
+          <span class="px-3 py-1 rounded-full font-medium" style="color:#8E99AD;">Skin</span>
+          <span class="px-3 py-1 rounded-full font-medium" style="color:#8E99AD;">Hairline</span>
+        </div>
+        <span class="text-[12px] font-semibold tabular" style="color:#5EEAD4;">14d streak</span>
+      </div>
+      <div class="relative rounded-[24px] overflow-hidden h-[250px]" style="background:#090B10; box-shadow:0 16px 36px -18px rgba(0,0,0,0.65);">
+        <img src="../../images/fit_body_twin_natural.jpg" alt="Day 1" class="absolute inset-0 w-full h-full object-cover" style="object-position:center 34%; filter:brightness(0.76) saturate(0.68);" />
+        <div class="absolute inset-0 overflow-hidden" style="clip-path:inset(0 0 0 52%);">
+          <img src="../../images/fit_body_twin_natural.jpg" alt="Today" class="w-full h-full object-cover" style="object-position:center 34%; transform:scale(1.03); filter:contrast(1.08) brightness(1.08);" />
+        </div>
+        <div class="absolute inset-0" style="box-shadow:inset 0 0 40px 26px #090B10;"></div>
+        <div class="absolute inset-y-0 w-[1.5px]" style="left:52%; background:#F4F6FA; box-shadow:0 0 10px rgba(45,212,191,0.7);">
+          <div class="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:rgba(9,11,16,0.88); color:#F4F6FA; box-shadow:0 0 0 1.5px rgba(255,255,255,0.65);">&lsaquo;&rsaquo;</div>
+        </div>
+        <span class="absolute left-3 bottom-2.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-medium" style="background:rgba(9,11,16,0.78); color:#CBD5E1;">Day 1, 76.8 kg</span>
+        <span class="absolute right-3 bottom-2.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-medium" style="background:rgba(9,11,16,0.78); color:#5EEAD4;">Today, 74.2 kg</span>
+      </div>
+      <div class="w-full h-12 rounded-full flex items-center justify-center text-[14px] font-semibold" style="background:#F4F6FA; color:#090B10;">Capture check-in</div>
+    </div>
+  </div>
+  <div class="px-4 pb-3 pt-2 flex items-center gap-2.5 shrink-0">
+    <div class="nav-dark flex-1 p-1 rounded-full flex items-center">
+      <div class="flex-1 h-[42px] rounded-full flex items-center justify-center gap-1.5 text-[13px] font-semibold" style="color:#9CA3AF;"><svg width="16" height="16" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5" stroke="currentColor" stroke-width="1.7" fill="none"/><path d="M6.2 9.1l1.9 1.9 3.7-3.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span>Do</span></div>
+      <div class="flex-1 h-[42px] rounded-full flex items-center justify-center gap-1.5 text-[13px] font-semibold" style="color:#9CA3AF;"><svg width="16" height="16" viewBox="0 0 18 18"><rect x="3" y="3.5" width="12" height="11" rx="2.6" stroke="currentColor" stroke-width="1.7" fill="none"/><line x1="3" y1="7" x2="15" y2="7" stroke="currentColor" stroke-width="1.7"/></svg><span>Plan</span></div>
+      <div class="flex-1 h-[42px] rounded-full flex items-center justify-center gap-1.5 text-[13px] font-semibold text-white" style="background:#FF5A36;"><svg width="16" height="16" viewBox="0 0 18 18"><rect x="2.4" y="5.8" width="2.8" height="6.4" rx="1" fill="currentColor"/><rect x="12.8" y="5.8" width="2.8" height="6.4" rx="1" fill="currentColor"/><line x1="5.2" y1="9" x2="12.8" y2="9" stroke="currentColor" stroke-width="2.1"/></svg><span>Fit</span></div>
+    </div>
+    <div class="w-[50px] h-[50px] rounded-full flex items-center justify-center text-white text-[22px] font-light" style="background:#1C212C; box-shadow:inset 0 1px 0 rgba(255,255,255,0.16);">+</div>
+  </div>
+  <div class="flex justify-center pb-2.5"><span class="w-[132px] h-[4.5px] rounded-full" style="background:rgba(255,255,255,0.24);"></span></div>
+</body>
+</html>
